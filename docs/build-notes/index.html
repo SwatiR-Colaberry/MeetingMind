@@ -1,0 +1,92 @@
+<title>The MeetingMind Build</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+
+<link rel="stylesheet" href="style.css">
+
+<div class="page">
+
+  <div class="hero-band">
+    <div class="masthead">
+      <div class="eyebrow">MeetingMind AI &mdash; Build Notes</div>
+      <h1>The MeetingMind Build</h1>
+      <p>Seven tabs: the business case, how each piece works (with flow charts), every file that got created and what it's for, the mistakes made and fixed along the way, what happens when something fails, the architecture decisions behind it all, and a project guide. Written in plain English, updated at the close of every story by <code class="path">/close-story</code>.</p>
+    </div>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat-tile">
+      <div class="stat-value">5<span class="stat-of">/5</span></div>
+      <div class="stat-label">Acceptance checks claimed &middot; started stories</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">21<span class="stat-of">/21</span></div>
+      <div class="stat-label">Tests passing &middot; node --test (9) + unittest (12)</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value stat-word">Day one</div>
+      <div class="stat-label">Command Center built &middot; r0 (Initial Setup and Detection) starts 2026-12-07 &middot; close-out skill and this page set up 2026-11-30</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">5<span class="stat-of">/5</span></div>
+      <div class="stat-label">STORY-000 &middot; repo claim, portal not checked yet</div>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="View">
+    <button class="tab-btn" data-tab="business" role="tab" aria-selected="false" aria-controls="panel-business">Business</button>
+    <button class="tab-btn" data-tab="how" role="tab" aria-selected="false" aria-controls="panel-how">How it works</button>
+    <button class="tab-btn" data-tab="files" role="tab" aria-selected="false" aria-controls="panel-files">Files created</button>
+    <button class="tab-btn" data-tab="errors" role="tab" aria-selected="false" aria-controls="panel-errors">Errors made</button>
+    <button class="tab-btn" data-tab="reliability" role="tab" aria-selected="false" aria-controls="panel-reliability">Reliability</button>
+    <button class="tab-btn" data-tab="architecture" role="tab" aria-selected="false" aria-controls="panel-architecture">Architecture</button>
+    <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false" aria-controls="panel-guide">Project guide</button>
+  </nav>
+
+  <div class="live-note"><span><strong>Newest, 2026-11-30: the Build Notes page and the <code class="path">/close-story</code> skill are set up.</strong> From now on every finished story is reviewed for bugs and gaps, tested, written into all seven tabs here, committed and pushed in one pass. Setting it up found one gap: the test command written in the test file (<code class="path">node --test tests/</code>) fails on Node 24 with no test run; <code class="path">node --test</code> runs all 9 Command Center tests and passes. <strong>Earlier, 2026-11-27: STORY-000 built, 5/5 claimed.</strong> The Command Center: nine tabs read <code class="path">.colaberry/plan.json</code>, <code class="path">progress.json</code> and <code class="path">manifest.json</code> at runtime, with a Sample/Real switch and a &ldquo;Data as of&rdquo; stamp that warns after a week (commit 55379e0).</span></div>
+
+  <!-- ===================== BUSINESS ===================== -->
+  <section class="tabpanel" id="panel-business" role="tabpanel" data-src="tabs/business.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <!-- ===================== HOW IT WORKS ===================== -->
+  <section class="tabpanel" id="panel-how" role="tabpanel" data-src="tabs/how.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <!-- ===================== FILES CREATED ===================== -->
+  <section class="tabpanel" id="panel-files" role="tabpanel" data-src="tabs/files.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <!-- ===================== ERRORS MADE ===================== -->
+  <section class="tabpanel" id="panel-errors" role="tabpanel" data-src="tabs/errors.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <!-- ===================== RELIABILITY ===================== -->
+  <section class="tabpanel" id="panel-reliability" role="tabpanel" data-src="tabs/reliability.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <!-- ===================== ARCHITECTURE ===================== -->
+  <section class="tabpanel" id="panel-architecture" role="tabpanel" data-src="tabs/architecture.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <!-- ===================== PROJECT GUIDE (tools + explain-it questions; no stories) ===================== -->
+  <section class="tabpanel" id="panel-guide" role="tabpanel" data-src="tabs/guide.html" hidden>
+    <p class="tab-loading">Loading&hellip;</p>
+  </section>
+
+  <footer>
+    <span>MeetingMind AI &middot; Build notes</span>
+    <a href="https://github.com/SwatiR-Colaberry/MeetingMind/commits/main" target="_blank" rel="noopener">View source &middot; commit 55379e0 (STORY-000: the Command Center), before it d1d2a36 (folder connected to Colaberry)</a>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>

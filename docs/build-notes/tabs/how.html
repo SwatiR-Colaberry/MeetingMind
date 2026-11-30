@@ -1,0 +1,154 @@
+<!-- Build Notes, tab "how": loaded into #panel-how by app.js. -->
+    <div class="panel-intro">
+      <h2>How each piece actually works</h2>
+      <p>A flow chart per piece, plus what happens in plain English, story by story in the order they were built. Every box has an <em>e.g.</em> line: a worked example from MeetingMind's own plan. This is the tab to read to understand the mechanism, not just the outcome.</p>
+    </div>
+
+    <div class="diagram-legend">
+      <span class="legend-item"><span class="legend-swatch good"></span>Confirmed / success path</span>
+      <span class="legend-item"><span class="legend-swatch bad"></span>Rejects / does not trigger</span>
+      <span class="legend-item"><span class="legend-swatch accent"></span>Highlighted result</span>
+    </div>
+
+    <div class="chart-toggle" role="group" aria-label="Chart style">
+      <span class="jb-label">Charts:</span>
+      <button type="button" class="jump" data-charts="mermaid">Mermaid</button>
+      <button type="button" class="jump" data-charts="svg">Hand-drawn</button>
+      <span class="ct-note" id="chart-note"></span>
+    </div>
+
+    <div class="proof">
+      <div class="proof-head">
+        <h4>The whole test suite</h4>
+        <span class="pill">21 / 21 passing</span>
+      </div>
+      <p class="explain">Latest run, at the close-out setup (2026-11-30): <code class="path">node --test</code> &rarr; <strong>9 passed</strong> (the Command Center); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>12 passed</strong> (the close-out tools: <code class="path">build_notes.py</code> and <code class="path">scan_secrets.py</code>). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+    </div>
+
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+
+    <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  P["&lt;b&gt;plan.json&lt;/b&gt;&lt;br/&gt;requirements, stories, releases, schedule&lt;br/&gt;&lt;i&gt;e.g. STORY-001 · Automatic Meeting Detection · 3 criteria&lt;/i&gt;"]
+  G["&lt;b&gt;progress.json&lt;/b&gt;&lt;br/&gt;passed flags, verification state&lt;br/&gt;&lt;i&gt;e.g. STORY-000 · 5 of 5 passed, portal not_started&lt;/i&gt;"]
+  M["&lt;b&gt;manifest.json&lt;/b&gt;&lt;br/&gt;when the data was refreshed&lt;br/&gt;&lt;i&gt;e.g. Data as of …, warning after 7 days&lt;/i&gt;"]
+  D["&lt;b&gt;data.js&lt;/b&gt;&lt;br/&gt;fetch() at runtime · joins plan ↔ progress on story id&lt;br/&gt;&lt;i&gt;e.g. STORY-000's title from plan + its 5/5 from progress&lt;/i&gt;"]
+  X["&lt;b&gt;Error page&lt;/b&gt;&lt;br/&gt;a required file missing or not JSON&lt;br/&gt;&lt;i&gt;e.g. plan.json is missing (HTTP 404)&lt;/i&gt;"]
+  T["&lt;b&gt;9 tab renderers&lt;/b&gt;&lt;br/&gt;hash routes #35;/tab/detail&lt;br/&gt;&lt;i&gt;e.g. #35;/project shows r0 from 2026-12-07&lt;/i&gt;"]
+  P --&gt; D
+  G --&gt; D
+  M --&gt; D
+  D --&gt;|all three read| T
+  D -.-&gt;|one missing| X
+  class T good
+  class X bad
+  class D accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 260" role="img" aria-label="plan.json, progress.json and manifest.json are fetched by data.js and joined on story id; the nine tabs render from that model, or an error page names the missing file.">
+          <defs>
+            <marker id="arrow-s000" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="220" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">plan.json</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">e.g. STORY-001 · 3 criteria</text>
+          <rect x="250" y="10" width="220" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="260" y="32" font-size="11">progress.json</text>
+          <text x="260" y="50" font-size="9.5" class="diagram-eg">e.g. STORY-000 · 5 of 5 passed</text>
+          <rect x="490" y="10" width="220" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="500" y="32" font-size="11">manifest.json</text>
+          <text x="500" y="50" font-size="9.5" class="diagram-eg">e.g. warning after 7 days</text>
+          <line x1="120" y1="70" x2="300" y2="108" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s000)"></line>
+          <line x1="360" y1="70" x2="360" y2="108" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s000)"></line>
+          <line x1="600" y1="70" x2="420" y2="108" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s000)"></line>
+          <rect x="190" y="110" width="340" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="200" y="130" font-size="11" class="diagram-accent-text">data.js</text>
+          <text x="200" y="148" font-size="9.5">fetch() at runtime · join plan ↔ progress on story id</text>
+          <line x1="300" y1="160" x2="180" y2="198" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s000)"></line>
+          <line x1="420" y1="160" x2="540" y2="198" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s000)"></line>
+          <rect x="40" y="200" width="280" height="50" rx="4" class="diagram-good"></rect>
+          <text x="50" y="220" font-size="11" class="diagram-good-text">9 tab renderers</text>
+          <text x="50" y="238" font-size="9.5" class="diagram-eg">e.g. #/project shows r0 from 2026-12-07</text>
+          <rect x="400" y="200" width="280" height="50" rx="4" class="diagram-bad"></rect>
+          <text x="410" y="220" font-size="11" class="diagram-bad-text">Error page</text>
+          <text x="410" y="238" font-size="9.5" class="diagram-eg">e.g. plan.json is missing (HTTP 404)</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">data.js</code> is the only file that fetches. It reads the three <code class="path">.colaberry/</code> files with <code class="path">cache: 'no-store'</code>, so a fresh sync shows on reload.</li>
+        <li>Stories are joined on id (<code class="path">plan.stories[].id</code> &harr; <code class="path">progress.stories[].id</code>), as <code class="path">docs/DATA_CONTRACT.md</code> says. Completion comes from <code class="path">progress.json</code> only; the plan carries none.</li>
+        <li>A missing file, a fetch from <code class="path">file://</code>, or broken JSON each give one named error page, never a half-drawn dashboard.</li>
+        <li>A hash router (<code class="path">#/tab/detail</code>) mounts one of nine tab renderers. The Sample/Real switch swaps in made-up progress and labels every tab SAMPLE; the plan is never faked.</li>
+        <li>The &ldquo;Data as of&rdquo; stamp reads <code class="path">manifest.json</code> and warns once the data is more than a week old.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">5 criteria &middot; 9 tests</span>
+        </div>
+        <p class="explain">The page is rendered in Node against the real <code class="path">.colaberry/</code> files with a stubbed DOM, so the tests check what a visitor is shown. <code class="path">node --test</code> on 2026-11-30:</p>
+        <div class="log"><span class="k">✔</span> every tab is reachable and shows the data-as-of stamp
+<span class="k">✔</span> every summary card on a tab links one level down
+<span class="k">✔</span> sample mode is labelled as sample on every tab
+<span class="k">✔</span> the project tab shows the real releases and due dates from plan.json
+<span class="k">✔</span> systems are never shown as connected
+<span class="k">✔</span> a story deleted from the plan disappears from the page
+<span class="k">✔</span> a missing plan.json is reported, not rendered as an empty page
+<span class="k">✔</span> data older than a week is shown as a warning
+<span class="k">✔</span> a story the platform has not checked reads "not checked yet", never 0
+ℹ tests 9 · pass 9 · fail 0</div>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>
+
+    <div class="storyblock" data-release="sup">
+      <div class="story-subhead"><h3>Story close-out: <code class="path">/close-story</code></h3><span class="story-id">2026-11-30</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">flowchart LR
+  A["&lt;b&gt;1 · Review&lt;/b&gt;&lt;br/&gt;diff since last push · bugs + gaps&lt;br/&gt;&lt;i&gt;e.g. a fetch with no timeout&lt;/i&gt;"]
+  B["&lt;b&gt;2 · Fix + test&lt;/b&gt;&lt;br/&gt;failing test first, then the fix&lt;br/&gt;&lt;i&gt;e.g. node --test, unittest, scan&lt;/i&gt;"]
+  C["&lt;b&gt;3 · Repo records&lt;/b&gt;&lt;br/&gt;progress.json · story file · enrichment&lt;br/&gt;&lt;i&gt;e.g. passed only what truly passes&lt;/i&gt;"]
+  D["&lt;b&gt;4 · Commit + push&lt;/b&gt;&lt;br/&gt;Story: STORY-nnn trailer&lt;br/&gt;&lt;i&gt;e.g. STORY-001: detect meetings&lt;/i&gt;"]
+  E["&lt;b&gt;5 · This page&lt;/b&gt;&lt;br/&gt;all 7 tabs · check: ok · republish&lt;br/&gt;&lt;i&gt;e.g. same artifact URL&lt;/i&gt;"]
+  A --&gt; B --&gt; C --&gt; D --&gt; E
+  class E good
+  class B accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 70" role="img" aria-label="Close-out in five steps: review, fix and test, repo records, commit and push, then update this page.">
+          <rect x="5" y="10" width="130" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="15" y="40" font-size="11">1 · Review</text>
+          <rect x="150" y="10" width="130" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="160" y="40" font-size="11" class="diagram-accent-text">2 · Fix + test</text>
+          <rect x="295" y="10" width="130" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="305" y="40" font-size="11">3 · Repo records</text>
+          <rect x="440" y="10" width="130" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="450" y="40" font-size="11">4 · Commit + push</text>
+          <rect x="585" y="10" width="130" height="50" rx="4" class="diagram-good"></rect>
+          <text x="595" y="40" font-size="11" class="diagram-good-text">5 · This page</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><strong>Review.</strong> Every file changed for the story, against four lenses: correctness bugs, the rules in <code class="path">CLAUDE.md</code> (timeouts, capped retries, idempotency, no swallowed errors, no secrets), each acceptance criterion traced to code and a test, and each failure path the plan lists for the story.</li>
+        <li><strong>Fix and test.</strong> A suspected bug is proved first (a failing test or a reproduction), then fixed. Then the full suite and the secrets scan must pass.</li>
+        <li><strong>Repo records.</strong> <code class="path">progress.json</code> gets only the passed flags that are true, plus files and tests; the story file and the enrichment follow.</li>
+        <li><strong>Commit and push</strong> with <code class="path">Story: STORY-nnn</code> on its own line, so the platform can verify it.</li>
+        <li><strong>This page.</strong> The story goes into all seven tabs, <code class="path">build_notes.py check</code> must say <code class="path">check: ok</code>, then the page is republished to the same link.</li>
+      </ol>
+    </div>

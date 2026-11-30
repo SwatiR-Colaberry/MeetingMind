@@ -1,0 +1,56 @@
+<!-- Build Notes, tab "architecture": loaded into #panel-architecture by app.js. -->
+    <div class="panel-intro">
+      <h2>Architecture questions, for when someone asks "walk me through a design decision"</h2>
+      <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
+    </div>
+
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+
+    <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">1</span>
+          <span class="item-title">Why does every tab read the .colaberry files at runtime instead of baking the numbers in?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The platform rewrites <code class="path">plan.json</code>, <code class="path">progress.json</code> and <code class="path">manifest.json</code> on every sync. Reading them on load means the page is right the moment they change, with no build step.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The page cannot open from disk (<code class="path">file://</code> blocks fetch) and needs a static server. Worth it: a hard-coded number is the fastest way for a dashboard to lie.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Pointing the page at the running MeetingMind system later changes only <code class="path">data.js</code>; that file is the seam.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">2</span>
+          <span class="item-title">Why are owners shown on the AI agents tab, labelled as owners?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value"><code class="path">plan.agents</code> and <code class="path">plan.derived.handoffs</code> are empty. The tab falls back to the owner named on each story and says plainly they are owners, not agents.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A thinner tab today, in exchange for never showing a job title as if it were a running AI agent.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Once the plan has a scoped roster, the tab uses it with no code change.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">3</span>
+          <span class="item-title">Why is the Build Notes page split into a shell plus one file per tab, kept in the repo?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Each close-out adds a block to every tab, so the page only grows. One file per tab lets a close-out edit only what changes, and <code class="path">build_notes.py outline</code> finds each story's lines without reading whole tabs. The source lives in <code class="path">docs/build-notes/</code>, so every change is in git.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The tabs are fetched, so the page needs a server to view locally, and a tab that fails to load says so after 3 tries.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">An edit made on the published page and not in the repo would be overwritten by the next close-out; the skill reads the live page first to catch that.</div>
+          </div>
+        </div>
+      </details>
+    </div>

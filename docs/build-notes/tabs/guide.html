@@ -1,0 +1,43 @@
+<!-- Build Notes, tab "guide": loaded into #panel-guide by app.js. No stories here; check only balances its HTML. -->
+    <div class="panel-intro">
+      <h2>Project guide</h2>
+      <p>Part 1: the tools in this build and what each is for. Part 2: questions people ask about MeetingMind, with a plain answer and a technical one.</p>
+    </div>
+
+    <h3>Part 1 &middot; Tools</h3>
+    <div class="filetable">
+      <div class="filerow"><div class="fpath">Claude Code</div><div class="fdesc">Builds each story from <code class="path">docs/stories/STORY-nnn.md</code>, then closes it with <code class="path">/close-story</code>.</div></div>
+      <div class="filerow"><div class="fpath">Colaberry portal</div><div class="fdesc">Holds the plan; reads pushed commits with a <code class="path">Story:</code> trailer and <code class="path">.colaberry/progress.json</code> to verify stories.</div></div>
+      <div class="filerow"><div class="fpath">Command Center</div><div class="fdesc"><code class="path">index.html</code> at the repo root: the live view of plan and progress (STORY-000).</div></div>
+      <div class="filerow"><div class="fpath">node --test</div><div class="fdesc">Runs the JavaScript tests in <code class="path">tests/*.test.mjs</code>.</div></div>
+      <div class="filerow"><div class="fpath">python3 -m unittest</div><div class="fdesc">Runs the Python tests in <code class="path">tests/test_*.py</code>.</div></div>
+      <div class="filerow"><div class="fpath">scripts/scan_secrets.py</div><div class="fdesc">Must print &ldquo;clean&rdquo; before any commit.</div></div>
+    </div>
+
+    <h3>Part 2 &middot; Explain it</h3>
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">G1</span>
+          <span class="item-title">What is MeetingMind, in one sentence?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Plain</div><div class="field-value">An assistant that quietly notices your calls, writes down who said what, and gives you the summary, decisions and to-dos afterwards.</div>
+            <div class="field-label">Technical</div><div class="field-value muted">A background desktop service that detects meetings across Zoom, Meet, Teams, Webex, Skype and WhatsApp Desktop, captures audio with consent, transcribes it in real time with speaker labels, and produces searchable AI summaries.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">G2</span>
+          <span class="item-title">How do you know a story is really done?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Plain</div><div class="field-value">Every check written on the story passes, and the work is committed with the story's name on it.</div>
+            <div class="field-label">Technical</div><div class="field-value muted"><code class="path">/close-story</code> reviews the code for bugs and gaps, runs every test and the secrets scan, sets only the true <code class="path">passed</code> flags in <code class="path">progress.json</code>, and pushes a commit with <code class="path">Story: STORY-nnn</code>. The portal then verifies it independently.</div>
+          </div>
+        </div>
+      </details>
+    </div>

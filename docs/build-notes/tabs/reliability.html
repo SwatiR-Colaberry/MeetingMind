@@ -1,0 +1,35 @@
+<!-- Build Notes, tab "reliability": loaded into #panel-reliability by app.js. -->
+    <div class="panel-intro">
+      <h2>What happens when something fails</h2>
+      <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
+    </div>
+
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+
+    <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">A required <code class="path">.colaberry/</code> file (plan, progress, manifest) is missing, is not JSON, or the page is opened as a <code class="path">file://</code> URL. Each gives one named error page instead of a half-drawn dashboard; a test covers the missing plan.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">None. These are same-origin static files; a failure means the file is not where it should be, and a retry would not fix it.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">The error page names the file and the fix (commit it; serve the page over http). Data older than a week shows a warning instead of passing as current.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Two gaps against <code class="path">CLAUDE.md</code>, open for the STORY-000 close-out: the fetches in <code class="path">data.js</code> have no explicit timeout, and an enrichment file that is not valid JSON is dropped by <code class="path">.catch(() =&gt; null)</code> (line 46) with no message.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>
+
+    <div class="storyblock" data-release="sup">
+      <div class="story-subhead"><h3>Story close-out tools</h3><span class="story-id">2026-11-30</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value"><code class="path">check</code> finds unbalanced HTML or a story missing from a tab; an edit script's anchor no longer matches; the secrets scan finds a credential-shaped string.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">None needed: local file reads. The scan's one outside call, <code class="path">git check-ignore</code>, has a 30&nbsp;s timeout.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">Each failure stops the close-out with the file and line. If git cannot answer, the scan checks ignored files too (scanning more is the safe failure).</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">The scan uses patterns, so a secret in an unusual shape can pass. It never prints the value it matched.</div>
+        </div>
+      </div>
+    </div>

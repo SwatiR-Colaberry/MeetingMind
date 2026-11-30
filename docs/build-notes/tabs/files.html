@@ -1,0 +1,43 @@
+<!-- Build Notes, tab "files": loaded into #panel-files by app.js. -->
+    <div class="panel-intro">
+      <h2>Every file, and what it's for</h2>
+      <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
+    </div>
+
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+
+    <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">index.html</div><div class="fdesc">Entry point at the repo root (GitHub Pages serves it); loads <code class="path">command-center/app.js</code> as a module.</div></div>
+        <div class="filerow"><div class="fpath">command-center/app.js</div><div class="fdesc">Starts the page: loads the data, owns the tab list and the hash router, draws the shared header with the &ldquo;Data as of&rdquo; stamp and the Sample/Real switch (426 lines).</div></div>
+        <div class="filerow"><div class="fpath">command-center/data.js</div><div class="fdesc">The one place data comes from: fetches the three <code class="path">.colaberry/</code> files and the enrichment, joins plan and progress on story id, works out the data's age.</div></div>
+        <div class="filerow"><div class="fpath">command-center/util.js</div><div class="fdesc">Shared helpers (escaping, dates, state badges, breadcrumbs, story tables). No plan content lives here.</div></div>
+        <div class="filerow"><div class="fpath">command-center/tabs.js</div><div class="fdesc">Outcomes, Users, Guardrails and Systems tabs. Systems are always grey &ldquo;not checked from here&rdquo;.</div></div>
+        <div class="filerow"><div class="fpath">command-center/project.js</div><div class="fdesc">Project tab: a Gantt of the ten releases and a story table with due dates and slippage.</div></div>
+        <div class="filerow"><div class="fpath">command-center/agents.js</div><div class="fdesc">AI agents tab. The plan has no agent roster, so it shows story owners and says they are owners, not agents.</div></div>
+        <div class="filerow"><div class="fpath">command-center/knowledge.js</div><div class="fdesc">Knowledge base: requirement-to-story traceability, decisions, notes, and a local text search (a static page cannot hold an API key).</div></div>
+        <div class="filerow"><div class="fpath">command-center/datamodel.js</div><div class="fdesc">Data model tab: an ER diagram drawn at runtime from <code class="path">data-model.json</code>, labelled &ldquo;proposed, not built&rdquo;.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc">The proposed data model: 18 entities (Meeting, Transcript, TranscriptSegment, Summary, ActionItem, ConsentRecord and more).</div></div>
+        <div class="filerow"><div class="fpath">command-center/styles.css</div><div class="fdesc">The Command Center's whole look in one file.</div></div>
+        <div class="filerow"><div class="fpath">command-center/notes.json</div><div class="fdesc">Free-text notes shown on the Knowledge base tab.</div></div>
+        <div class="filerow"><div class="fpath">tests/command-center.test.mjs</div><div class="fdesc">9 tests that render the page in Node against the real <code class="path">.colaberry/</code> files. Run with <code class="path">node --test</code>.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-000.json</div><div class="fdesc">What the story taught the project: 4 fact proposals, 3 decisions, 2 limits, each with a file as evidence.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>
+
+    <div class="storyblock" data-release="sup">
+      <div class="story-subhead"><h3>Story close-out: <code class="path">/close-story</code> and this page</h3><span class="story-id">2026-11-30</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">.claude/skills/close-story/SKILL.md</div><div class="fdesc">The <code class="path">/close-story STORY-nnn</code> skill: review for bugs and gaps, fix with tests, update the repo records and this page, commit and push, report back.</div></div>
+        <div class="filerow"><div class="fpath">docs/build-notes-map.md</div><div class="fdesc">Which page file holds what, the story-group pattern every tab uses, and the close-out steps for this page.</div></div>
+        <div class="filerow"><div class="fpath">docs/build-notes/</div><div class="fdesc">The source of this page: <code class="path">index.html</code> (header, banner, footer), <code class="path">style.css</code>, <code class="path">app.js</code> (loads the tabs, folds by release) and <code class="path">tabs/*.html</code>, one per tab.</div></div>
+        <div class="filerow"><div class="fpath">scripts/build_notes.py</div><div class="fdesc"><code class="path">outline</code> (where each story sits in each tab), <code class="path">check</code> (balanced HTML, same stories in every tab, every story in a release), <code class="path">tiles</code> (header numbers from <code class="path">progress.json</code>), and <code class="path">replace_once</code> for edit scripts.</div></div>
+        <div class="filerow"><div class="fpath">scripts/scan_secrets.py</div><div class="fdesc">Scans every tracked file for keys, tokens, private keys and passwords; prints file, line and pattern name, never the value. Exit 1 on a finding.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_close_out_tools.py</div><div class="fdesc">12 unittest tests for the two scripts, each with a failure path (a stale anchor, a story missing from one tab, a planted fake key).</div></div>
+      </div>
+    </div>

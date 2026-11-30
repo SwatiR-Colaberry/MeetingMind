@@ -38,6 +38,10 @@ git, not just ticked off.
 
 ## When you finish a story
 
+Run `/close-story STORY-nnn` (`.claude/skills/close-story/SKILL.md`). It reviews the story's code
+for bugs and gaps, fixes each with a test, does the two steps below, and writes the story into the
+Build Notes artifact (`docs/build-notes-map.md`).
+
 Two steps, in this order. The platform reads both — skip either and the story stays
 unverified, and it will tell you which half is missing.
 

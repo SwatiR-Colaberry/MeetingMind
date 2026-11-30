@@ -1,0 +1,49 @@
+<!-- Build Notes, tab "errors": loaded into #panel-errors by app.js. -->
+    <div class="panel-intro">
+      <h2>Mistakes made, and how they got fixed</h2>
+      <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
+    </div>
+
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+
+    <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The documented test command ran no tests on Node 24</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The test file's first line said <code class="path">Run with: node --test tests/</code>. On Node 24 that treats <code class="path">tests/</code> as one file to import and fails with a single &ldquo;test failed&rdquo; and no test run. Found on 2026-11-30 while setting up the close-out.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Anyone, or any close-out, that ran the written command would see a red suite for a page that works, or worse, learn to ignore a red suite.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The comment now says <code class="path">node --test</code>, which finds every <code class="path">*.test.mjs</code> file; 9 of 9 pass. <code class="path">/close-story</code> uses the same command.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>
+
+    <div class="storyblock" data-release="sup">
+      <div class="story-subhead"><h3>Story close-out setup</h3><span class="story-id">2026-11-30</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The secrets scan missed passwords in names like db_password</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The hard-coded-secret pattern started with <code class="path">\bpassword</code>. In a regex <code class="path">_</code> is a word character, so there is no word boundary inside <code class="path">db_password</code> or <code class="path">DB_PASSWORD</code>, and the line was never flagged. The new test <code class="path">test_a_hard_coded_password_is_found_but_a_placeholder_is_not</code> failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Prefixed names are how real config is written. A scanner that misses them reports &ldquo;clean&rdquo; exactly when it should not.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The pattern now uses letter boundaries (<code class="path">(?&lt;![a-z])</code> and <code class="path">(?![a-z])</code>) and allows a suffix such as <code class="path">API_KEY_PROD</code>. The test passes; the repo still scans clean.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
