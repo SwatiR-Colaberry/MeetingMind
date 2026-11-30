@@ -24,6 +24,10 @@ Implement manual controls in the meeting interface to start, pause, resume, and 
 
 **Workspace:** Live Meeting View · transcription controls
 
+## Also required (decided 2026-11-30, see `docs/SCENARIOS.md`)
+
+- P1, P2: every user pause is a capture gap shown in the transcript and the summary, with a reminder after 5 minutes paused.
+
 ## Acceptance — your stop condition
 
 Tick each box as it genuinely passes. This file is yours — the platform reads

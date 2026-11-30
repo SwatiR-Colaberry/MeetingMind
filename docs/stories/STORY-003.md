@@ -24,6 +24,10 @@ Implement notification system using OS notification APIs. Ensure notifications a
 
 **Workspace:** Notification System
 
+## Also required (decided 2026-11-30, see `docs/SCENARIOS.md`)
+
+- C3: during screen sharing, alerts go to the private alert (excluded from the share, with a sound), and a post-call reminder lists any gaps.
+
 ## Acceptance — your stop condition
 
 Tick each box as it genuinely passes. This file is yours — the platform reads

@@ -29,6 +29,10 @@ Implement logging for each detection process in the audit trail. Ensure idempote
 
 **Runs headless:** Meeting Detection Process — no page shows this; it is background work.
 
+## Also required (decided 2026-11-30, see `docs/SCENARIOS.md`)
+
+- Rule 1: every pause and resume, whatever the cause, is a pair of audit-trail lines and a capture gap (C1, P1, H2, F1).
+
 ## Acceptance — your stop condition
 
 Tick each box as it genuinely passes. This file is yours — the platform reads

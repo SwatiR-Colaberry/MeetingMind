@@ -24,6 +24,10 @@ Design and implement a UI element that changes state based on audio capture and 
 
 **Workspace:** System Tray · view indicator
 
+## Also required (decided 2026-11-30, see `docs/SCENARIOS.md`)
+
+- C3 and REQ-019: four indicator states (recording, paused, transcribing, off), mirrored in the private alert when the tray is out of sight.
+
 ## Acceptance — your stop condition
 
 Tick each box as it genuinely passes. This file is yours — the platform reads

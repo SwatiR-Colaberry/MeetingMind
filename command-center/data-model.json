@@ -15,7 +15,7 @@
       "fields": [["id", "uuid", "pk"], ["question", "text"], ["asked_by_voice", "boolean"], ["answer", "text"], ["cited_segment_ids", "uuid[]"], ["is_interpretation", "boolean"]],
       "requirements": ["REQ-050", "REQ-051", "REQ-052", "REQ-080"] },
     { "name": "Settings", "at": [0, 0], "description": "The user's preferences.",
-      "fields": [["id", "uuid", "pk"], ["processing_mode", "local | cloud"], ["autostart", "boolean"], ["audio_quality", "text"], ["retain_audio", "keep | delete_after_transcription"], ["notify_on", "text[]"]],
+      "fields": [["id", "uuid", "pk"], ["processing_mode", "local | cloud"], ["autostart", "boolean"], ["audio_quality", "text"], ["retain_audio", "keep | delete_after_transcription"], ["notify_on", "text[]"], ["late_joiner", "pause_and_alert | notice_covers — default pause_and_alert"]],
       "requirements": ["REQ-012", "REQ-015", "REQ-025", "REQ-063", "REQ-065", "REQ-076", "REQ-078"] },
     { "name": "ExclusionRule", "at": [0, 1], "description": "An application never to auto-detect.",
       "fields": [["id", "uuid", "pk"], ["settings_id", "uuid", "fk"], ["app_name", "text"]],
@@ -39,7 +39,7 @@
       "fields": [["id", "uuid", "pk"], ["name", "text"], ["kind", "input | output"], ["connection", "built_in | usb | bluetooth | wired"]],
       "requirements": ["REQ-010", "REQ-029", "REQ-030"] },
     { "name": "Notification", "at": [1, 3], "description": "Something the user was told.",
-      "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["kind", "meeting_detected | transcript_ready | deadline"], ["sent_at", "timestamp"]],
+      "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["kind", "meeting_detected | transcript_ready | deadline | private_alert | gap_reminder"], ["sent_at", "timestamp"], ["shown_in_screen_share", "boolean — always false for private_alert"]],
       "requirements": ["REQ-005", "REQ-061", "REQ-063"] },
     { "name": "ExportJob", "at": [3, 3], "description": "One export of a meeting to a file or another app.",
       "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["integration_id", "uuid — null for a file", "fk"], ["format", "txt | pdf | docx | …"], ["status", "queued | sent | failed"], ["idempotency_key", "text"]],
@@ -55,7 +55,10 @@
       "requirements": ["REQ-013", "REQ-014", "REQ-082"] },
     { "name": "ProcessingEvent", "at": [3, 4], "description": "Audit trail: what was processed where.",
       "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["step", "transcribe | summarise | answer"], ["location", "local | cloud"], ["destination", "text — service it was sent to"], ["at", "timestamp"]],
-      "requirements": ["REQ-015", "REQ-067", "REQ-073", "REQ-076", "REQ-083"] }
+      "requirements": ["REQ-015", "REQ-067", "REQ-073", "REQ-076", "REQ-083"] },
+    { "name": "CaptureGap", "at": [0, 4], "description": "A stretch of a call that was not recorded, and why. Never silent: shown in the transcript and the summary.",
+      "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["started_at", "timestamp"], ["ended_at", "timestamp — null while open"], ["cause", "consent | user | device | permission | crash | sleep | disk"], ["caused_by", "text — person or component"], ["notice_relied_on", "text — when a meeting notice covered a late joiner"]],
+      "requirements": ["REQ-006", "REQ-018", "REQ-019", "REQ-020", "REQ-073"] }
   ],
   "relationships": [
     { "from": "Project", "to": "Meeting", "from_card": "1", "to_card": "N" },
@@ -74,7 +77,8 @@
     { "from": "AssistantAnswer", "to": "TranscriptSegment", "from_card": "N", "to_card": "N", "label": "cites" },
     { "from": "AudioDevice", "to": "AudioCapture", "from_card": "1", "to_card": "N" },
     { "from": "Integration", "to": "ExportJob", "from_card": "1", "to_card": "N" },
-    { "from": "Settings", "to": "ExclusionRule", "from_card": "1", "to_card": "N" }
+    { "from": "Settings", "to": "ExclusionRule", "from_card": "1", "to_card": "N" },
+    { "from": "Meeting", "to": "CaptureGap", "from_card": "1", "to_card": "N" }
   ],
   "externals": [
     { "name": "Meeting platforms (Zoom, Meet, Teams…)", "side": "input", "at": [2, 0], "touches": "Meeting" },

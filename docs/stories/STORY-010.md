@@ -25,6 +25,10 @@ Implement checkpointing to save transcription state periodically. Use local stor
 
 **Runs headless:** Recovery Service — no page shows this; it is background work.
 
+## Also required (decided 2026-11-30, see `docs/SCENARIOS.md`)
+
+- F1 to F3 and H3: chunked encrypted audio, crash and sleep gaps, local work carrying on when the network drops.
+
 ## Acceptance — your stop condition
 
 Tick each box as it genuinely passes. This file is yours — the platform reads

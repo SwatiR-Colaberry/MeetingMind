@@ -28,6 +28,12 @@ Implement meeting detection for Zoom, Google Meet, Microsoft Teams, Webex, Skype
 
 **Runs headless:** Meeting Detection Engine — no page shows this; it is background work.
 
+## Also required (decided 2026-11-30, see `docs/SCENARIOS.md`)
+
+- C1: a late joiner pauses capture for everyone, opens a capture gap and shows the private alert; capture never resumes on its own.
+- C2: the "meeting notice covers late joiners" setting, off by default.
+- D3, D4, H4, P3: false detections, the end-of-call rule, and gaps closing at the call's end.
+
 ## Acceptance — your stop condition
 
 Tick each box as it genuinely passes. This file is yours — the platform reads

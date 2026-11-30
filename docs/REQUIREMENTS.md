@@ -118,6 +118,8 @@ Fulfilled by: STORY-002
 
 The system must identify when a meeting ends and automatically stop capturing audio.
 
+**Sharpened 2026-11-30:** A call has ended when there has been no call audio for 60 seconds and the platform no longer reports the user in a call; an open gap closes at the call's end (SCENARIOS D4, P3).
+
 Fulfilled by: STORY-001, STORY-059
 
 ### REQ-028 — Functional · must
@@ -272,6 +274,8 @@ Fulfilled by: STORY-001, STORY-059
 
 The system must provide notifications when a new meeting is detected and when its transcript is ready.
 
+**Sharpened 2026-11-30:** While the user is presenting or sharing their screen, anything that needs them during a call is shown as a private alert on their own screen, excluded from the screen share, with a sound; a post-call reminder lists any part of the call that was not recorded (SCENARIOS C3).
+
 Fulfilled by: STORY-003
 
 ## Performance & Scalability
@@ -360,17 +364,23 @@ Fulfilled by: STORY-020
 
 The system must obtain the necessary permissions before accessing microphone or system audio and require appropriate participant consent before capturing conversations.
 
+**Sharpened 2026-11-30:** When someone joins after the consent notice, the default is to pause capture for everyone, show a private alert and open a capture gap until the user confirms the person agreed. Capture never resumes on its own. A setting, off by default, lets the meeting notice cover late joiners, and the audit trail records which notice was relied on (SCENARIOS C1, C2).
+
 Fulfilled by: STORY-001, STORY-059
 
 ### REQ-019 — Safety · must
 
 The system must provide a clear indicator whenever audio capture or transcription is active.
 
+**Sharpened 2026-11-30:** The indicator has four states: recording, paused, transcribing and off. When the tray is out of sight (screen sharing), the private alert carries the same state (SCENARIOS C3).
+
 Fulfilled by: STORY-004
 
 ### REQ-020 — Safety · must
 
 The system must never secretly record calls or bypass operating-system or application permissions.
+
+**Sharpened 2026-11-30:** If an OS permission is revoked mid-call, capture stops at once and a gap is recorded; MeetingMind never works around it (SCENARIOS H2).
 
 Fulfilled by: STORY-001, STORY-059
 
@@ -545,6 +555,8 @@ Fulfilled by: STORY-015
 ### REQ-006 — Functional · must
 
 The system must allow users to manually start, pause, resume, or stop transcription.
+
+**Sharpened 2026-11-30:** Every pause, whether by the user, by consent, by a device or by a crash, creates a capture gap with start, end and cause. The transcript shows it inline and the summary never reports anything said during it (SCENARIOS P1 to P3).
 
 Fulfilled by: STORY-046
 
