@@ -534,126 +534,60 @@
   },
   "nav": [
     {
-      "group": "Today",
+      "group": "MeetingMind",
       "items": [
         {
           "screen": "today",
           "label": "Home",
-          "icon": "home"
-        },
-        {
-          "screen": "waiting",
-          "label": "Waiting on you",
-          "icon": "check",
+          "icon": "home",
           "badge": {
             "entity": "consent",
             "where": {
               "decision": "pending"
             },
-            "tone": "attention"
+            "tone": "attention",
+            "suffix": "waiting"
           }
         },
-        {
-          "screen": "live",
-          "label": "Live meeting",
-          "icon": "calendar"
-        }
-      ]
-    },
-    {
-      "group": "Meetings",
-      "items": [
         {
           "screen": "meetings",
           "label": "Meetings",
           "icon": "list"
         },
         {
-          "screen": "review",
-          "label": "Lines to check",
-          "icon": "doc",
-          "badge": {
-            "entity": "segment",
-            "where": {
-              "needs_review": true
-            }
-          }
-        },
-        {
-          "screen": "actions",
-          "label": "Action items",
-          "icon": "check",
-          "badge": {
-            "entity": "actionitem",
-            "where": {
-              "status": "open"
-            }
-          }
-        },
-        {
-          "screen": "decisions",
-          "label": "Decisions",
-          "icon": "flow"
-        },
-        {
-          "screen": "projects",
-          "label": "Projects",
-          "icon": "grid"
-        },
-        {
           "screen": "assistant",
           "label": "Ask MeetingMind",
           "icon": "people"
-        }
-      ]
-    },
-    {
-      "group": "Privacy and settings",
-      "items": [
+        },
         {
-          "screen": "data",
-          "label": "Where your data went",
+          "screen": "privacy",
+          "label": "Privacy and settings",
           "icon": "shield"
         },
-        {
-          "screen": "recordings",
-          "label": "Recordings",
-          "icon": "doc"
-        },
-        {
-          "screen": "notifications",
-          "label": "Tray and notifications",
-          "icon": "calendar"
-        },
-        {
-          "screen": "settings",
-          "label": "Settings",
-          "icon": "grid"
-        },
-        {
-          "screen": "integrations",
-          "label": "Integrations",
-          "icon": "flow"
-        }
-      ]
-    },
-    {
-      "group": "System",
-      "items": [
         {
           "screen": "activity",
           "label": "Activity log",
-          "icon": "list"
-        },
+          "icon": "doc"
+        }
+      ]
+    },
+    {
+      "group": "About this demo",
+      "items": [
         {
           "screen": "who-does-what",
           "label": "Who does what",
-          "icon": "people"
+          "icon": "flow"
         },
         {
           "screen": "rules",
-          "label": "Rules",
-          "icon": "shield"
+          "label": "Rules and coverage",
+          "icon": "check"
+        },
+        {
+          "screen": "trust",
+          "label": "Trust timeline",
+          "icon": "calendar"
         }
       ]
     }
@@ -662,7 +596,7 @@
     "today": {
       "type": "home",
       "title": "Good afternoon, Dana",
-      "subtitle": "Your vendor call is paused until you confirm the person who just joined agreed to transcription.",
+      "subtitle": "One thing needs you: your vendor call is paused until you confirm the person who just joined agreed.",
       "from": [
         "STORY-060",
         "STORY-004",
@@ -673,21 +607,14 @@
           "type": "counts",
           "items": [
             {
-              "label": "Waiting on you",
-              "hint": "Consent to confirm",
-              "entity": "consent",
-              "where": {
-                "decision": "pending"
-              },
-              "to": "waiting",
-              "tone": "attention"
-            },
-            {
-              "label": "Recording now",
-              "hint": "Tray dot is red",
+              "label": "Live call",
+              "hint": "Recording or paused",
               "entity": "meeting",
               "where": {
-                "status": "capturing"
+                "status": [
+                  "capturing",
+                  "paused"
+                ]
               },
               "to": "live"
             },
@@ -733,18 +660,10 @@
           "columns": [
             "platform",
             "started",
-            "status",
-            "indicator"
+            "status"
           ],
           "limit": 6,
           "more": "meetings"
-        },
-        {
-          "type": "feed",
-          "title": "What MeetingMind did",
-          "feed": "activity",
-          "limit": 6,
-          "note": "Every line is from the audit trail. Nothing is recorded without a line here."
         }
       ]
     },
@@ -762,7 +681,7 @@
         "decision": "pending"
       },
       "card_title": "{participant} joined {meeting}",
-      "summary": "Capture paused at 2:38 PM and the tray dot turned amber. It stays paused until you confirm {participant} was told the call is transcribed and agreed.",
+      "summary": "Capture paused at 2:38 PM. You are sharing your screen, so the alert went only to your own screen, hidden from the share, with a sound. The transcript marks the gap; it stays paused until you confirm {participant} was told the call is transcribed and agreed.",
       "facts": [
         "meeting",
         "participant",
@@ -809,9 +728,21 @@
               "set": {
                 "speaker": "Speaker 4"
               }
+            },
+            {
+              "entity": "gap",
+              "where": {
+                "meeting": "{meeting}",
+                "state": "open"
+              },
+              "set": {
+                "ended": "2:41 PM",
+                "state": "closed",
+                "shown_as": "Not recorded 2:38 to 2:41 PM: waiting for consent."
+              }
             }
           ],
-          "log": "Confirmed {participant} agreed to transcription on {meeting}. Capture resumed; tray dot red.",
+          "log": "Confirmed {participant} agreed to transcription on {meeting}. Capture resumed; gap closed at 2:41 PM; tray dot red.",
           "toast": "Capture resumed. The tray dot is red again."
         },
         {
@@ -843,6 +774,18 @@
               },
               "set": {
                 "state": "saved"
+              }
+            },
+            {
+              "entity": "gap",
+              "where": {
+                "meeting": "{meeting}",
+                "state": "open"
+              },
+              "set": {
+                "ended": "End of call",
+                "state": "closed",
+                "shown_as": "Not recorded after 2:38 PM: capture stopped, Sam Okafor did not agree."
               }
             }
           ],
@@ -905,6 +848,22 @@
               "to": "transcript-tr5"
             }
           ]
+        },
+        {
+          "type": "list",
+          "title": "Not recorded",
+          "entity": "gap",
+          "where": {
+            "meeting": "mt5"
+          },
+          "columns": [
+            "started",
+            "ended",
+            "cause",
+            "state"
+          ],
+          "limit": 5,
+          "more": "meeting-mt5"
         },
         {
           "type": "list",
@@ -1003,39 +962,6 @@
         "meeting"
       ]
     },
-    "decisions": {
-      "type": "list",
-      "title": "Decisions",
-      "subtitle": "What was decided, and which earlier plan it replaced.",
-      "from": [
-        "STORY-040",
-        "STORY-041",
-        "STORY-050"
-      ],
-      "entity": "decision",
-      "filter": "source",
-      "columns": [
-        "meeting",
-        "source",
-        "replaces"
-      ]
-    },
-    "projects": {
-      "type": "list",
-      "title": "Projects",
-      "subtitle": "Meetings grouped by what they are about.",
-      "from": [
-        "STORY-027",
-        "STORY-038",
-        "STORY-039"
-      ],
-      "release": "r4",
-      "entity": "project",
-      "columns": [
-        "folder",
-        "summary"
-      ]
-    },
     "assistant": {
       "type": "list",
       "title": "Ask MeetingMind",
@@ -1098,8 +1024,8 @@
     },
     "notifications": {
       "type": "list",
-      "title": "Tray and notifications",
-      "subtitle": "What the tray told you today. The tray dot is red while recording and amber while paused.",
+      "title": "Alerts and notifications",
+      "subtitle": "What MeetingMind told you today. While you share your screen, alerts appear only on your own screen.",
       "from": [
         "STORY-002",
         "STORY-003",
@@ -1113,28 +1039,6 @@
         "kind",
         "meeting",
         "sent_at"
-      ]
-    },
-    "settings": {
-      "type": "list",
-      "title": "Settings",
-      "subtitle": "Open your settings for processing, audio, notifications and the apps MeetingMind ignores.",
-      "from": [
-        "STORY-002",
-        "STORY-005",
-        "STORY-013",
-        "STORY-017",
-        "STORY-049",
-        "STORY-051",
-        "STORY-054",
-        "STORY-060"
-      ],
-      "entity": "settings",
-      "columns": [
-        "processing_mode",
-        "interface",
-        "autostart",
-        "retain_audio"
       ]
     },
     "integrations": {
@@ -1181,6 +1085,110 @@
       "type": "rules",
       "title": "Rules and connections",
       "subtitle": "What the finished system must never do, and what it plugs into."
+    },
+    "privacy": {
+      "type": "home",
+      "title": "Privacy and settings",
+      "clock": false,
+      "subtitle": "What stayed on this computer, what left it, and the choices behind that.",
+      "from": [
+        "STORY-005",
+        "STORY-049",
+        "STORY-051",
+        "STORY-002",
+        "STORY-054"
+      ],
+      "release": "r0",
+      "blocks": [
+        {
+          "type": "counts",
+          "items": [
+            {
+              "label": "Stayed on this computer",
+              "hint": "Processing steps today",
+              "entity": "dataflow",
+              "where": {
+                "location": "local"
+              },
+              "to": "data"
+            },
+            {
+              "label": "Sent out, by you",
+              "hint": "To an app you chose",
+              "entity": "dataflow",
+              "where": {
+                "location": [
+                  "cloud",
+                  "external_app"
+                ]
+              },
+              "to": "data",
+              "tone": "attention"
+            },
+            {
+              "label": "Recordings kept, encrypted",
+              "hint": "Audio files",
+              "entity": "recording",
+              "where": {
+                "encrypted": true,
+                "state": [
+                  "recording",
+                  "paused",
+                  "saved"
+                ]
+              },
+              "to": "recordings"
+            },
+            {
+              "label": "Integrations on",
+              "hint": "Sign-ins in the keychain",
+              "entity": "integration",
+              "where": {
+                "enabled": true
+              },
+              "to": "integrations"
+            },
+            {
+              "label": "Alerts today",
+              "hint": "Private alerts and notifications",
+              "entity": "notification",
+              "where": {
+                "in_share": false
+              },
+              "to": "notifications"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Your settings",
+          "entity": "settings",
+          "where": {},
+          "columns": [
+            "processing_mode",
+            "late_joiner",
+            "interface"
+          ],
+          "limit": 1,
+          "more": "settings-st1"
+        },
+        {
+          "type": "list",
+          "title": "Apps MeetingMind ignores",
+          "entity": "exclusion",
+          "where": {},
+          "columns": [
+            "reason"
+          ],
+          "limit": 5,
+          "more": "settings-st1"
+        }
+      ]
+    },
+    "trust": {
+      "type": "trust",
+      "title": "Trust timeline",
+      "subtitle": "Every action in this sample day: who did it, who is accountable, and what state it is in."
     }
   },
   "entities": {
@@ -1300,6 +1308,11 @@
           "unit": "min"
         },
         {
+          "key": "screen_share",
+          "label": "You were sharing your screen",
+          "type": "bool"
+        },
+        {
           "key": "status",
           "label": "State",
           "type": "enum",
@@ -1384,8 +1397,8 @@
               }
             }
           ],
-          "log": "Paused capture on {title}.",
-          "toast": "Paused. The tray dot turns amber."
+          "log": "Paused capture on {title}. A capture gap starts now and will show in the transcript and summary.",
+          "toast": "Paused. The tray dot turns amber and the gap is marked in the transcript."
         },
         {
           "label": "Stop and transcribe",
@@ -1479,7 +1492,8 @@
           "indicator": "paused",
           "category": "Onboarding",
           "language": "English",
-          "project": "pj2"
+          "project": "pj2",
+          "screen_share": true
         },
         {
           "id": "mt4",
@@ -1493,7 +1507,8 @@
           "indicator": "off",
           "category": "Design review",
           "language": "English, Spanish",
-          "project": "pj1"
+          "project": "pj1",
+          "screen_share": true
         },
         {
           "id": "mt3",
@@ -1507,7 +1522,8 @@
           "indicator": "off",
           "category": "One-to-one",
           "language": "English",
-          "project": null
+          "project": null,
+          "screen_share": false
         },
         {
           "id": "mt2",
@@ -1521,7 +1537,8 @@
           "indicator": "off",
           "category": "Planning",
           "language": "English",
-          "project": "pj1"
+          "project": "pj1",
+          "screen_share": false
         },
         {
           "id": "mt1",
@@ -1535,7 +1552,8 @@
           "indicator": "off",
           "category": "Stand-up",
           "language": "English",
-          "project": "pj1"
+          "project": "pj1",
+          "screen_share": false
         },
         {
           "id": "mt7",
@@ -1549,7 +1567,8 @@
           "indicator": "off",
           "category": "Planning",
           "language": "English",
-          "project": "pj1"
+          "project": "pj1",
+          "screen_share": false
         },
         {
           "id": "mt6",
@@ -1563,7 +1582,8 @@
           "indicator": "off",
           "category": "Research",
           "language": "English",
-          "project": "pj3"
+          "project": "pj3",
+          "screen_share": false
         }
       ]
     },
@@ -2281,7 +2301,7 @@
           "format": "business",
           "state": "ready",
           "generated_at": "11:50 AM",
-          "body": "Sprint 14 commits to the one-page checkout behind a flag. Launch moves to the end of April."
+          "body": "Sprint 14 commits to the one-page checkout behind a flag. Launch moves to the end of April. Not recorded 11:15 to 11:19 AM (paused by you); nothing said then is in this summary."
         },
         {
           "id": "sm1",
@@ -2784,7 +2804,8 @@
       "columns": [
         "kind",
         "meeting",
-        "sent_at"
+        "sent_at",
+        "in_share"
       ],
       "fields": [
         {
@@ -2798,19 +2819,22 @@
           "type": "enum",
           "values": [
             "meeting_detected",
-            "paused",
+            "private_alert",
             "transcript_ready",
-            "deadline"
+            "deadline",
+            "gap_reminder"
           ],
           "labels": {
             "meeting_detected": "Meeting detected",
-            "paused": "Capture paused",
+            "private_alert": "Private alert",
             "transcript_ready": "Transcript ready",
-            "deadline": "Deadline"
+            "deadline": "Deadline",
+            "gap_reminder": "Not-recorded reminder"
           },
           "tones": {
-            "paused": "attention",
-            "transcript_ready": "ok"
+            "private_alert": "attention",
+            "transcript_ready": "ok",
+            "gap_reminder": "attention"
           }
         },
         {
@@ -2823,43 +2847,61 @@
           "key": "sent_at",
           "label": "Sent",
           "type": "time"
+        },
+        {
+          "key": "in_share",
+          "label": "Visible in your screen share",
+          "type": "bool"
         }
       ],
       "rows": [
         {
           "id": "nt6",
-          "message": "Capture paused: Sam Okafor joined after the consent notice. Confirm to resume.",
-          "kind": "paused",
+          "message": "Only you can see this (hidden from your screen share), with a sound: Sam Okafor joined after the consent notice. Capture is paused until you confirm they agreed.",
+          "kind": "private_alert",
           "meeting": "mt5",
-          "sent_at": "2:38 PM"
+          "sent_at": "2:38 PM",
+          "in_share": false
         },
         {
           "id": "nt5",
           "message": "Transcript ready: Checkout redesign review. 2 lines need a check.",
           "kind": "transcript_ready",
           "meeting": "mt4",
-          "sent_at": "2:31 PM"
+          "sent_at": "2:31 PM",
+          "in_share": false
         },
         {
           "id": "nt4",
           "message": "Microsoft Teams call detected: Vendor onboarding call. Recording (red dot).",
           "kind": "meeting_detected",
           "meeting": "mt5",
-          "sent_at": "2:00 PM"
+          "sent_at": "2:00 PM",
+          "in_share": false
+        },
+        {
+          "id": "nt7",
+          "kind": "gap_reminder",
+          "meeting": "mt2",
+          "sent_at": "11:43 AM",
+          "in_share": false,
+          "message": "After Sprint 14 planning: 4 minutes were not recorded (11:15 to 11:19 AM, paused by you)."
         },
         {
           "id": "nt3",
           "message": "Transcript ready: Sprint 14 planning.",
           "kind": "transcript_ready",
           "meeting": "mt2",
-          "sent_at": "11:49 AM"
+          "sent_at": "11:49 AM",
+          "in_share": false
         },
         {
           "id": "nt2",
           "message": "Overdue since yesterday: Update the shipping-cost copy.",
           "kind": "deadline",
           "meeting": "mt2",
-          "sent_at": "9:00 AM"
+          "sent_at": "9:00 AM",
+          "in_share": false
         }
       ]
     },
@@ -3160,9 +3202,9 @@
       "title": "name",
       "columns": [
         "processing_mode",
+        "late_joiner",
         "interface",
-        "autostart",
-        "retain_audio"
+        "autostart"
       ],
       "fields": [
         {
@@ -3185,6 +3227,22 @@
           "tones": {
             "local": "ok",
             "cloud": "attention"
+          }
+        },
+        {
+          "key": "late_joiner",
+          "label": "When someone joins after the consent notice",
+          "type": "enum",
+          "values": [
+            "pause_and_alert",
+            "notice_covers"
+          ],
+          "labels": {
+            "pause_and_alert": "Pause, and alert only me (default)",
+            "notice_covers": "The meeting notice covers them"
+          },
+          "tones": {
+            "pause_and_alert": "ok"
           }
         },
         {
@@ -3284,6 +3342,29 @@
             "interface": "simple"
           },
           "toast": "Simple view on."
+        },
+        {
+          "label": "Let the meeting notice cover late joiners",
+          "when": {
+            "late_joiner": "pause_and_alert"
+          },
+          "set": {
+            "late_joiner": "notice_covers"
+          },
+          "log": "Set late joiners to be covered by the meeting notice. Each time it is relied on, the log says which notice.",
+          "toast": "Late joiners no longer pause capture when the invite says the call is transcribed."
+        },
+        {
+          "label": "Pause for late joiners again",
+          "tone": "primary",
+          "when": {
+            "late_joiner": "notice_covers"
+          },
+          "set": {
+            "late_joiner": "pause_and_alert"
+          },
+          "log": "Set late joiners to pause capture until confirmed.",
+          "toast": "Back to the default: pause and alert only you."
         }
       ],
       "rows": [
@@ -3297,7 +3378,8 @@
           "audio_format": "FLAC",
           "retain_audio": "keep",
           "notify_on": "Meeting detected, capture paused, transcript ready, deadlines",
-          "data_note": "Only what you export, to the apps you turned on. Transcripts and audio stay here."
+          "data_note": "Only what you export, to the apps you turned on. Transcripts and audio stay here.",
+          "late_joiner": "pause_and_alert"
         }
       ]
     },
@@ -3549,6 +3631,119 @@
           "text": "Export of Customer interview 3 to Google Drive failed: sign-in expired. Not retried; waiting for you to reconnect Drive."
         }
       ]
+    },
+    "gap": {
+      "label": "Not recorded",
+      "plural": "Not recorded",
+      "table": "CaptureGap",
+      "title": "{meeting} · {started}",
+      "status": "state",
+      "columns": [
+        "meeting",
+        "started",
+        "ended",
+        "cause",
+        "caused_by",
+        "state"
+      ],
+      "fields": [
+        {
+          "key": "meeting",
+          "label": "Meeting",
+          "type": "ref",
+          "ref": "meeting"
+        },
+        {
+          "key": "started",
+          "label": "From",
+          "type": "time"
+        },
+        {
+          "key": "ended",
+          "label": "To",
+          "type": "time",
+          "empty": "Still paused"
+        },
+        {
+          "key": "cause",
+          "label": "Why",
+          "type": "enum",
+          "values": [
+            "consent",
+            "user",
+            "device",
+            "crash"
+          ],
+          "labels": {
+            "consent": "Waiting for consent",
+            "user": "Paused by you",
+            "device": "Headset dropped",
+            "crash": "App crash"
+          },
+          "tones": {
+            "consent": "attention"
+          }
+        },
+        {
+          "key": "caused_by",
+          "label": "Started by",
+          "type": "text"
+        },
+        {
+          "key": "state",
+          "label": "State",
+          "type": "enum",
+          "values": [
+            "open",
+            "closed"
+          ],
+          "labels": {
+            "open": "Open",
+            "closed": "Closed"
+          },
+          "tones": {
+            "open": "attention",
+            "closed": "ok"
+          }
+        },
+        {
+          "key": "shown_as",
+          "label": "In the transcript and summary",
+          "type": "text"
+        }
+      ],
+      "rows": [
+        {
+          "id": "gp1",
+          "meeting": "mt5",
+          "started": "2:38 PM",
+          "ended": null,
+          "cause": "consent",
+          "caused_by": "MeetingMind (late joiner)",
+          "state": "open",
+          "shown_as": "Not recorded from 2:38 PM: waiting for Sam Okafor's consent."
+        },
+        {
+          "id": "gp2",
+          "meeting": "mt2",
+          "started": "11:15 AM",
+          "ended": "11:19 AM",
+          "cause": "user",
+          "caused_by": "Dana Whitfield",
+          "state": "closed",
+          "shown_as": "Not recorded 11:15 to 11:19 AM (paused by you)."
+        },
+        {
+          "id": "gp3",
+          "meeting": "mt7",
+          "started": "Mon 4:20 PM",
+          "ended": "Mon 4:20 PM",
+          "cause": "device",
+          "caused_by": "Audio device service",
+          "state": "closed",
+          "shown_as": "Not recorded for 2 seconds while the headset reconnected; switched to the laptop microphone."
+        }
+      ]
     }
   },
   "agents": [],
@@ -3718,7 +3913,7 @@
     {
       "id": "REQ-015",
       "statement": "The system must provide options for local processing and cloud-based AI processing, prioritizing local processing to reduce privacy risks and cloud costs.",
-      "shown_as": "Settings: AI processing is \"Local first (this computer)\"; every row on Where your data went says This computer, except the one export you sent."
+      "shown_as": "Privacy and settings: AI processing is \"Local first (this computer)\"; every row on Where your data went says This computer, except the one export you sent."
     },
     {
       "id": "REQ-016",
@@ -3733,7 +3928,7 @@
     {
       "id": "REQ-018",
       "statement": "The system must obtain the necessary permissions before accessing microphone or system audio and require appropriate participant consent before capturing conversations.",
-      "shown_as": "Waiting on you: capture on the vendor call stays paused until you confirm Sam Okafor agreed; every recorded meeting has a consent record with OS permission Granted."
+      "shown_as": "Home: capture on the vendor call stays paused until you confirm Sam Okafor agreed; the alert went only to your screen, the gap is marked under Not recorded, and every recorded meeting has a consent record with OS permission Granted."
     },
     {
       "id": "REQ-019",
@@ -3758,7 +3953,7 @@
     {
       "id": "REQ-067",
       "statement": "The system must provide clear information about what data is processed locally and what is sent to external services.",
-      "shown_as": "Where your data went lists every processing step and what, if anything, left this computer; Settings says the same in one line."
+      "shown_as": "Where your data went lists every processing step and what, if anything, left this computer; Privacy and settings says the same in one line."
     }
   ],
   "systems": [
@@ -3769,19 +3964,19 @@
       "story": "STORY-001",
       "title": "Automatic Meeting Detection and Audio Capture",
       "screen": "activity",
-      "label": "Detection and capture lines in the Activity log; consent pause on Waiting on you"
+      "label": "Detection and capture lines in the Activity log; consent pause on Waiting on you; the gap is marked under Not recorded"
     },
     {
       "story": "STORY-002",
       "title": "System Tray Operation and Startup Configuration",
-      "screen": "settings",
-      "label": "Settings: start with the computer, in the tray"
+      "screen": "privacy",
+      "label": "Privacy and settings: start with the computer, in the tray"
     },
     {
       "story": "STORY-003",
       "title": "Notification System for Meeting Detection and Transcript Readiness",
       "screen": "notifications",
-      "label": "Tray and notifications"
+      "label": "Alerts and notifications: the private alert during screen sharing"
     },
     {
       "story": "STORY-004",
@@ -3840,8 +4035,8 @@
     {
       "story": "STORY-013",
       "title": "Configurable Audio Quality Settings",
-      "screen": "settings",
-      "label": "Settings: audio quality"
+      "screen": "privacy",
+      "label": "Privacy and settings: audio quality"
     },
     {
       "story": "STORY-014",
@@ -3864,8 +4059,8 @@
     {
       "story": "STORY-017",
       "title": "Support for Different Audio Formats",
-      "screen": "settings",
-      "label": "Settings: audio format"
+      "screen": "privacy",
+      "label": "Privacy and settings: audio format"
     },
     {
       "story": "STORY-018",
@@ -3924,8 +4119,8 @@
     {
       "story": "STORY-027",
       "title": "Generate Project-Level Discussion Summaries",
-      "screen": "projects",
-      "label": "Projects: where each one stands"
+      "screen": "meetings",
+      "label": "Meetings: project column; a project's page sums it up"
     },
     {
       "story": "STORY-028",
@@ -3990,26 +4185,26 @@
     {
       "story": "STORY-038",
       "title": "Identify Related Meetings",
-      "screen": "projects",
-      "label": "A project's page lists its related meetings"
+      "screen": "meetings",
+      "label": "Meetings: project column; a project's page sums it up"
     },
     {
       "story": "STORY-039",
       "title": "Connect Conversations to Projects",
-      "screen": "projects",
-      "label": "Projects"
+      "screen": "meetings",
+      "label": "Meetings: project column; a project's page sums it up"
     },
     {
       "story": "STORY-040",
       "title": "Track Decisions Across Meetings",
-      "screen": "decisions",
-      "label": "Decisions"
+      "screen": "meetings",
+      "label": "A meeting's page: its decisions, and what each replaced"
     },
     {
       "story": "STORY-041",
       "title": "Identify Changes in Agreed Plans",
-      "screen": "decisions",
-      "label": "Decisions: \"Replaces\" shows the changed plan"
+      "screen": "meetings",
+      "label": "A meeting's page: its decisions, and what each replaced"
     },
     {
       "story": "STORY-042",
@@ -4039,7 +4234,7 @@
       "story": "STORY-046",
       "title": "Manual Control of Transcription",
       "screen": "live",
-      "label": "Live meeting: Pause and Stop on the call page"
+      "label": "Live meeting: Pause and Stop on the call page; the gap is marked under Not recorded"
     },
     {
       "story": "STORY-047",
@@ -4056,20 +4251,20 @@
     {
       "story": "STORY-049",
       "title": "Switch Between Local and Cloud AI Processing",
-      "screen": "settings",
-      "label": "Settings: Allow cloud AI or local only"
+      "screen": "privacy",
+      "label": "Privacy and settings: Allow cloud AI or local only"
     },
     {
       "story": "STORY-050",
       "title": "Consolidated History of Discussions and Decisions",
-      "screen": "decisions",
-      "label": "Decisions across meetings, with what each replaced"
+      "screen": "meetings",
+      "label": "A meeting's page: its decisions, and what each replaced"
     },
     {
       "story": "STORY-051",
       "title": "Exclude Specific Applications from Automatic Detection",
-      "screen": "settings",
-      "label": "Settings' page: excluded apps"
+      "screen": "privacy",
+      "label": "Privacy and settings' page: excluded apps"
     },
     {
       "story": "STORY-052",
@@ -4086,8 +4281,8 @@
     {
       "story": "STORY-054",
       "title": "Configure Notification Preferences",
-      "screen": "settings",
-      "label": "Settings: notify me about"
+      "screen": "privacy",
+      "label": "Privacy and settings: notify me about"
     },
     {
       "story": "STORY-055",

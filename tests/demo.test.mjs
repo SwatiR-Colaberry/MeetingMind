@@ -88,12 +88,14 @@ test('confirming consent resumes capture elsewhere, logs Dana, and Reset puts it
   const page = boot();
   page.go('today');
   assert.match(page.text(), /Sam Okafor joined Vendor onboarding call/);
-  assert.match(page.html(), /class="badge">1</, 'the Waiting on you badge shows 1');
+  assert.match(page.html(), /class="badge">1 waiting</, 'the Home badge shows 1 waiting');
   page.click(actButton(page, 'They agreed: resume capture'));
   page.go('meeting-mt5');
   assert.match(page.text(), /Red dot: recording/, 'the call is recording again');
   page.go('recordings');
   assert.doesNotMatch(page.text(), /Vendor onboarding call · Your microphone [^]*?Paused/, 'its recordings resumed');
+  page.go('gap-gp1');
+  assert.match(page.text(), /To 2:41 PM/, 'the not-recorded gap closed at 2:41 PM');
   page.go('activity');
   assert.match(page.text(), /Just now Confirmed Sam Okafor agreed[^]*Person Dana Whitfield/, 'the log has a line signed by Dana');
   page.go('today');
@@ -192,4 +194,29 @@ test('standalone.html carries the same spec as demo-spec.json', async () => {
   const sa = await readFile(path.join(ROOT, 'demo/standalone.html'), 'utf8');
   const inline = sa.match(/<script type="application\/json" id="demo-spec">([\s\S]*?)<\/script>/)[1];
   assert.deepEqual(JSON.parse(inline), spec, 'rebuild with: node docs/demo-kit/build-standalone.mjs demo');
+});
+
+// Every screen in the spec can be reached by clicking, starting from the navigation.
+test('every screen is reachable from the navigation', () => {
+  const page = boot();
+  const seen = new Set(); const todo = [...navScreens];
+  while (todo.length) {
+    const s = todo.shift();
+    if (seen.has(s) || !spec.screens[s]) continue;
+    seen.add(s);
+    page.go(s);
+    for (const m of page.html().matchAll(/href="#([a-z0-9-]+)"/g)) if (spec.screens[m[1]]) todo.push(m[1]);
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(spec.screens).sort());
+});
+
+test('the late-joiner pause tells only the presenter, and the gap is never silent', () => {
+  const rows = (k) => spec.entities[k].rows;
+  const alert = rows('notification').find((n) => n.kind === 'private_alert');
+  assert.equal(alert.in_share, false, 'the private alert is hidden from the screen share');
+  assert.ok(rows('meeting').find((m) => m.id === alert.meeting).screen_share, 'it went to a presenter');
+  for (const m of rows('meeting').filter((x) => x.status === 'paused')) {
+    assert.ok(rows('gap').some((g) => g.meeting === m.id && g.state === 'open'), `${m.id} has an open gap while paused`);
+  }
+  assert.equal(rows('settings')[0].late_joiner, 'pause_and_alert', 'pause is the default');
 });
