@@ -6,14 +6,14 @@
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
-    <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
       <div class="filetable">
         <div class="filerow"><div class="fpath">index.html</div><div class="fdesc">Entry point at the repo root (GitHub Pages serves it); loads <code class="path">command-center/app.js</code> as a module.</div></div>
         <div class="filerow"><div class="fpath">command-center/app.js</div><div class="fdesc">Starts the page: loads the data, owns the tab list and the hash router, draws the shared header with the &ldquo;Data as of&rdquo; stamp and the Sample/Real switch (426 lines).</div></div>
-        <div class="filerow"><div class="fpath">command-center/data.js</div><div class="fdesc">The one place data comes from: fetches the three <code class="path">.colaberry/</code> files and the enrichment, joins plan and progress on story id, works out the data's age.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data.js</div><div class="fdesc">The one place data comes from: fetches the three <code class="path">.colaberry/</code> files and the enrichment (10&nbsp;s timeout, at most 2 tries, set in <code class="path">FETCH</code>), joins plan and progress on story id, works out the data's age.</div></div>
         <div class="filerow"><div class="fpath">command-center/util.js</div><div class="fdesc">Shared helpers (escaping, dates, state badges, breadcrumbs, story tables). No plan content lives here.</div></div>
         <div class="filerow"><div class="fpath">command-center/tabs.js</div><div class="fdesc">Outcomes, Users, Guardrails and Systems tabs. Systems are always grey &ldquo;not checked from here&rdquo;.</div></div>
         <div class="filerow"><div class="fpath">command-center/project.js</div><div class="fdesc">Project tab: a Gantt of the ten releases and a story table with due dates and slippage.</div></div>
@@ -23,8 +23,9 @@
         <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc">The proposed data model: 18 entities (Meeting, Transcript, TranscriptSegment, Summary, ActionItem, ConsentRecord and more).</div></div>
         <div class="filerow"><div class="fpath">command-center/styles.css</div><div class="fdesc">The Command Center's whole look in one file.</div></div>
         <div class="filerow"><div class="fpath">command-center/notes.json</div><div class="fdesc">Free-text notes shown on the Knowledge base tab.</div></div>
-        <div class="filerow"><div class="fpath">tests/command-center.test.mjs</div><div class="fdesc">9 tests that render the page in Node against the real <code class="path">.colaberry/</code> files. Run with <code class="path">node --test</code>.</div></div>
-        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-000.json</div><div class="fdesc">What the story taught the project: 4 fact proposals, 3 decisions, 2 limits, each with a file as evidence.</div></div>
+        <div class="filerow"><div class="fpath">tests/command-center.test.mjs</div><div class="fdesc">12 tests that render the page in Node against the real <code class="path">.colaberry/</code> files, with a fetch stand-in that can hang, fail or serve broken JSON. Run with <code class="path">node --test</code>.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-000.json</div><div class="fdesc">What the story taught the project: 4 fact proposals, 4 decisions, 3 limits, each with a file as evidence (the close-out added the fetch rule and the broken-file limit).</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-000.md</div><div class="fdesc">The story; its 5 acceptance boxes ticked at the close-out, after the tests re-checked each one.</div></div>
       </div>
     </div>
 

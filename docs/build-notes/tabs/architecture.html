@@ -6,7 +6,7 @@
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
-    <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -32,6 +32,19 @@
             <div class="field-label">Answer</div><div class="field-value"><code class="path">plan.agents</code> and <code class="path">plan.derived.handoffs</code> are empty. The tab falls back to the owner named on each story and says plainly they are owners, not agents.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">A thinner tab today, in exchange for never showing a job title as if it were a running AI agent.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Once the plan has a scoped roster, the tab uses it with no code change.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">4</span>
+          <span class="item-title">Why retry a timed-out fetch but not a 404 or a broken file?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A timeout or a dropped connection is often a passing network problem, so one more try can work. A 404 means the file is not committed and broken JSON means the file is wrong; asking again gets the same answer, so the page says what to fix at once.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">At worst the page waits about 20&nbsp;s (two 10&nbsp;s tries) before saying a file did not answer. Shorter would give false failures on a slow connection; more tries would make a real outage slower to see.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">About 60 enrichment fetches go out at once, most of them 404s for stories not built yet. Fine for a static site; a single index file of the enrichment would cut that to one request.</div>
           </div>
         </div>
       </details>

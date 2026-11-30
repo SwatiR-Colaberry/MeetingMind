@@ -22,16 +22,16 @@
       <div class="stat-label">Acceptance checks claimed &middot; started stories</div>
     </div>
     <div class="stat-tile">
-      <div class="stat-value">21<span class="stat-of">/21</span></div>
-      <div class="stat-label">Tests passing &middot; node --test (9) + unittest (12)</div>
+      <div class="stat-value">24<span class="stat-of">/24</span></div>
+      <div class="stat-label">Tests passing &middot; node --test (12) + unittest (12)</div>
     </div>
     <div class="stat-tile">
       <div class="stat-value stat-word">Day one</div>
-      <div class="stat-label">Command Center built &middot; r0 (Initial Setup and Detection) starts 2026-12-07 &middot; close-out skill and this page set up 2026-11-30</div>
+      <div class="stat-label">Command Center closed out 2026-11-30 &middot; r0 (Initial Setup and Detection) planned 2026-12-07 to 2026-12-28 in <code class="path">plan.json</code></div>
     </div>
     <div class="stat-tile">
       <div class="stat-value">5<span class="stat-of">/5</span></div>
-      <div class="stat-label">STORY-000 &middot; repo claim, portal not checked yet</div>
+      <div class="stat-label">STORY-000 &middot; closed 2026-11-30 &middot; repo claim, portal not checked yet</div>
     </div>
   </div>
 
@@ -45,7 +45,7 @@
     <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false" aria-controls="panel-guide">Project guide</button>
   </nav>
 
-  <div class="live-note"><span><strong>Newest, 2026-11-30: the Build Notes page and the <code class="path">/close-story</code> skill are set up.</strong> From now on every finished story is reviewed for bugs and gaps, tested, written into all seven tabs here, committed and pushed in one pass. Setting it up found one gap: the test command written in the test file (<code class="path">node --test tests/</code>) fails on Node 24 with no test run; <code class="path">node --test</code> runs all 9 Command Center tests and passes. <strong>Earlier, 2026-11-27: STORY-000 built, 5/5 claimed.</strong> The Command Center: nine tabs read <code class="path">.colaberry/plan.json</code>, <code class="path">progress.json</code> and <code class="path">manifest.json</code> at runtime, with a Sample/Real switch and a &ldquo;Data as of&rdquo; stamp that warns after a week (commit 55379e0).</span></div>
+  <div class="live-note"><span><strong>Newest, 2026-11-30: STORY-000 closed out, 5/5 claimed.</strong> The first <code class="path">/close-story</code> run reviewed the Command Center and found two breaks of the <code class="path">CLAUDE.md</code> rules, each proved by a test that failed first. <strong>No fetch timeout</strong>: a request that hung left the page on &ldquo;Loading&rdquo; forever; every fetch now stops after 10&nbsp;s with at most 2 tries. <strong>A silent catch</strong>: a broken enrichment file vanished from the Knowledge base; it now shows as a red note there. All 5 criteria were re-checked by tests and ticked in the story file. 12 Command Center tests and 12 tool tests pass; the secrets scan is clean (commit 7099b80). The portal has not checked the story yet. <strong>Earlier, 2026-11-30: the Build Notes page and the <code class="path">/close-story</code> skill are set up.</strong> From now on every finished story is reviewed for bugs and gaps, tested, written into all seven tabs here, committed and pushed in one pass. Setting it up found one gap: the test command written in the test file (<code class="path">node --test tests/</code>) fails on Node 24 with no test run; <code class="path">node --test</code> runs all 9 Command Center tests and passes. <strong>Earlier, 2026-11-27: STORY-000 built, 5/5 claimed.</strong> The Command Center: nine tabs read <code class="path">.colaberry/plan.json</code>, <code class="path">progress.json</code> and <code class="path">manifest.json</code> at runtime, with a Sample/Real switch and a &ldquo;Data as of&rdquo; stamp that warns after a week (commit 55379e0).</span></div>
 
   <!-- ===================== BUSINESS ===================== -->
   <section class="tabpanel" id="panel-business" role="tabpanel" data-src="tabs/business.html" hidden>
@@ -84,7 +84,7 @@
 
   <footer>
     <span>MeetingMind AI &middot; Build notes</span>
-    <a href="https://github.com/SwatiR-Colaberry/MeetingMind/commits/main" target="_blank" rel="noopener">View source &middot; commit 55379e0 (STORY-000: the Command Center), before it d1d2a36 (folder connected to Colaberry)</a>
+    <a href="https://github.com/SwatiR-Colaberry/MeetingMind/commits/main" target="_blank" rel="noopener">View source &middot; commit 7099b80 (STORY-000 close-out: fetch timeouts, no silent enrichment drop), eed51f9 (the /close-story skill and this page), 55379e0 (STORY-000: the Command Center), before it d1d2a36 (folder connected to Colaberry)</a>
   </footer>
 
 </div>

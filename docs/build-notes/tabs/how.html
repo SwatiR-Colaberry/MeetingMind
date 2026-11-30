@@ -20,14 +20,14 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">21 / 21 passing</span>
+        <span class="pill">24 / 24 passing</span>
       </div>
-      <p class="explain">Latest run, at the close-out setup (2026-11-30): <code class="path">node --test</code> &rarr; <strong>9 passed</strong> (the Command Center); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>12 passed</strong> (the close-out tools: <code class="path">build_notes.py</code> and <code class="path">scan_secrets.py</code>). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-000 close-out (2026-11-30, commit 7099b80): <code class="path">node --test</code> &rarr; <strong>12 passed</strong> (the Command Center; 9 at the close-out setup); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>12 passed</strong> (the close-out tools: <code class="path">build_notes.py</code> and <code class="path">scan_secrets.py</code>). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
-    <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
@@ -88,7 +88,8 @@ flowchart TD
       <ol class="steplist">
         <li><code class="path">data.js</code> is the only file that fetches. It reads the three <code class="path">.colaberry/</code> files with <code class="path">cache: 'no-store'</code>, so a fresh sync shows on reload.</li>
         <li>Stories are joined on id (<code class="path">plan.stories[].id</code> &harr; <code class="path">progress.stories[].id</code>), as <code class="path">docs/DATA_CONTRACT.md</code> says. Completion comes from <code class="path">progress.json</code> only; the plan carries none.</li>
-        <li>A missing file, a fetch from <code class="path">file://</code>, or broken JSON each give one named error page, never a half-drawn dashboard.</li>
+        <li>A missing file, a fetch from <code class="path">file://</code>, or broken JSON each give one named error page, never a half-drawn dashboard. Every fetch stops after 10&nbsp;s and a network error or timeout gets one more try (added at the close-out).</li>
+        <li>Enrichment files load after the first paint. One that cannot be read shows as a red note on Knowledge base &rarr; Decisions and limits instead of vanishing.</li>
         <li>A hash router (<code class="path">#/tab/detail</code>) mounts one of nine tab renderers. The Sample/Real switch swaps in made-up progress and labels every tab SAMPLE; the plan is never faked.</li>
         <li>The &ldquo;Data as of&rdquo; stamp reads <code class="path">manifest.json</code> and warns once the data is more than a week old.</li>
       </ol>
@@ -96,9 +97,9 @@ flowchart TD
       <div class="proof">
         <div class="proof-head">
           <h4>Proof it actually works</h4>
-          <span class="pill">5 criteria &middot; 9 tests</span>
+          <span class="pill">5 criteria &middot; 12 tests</span>
         </div>
-        <p class="explain">The page is rendered in Node against the real <code class="path">.colaberry/</code> files with a stubbed DOM, so the tests check what a visitor is shown. <code class="path">node --test</code> on 2026-11-30:</p>
+        <p class="explain">The page is rendered in Node against the real <code class="path">.colaberry/</code> files with a stubbed DOM, so the tests check what a visitor is shown. <code class="path">node --test</code> at the close-out, 2026-11-30 (the last three were written first and failed before the fixes):</p>
         <div class="log"><span class="k">✔</span> every tab is reachable and shows the data-as-of stamp
 <span class="k">✔</span> every summary card on a tab links one level down
 <span class="k">✔</span> sample mode is labelled as sample on every tab
@@ -106,9 +107,12 @@ flowchart TD
 <span class="k">✔</span> systems are never shown as connected
 <span class="k">✔</span> a story deleted from the plan disappears from the page
 <span class="k">✔</span> a missing plan.json is reported, not rendered as an empty page
+<span class="k">✔</span> a request that never answers is stopped by the timeout and reported
+<span class="k">✔</span> a single network error is retried, and a second one is reported
+<span class="k">✔</span> a broken enrichment file is reported on the Knowledge base, not dropped
 <span class="k">✔</span> data older than a week is shown as a warning
 <span class="k">✔</span> a story the platform has not checked reads "not checked yet", never 0
-ℹ tests 9 · pass 9 · fail 0</div>
+ℹ tests 12 · pass 12 · fail 0</div>
       </div>
     </div>
 

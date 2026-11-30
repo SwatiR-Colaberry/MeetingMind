@@ -6,12 +6,40 @@
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
-    <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
       <div class="rows">
         <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A request that never answered left the page on &ldquo;Loading&rdquo; forever</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value"><code class="path">data.js</code> called <code class="path">fetch()</code> with no timeout and no retry. A request that hangs (a slow GitHub Pages edge, a flaky network) never settles, so the page never draws and never shows an error. The close-out test &ldquo;a request that never answers is stopped by the timeout&rdquo; failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted"><code class="path">CLAUDE.md</code> rule: every external call gets an explicit timeout and capped retries, no unbounded waits. A page stuck loading during a demo looks broken and tells you nothing.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each fetch now has <code class="path">AbortSignal.timeout(10000)</code> and at most 2 tries; only a network error or a timeout is retried (a 404 or broken JSON would fail the same way again). After the last try the page shows which file did not answer. Two tests cover it: the hang, and one failure then success (exactly 2 attempts).</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A broken enrichment file vanished from the Knowledge base without a word</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value"><code class="path">loadEnrichment</code> ended each fetch with <code class="path">.catch(() =&gt; null)</code>. A story's enrichment file with a JSON mistake was treated like a missing file, so its decisions and limits silently disappeared. The load in <code class="path">app.js</code> also had no <code class="path">.catch</code> at all. The test &ldquo;a broken enrichment file is reported&rdquo; failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">An empty <code class="path">catch</code> is a defect by <code class="path">CLAUDE.md</code>. Every story writes an enrichment file at its close, so this would hide a story's recorded decisions exactly when someone looks for them.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A file that exists but cannot be read is kept as <code class="path">{ id, error }</code>, logged as a warning, and shown as a red note on Knowledge base &rarr; Decisions and limits. A missing file still means &ldquo;nothing recorded yet&rdquo;. The <code class="path">app.js</code> load now has a catch that shows the error too.</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="item">
           <summary>
             <span class="item-marker err">!</span>
             <span class="item-title">The documented test command ran no tests on Node 24</span>

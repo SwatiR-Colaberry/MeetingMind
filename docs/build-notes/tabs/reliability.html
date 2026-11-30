@@ -6,16 +6,16 @@
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
-    <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; built 2026-11-27 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
       <div class="business-case infra">
         <div class="bc-fields">
           <div class="bc-label">Fails when</div><div class="bc-value">A required <code class="path">.colaberry/</code> file (plan, progress, manifest) is missing, is not JSON, or the page is opened as a <code class="path">file://</code> URL. Each gives one named error page instead of a half-drawn dashboard; a test covers the missing plan.</div>
-          <div class="bc-label">Retries</div><div class="bc-value">None. These are same-origin static files; a failure means the file is not where it should be, and a retry would not fix it.</div>
-          <div class="bc-label">Recovery</div><div class="bc-value">The error page names the file and the fix (commit it; serve the page over http). Data older than a week shows a warning instead of passing as current.</div>
-          <div class="bc-label">Not handled</div><div class="bc-value">Two gaps against <code class="path">CLAUDE.md</code>, open for the STORY-000 close-out: the fetches in <code class="path">data.js</code> have no explicit timeout, and an enrichment file that is not valid JSON is dropped by <code class="path">.catch(() =&gt; null)</code> (line 46) with no message.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">Each fetch stops after 10&nbsp;s. A network error or timeout gets one more try 0.3&nbsp;s later (2 tries in all). A 404 or broken JSON is not retried: it would fail the same way.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">The error page names the file and the fix (commit it; serve the page over http; reload after a timeout). A broken enrichment file shows as a red note on Knowledge base &rarr; Decisions and limits; the rest of the page works. Data older than a week shows a warning instead of passing as current.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">The page loads once: a sync made while it is open shows only after a reload (the &ldquo;Data as of&rdquo; stamp still ages every minute). The two <code class="path">CLAUDE.md</code> gaps found earlier (no fetch timeout, a silent enrichment catch) were fixed at the close-out.</div>
         </div>
       </div>
     </div>
