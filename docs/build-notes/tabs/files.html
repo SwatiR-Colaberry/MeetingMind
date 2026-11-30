@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump new" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump new" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -50,7 +50,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state">Closed 2026-11-30 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span></div>
@@ -61,11 +61,27 @@
         <div class="filerow"><div class="fpath">meetingmind/adapters.py</div><div class="fdesc">The detector, audio-capture and private-alert interfaces, the fakes the tests use, and a real detector that reads the process list with a 2&nbsp;s timeout and 3 tries.</div></div>
         <div class="filerow"><div class="fpath">meetingmind/__init__.py</div><div class="fdesc">Marks the package and says where each part lives.</div></div>
         <div class="filerow"><div class="fpath">tests/test_audit_trail.py</div><div class="fdesc">23 tests for this story: first detection, duplicates (including a raced one), every outcome logged, missing lines, bad timestamps, capture gaps.</div></div>
-        <div class="filerow"><div class="fpath">tests/test_detection_engine.py</div><div class="fdesc">32 tests for the engine; STORY-001 closes against them.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_detection_engine.py</div><div class="fdesc">The engine's tests (32 then, 37 after the STORY-001 close-out).</div></div>
         <div class="filerow"><div class="fpath">scripts/demo_trust_spine.py</div><div class="fdesc">A made-up call that shows the three criteria: one line on detection, none on re-detection, an error line and a recovery line.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-059.json</div><div class="fdesc">2 fact proposals, 5 decisions and 2 limits, each with a file as evidence.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-059: 3/3 criteria claimed, files, tests and notes.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-059.md</div><div class="fdesc">The three acceptance boxes ticked.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/engine.py</div><div class="fdesc">The detection engine (first committed with STORY-059): the tick, permissions and consent before capture, start retries, the late-joiner pause and the notice setting, pause and resume, &ldquo;Not a meeting&rdquo;, the 60&nbsp;s end rule, the stop check, the lost-capture check, and state rebuilt from the trail after a restart.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/adapters.py</div><div class="fdesc">The interfaces the engine talks to (detector, audio capture, private alert), their fakes, and <code class="path">ProcessDetector</code>, the only real adapter so far.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_detection_engine.py</div><div class="fdesc">37 tests: start on each platform, both audio sources, end rule, stop failures, detector and start failures, permissions, late joiners, notice setting, false detections, restarts and lost capture.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_detection.py</div><div class="fdesc">The real process-list detector on a made-up process list, driving the engine from Zoom open, to in a call, to 60&nbsp;s after the call.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-001.json</div><div class="fdesc">2 fact proposals (what the process list can show; no real recorder yet), 5 decisions, 3 limits.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-059.json</div><div class="fdesc">One limit replaced: pending late joiners now survive a restart.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-001: criterion 3 claimed, criteria 1 and 2 left false with the reason in the notes.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-001.md</div><div class="fdesc">The trust box ticked; the other two left open.</div></div>
       </div>
     </div>
 

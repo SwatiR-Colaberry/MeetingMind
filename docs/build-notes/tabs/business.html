@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump new" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump new" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -119,7 +119,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="business-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state">Closed 2026-11-30 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-11-30 &middot; portal not checked yet</span></div>
@@ -129,6 +129,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">Without a record, nobody can show afterwards what MeetingMind did on a call: when it noticed the meeting, whether consent was checked before it recorded, when it paused and why. The promises in REQ-018 and REQ-020 (consent first, never record secretly) would be claims with nothing behind them.</div>
           <div class="bc-label">For</div><div class="bc-value">The user and anyone who checks compliance for them, and every later story: each one writes its events through this same trail.</div>
           <div class="bc-label">So that</div><div class="bc-value">Every detection outcome (meeting detected, detector failed or recovered, capture blocked or failed) leaves one line with a UTC timestamp and a status. The line is written in the same transaction as the change it describes, so neither can exist without the other. A call detected a hundred times is still one meeting with one line, and <code class="path">verify()</code> names any line that is missing or carries a bad timestamp.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span><span class="verify-badge">Repo claim 1/3 &middot; closed 2026-11-30 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Starting and stopping a recorder by hand is the step people forget, so the call they most needed goes unrecorded, or the recorder keeps running after the call. Doing it automatically is only acceptable if it never records anyone who has not agreed (REQ-018, REQ-020).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user, in calls all day on Zoom, Meet, Teams, Webex, Skype or WhatsApp; and the people on those calls, whose consent decides whether anything is recorded.</div>
+          <div class="bc-label">So that</div><div class="bc-value">The engine notices a call, checks OS permissions and consent, and starts recording the microphone and the call's audio. It stops 60&nbsp;s after the call is over. A late joiner pauses capture for everyone until the user confirms them, and every stretch not recorded is a gap in the record. <strong>What is not real yet:</strong> there is no real audio recorder (it needs native macOS code), and the real detector can tell only that Zoom is in a call. So 1 of 3 criteria is claimed; the engine logic behind the other two is tested against a fake recorder.</div>
         </div>
       </div>
     </div>

@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">95 / 95 passing</span>
+        <span class="pill">100 / 100 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-059 close-out (2026-11-30, commit 4ba16aa): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>67 passed</strong> (23 audit trail, 32 detection engine, 12 close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-001 close-out (2026-11-30, commit d123d6b): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>72 passed</strong> (23 audit trail, 37 detection engine, 12 close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump new" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump new" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -205,7 +205,7 @@ flowchart TD
       </div>
     </div>
 
-    <div class="group-head" id="how-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state">Closed 2026-11-30 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span></div>
@@ -308,6 +308,111 @@ Ran 23 tests · OK</div>
 3. A detection run that fails, then one that recovers:
     4  2026-11-30T14:00:55.000Z  detection.failed     error
     5  2026-11-30T14:01:00.000Z  detection.recovered  ok
+verify(): no problems</div>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  T["&lt;b&gt;Engine tick&lt;/b&gt;&lt;br/&gt;poll the detector every few seconds&lt;br/&gt;&lt;i&gt;e.g. CptHost running: Zoom is in a call&lt;/i&gt;"]
+  P["&lt;b&gt;OS permissions + consent record&lt;/b&gt;&lt;br/&gt;microphone required, system audio where supported&lt;br/&gt;&lt;i&gt;e.g. consent notice shown at the start&lt;/i&gt;"]
+  B["&lt;b&gt;Blocked, never worked around&lt;/b&gt;&lt;br/&gt;consent.refused line + private alert&lt;br/&gt;&lt;i&gt;e.g. allow microphone access&lt;/i&gt;"]
+  R["&lt;b&gt;Recording&lt;/b&gt;&lt;br/&gt;capture.started names meeting start + consent&lt;br/&gt;&lt;i&gt;e.g. microphone + system_audio&lt;/i&gt;"]
+  L["&lt;b&gt;Late joiner: paused for everyone&lt;/b&gt;&lt;br/&gt;consent gap, private alert, only the user resumes&lt;br/&gt;&lt;i&gt;e.g. Sam joined after the notice&lt;/i&gt;"]
+  E["&lt;b&gt;Call over: stop, verify, close gaps&lt;/b&gt;&lt;br/&gt;no call audio and no in-call state for 60 s&lt;br/&gt;&lt;i&gt;e.g. CptHost gone at 14:00, stopped 14:01&lt;/i&gt;"]
+  T --&gt; P
+  P --&gt;|granted| R
+  P -.-&gt;|denied| B
+  R -.-&gt;|someone joins late| L
+  L --&gt;|user confirms| R
+  R --&gt; E
+  class R good
+  class B bad
+  class E accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 260" role="img" aria-label="An engine tick finds a call, checks OS permissions and consent; if granted capture records, if denied it is blocked and the user is alerted. A late joiner pauses capture until the user confirms. When the call has been over for 60 seconds capture stops and gaps close.">
+          <defs>
+            <marker id="arrow-s001" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="260" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Tick: detector finds a call</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">e.g. CptHost: Zoom is in a call</text>
+          <rect x="450" y="10" width="260" height="60" rx="4" class="diagram-bad"></rect>
+          <text x="460" y="32" font-size="11" class="diagram-bad-text">Permission missing: blocked</text>
+          <text x="460" y="50" font-size="9.5" class="diagram-eg">never worked around, user alerted</text>
+          <line x1="270" y1="40" x2="448" y2="40" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s001)"></line>
+          <line x1="140" y1="70" x2="300" y2="108" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001)"></line>
+          <rect x="190" y="110" width="340" height="50" rx="4" class="diagram-good"></rect>
+          <text x="200" y="130" font-size="11" class="diagram-good-text">Recording: mic + system audio</text>
+          <text x="200" y="148" font-size="9.5" class="diagram-eg">capture.started names start + consent</text>
+          <line x1="300" y1="160" x2="180" y2="198" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s001)"></line>
+          <line x1="420" y1="160" x2="540" y2="198" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001)"></line>
+          <rect x="40" y="200" width="280" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="50" y="220" font-size="11">Late joiner: paused, gap open</text>
+          <text x="50" y="238" font-size="9.5" class="diagram-eg">only the user's confirmation resumes</text>
+          <rect x="400" y="200" width="280" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="410" y="220" font-size="11" class="diagram-accent-text">Call over 60 s: stop, close gaps</text>
+          <text x="410" y="238" font-size="9.5" class="diagram-eg">stop verified, retried if stuck</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">Engine.tick()</code> asks the detector which call apps are in a call. The real <code class="path">ProcessDetector</code> reads the process list (2&nbsp;s timeout, 3 tries). Zoom runs a <code class="path">CptHost</code> process only during a meeting; the other apps show only that they are open, so their calls need call-audio detection (not built), and Meet in a browser tab is open scenario D2.</li>
+        <li>A new call becomes a meeting (one per call, see STORY-059) and the user gets a detection alert with &ldquo;Not a meeting&rdquo; (D3). Apps on the excluded list are never captured.</li>
+        <li>Before recording: the microphone permission is required and system audio is used where the OS supports it. A missing permission writes a <code class="path">blocked</code> line and an alert, and capture never starts around it (REQ-020). Otherwise a consent record is written, capture starts, and the engine checks it is really recording. A failed start is retried up to 3 times with the same consent record, then the user is told.</li>
+        <li>A late joiner pauses capture for everyone, opens a consent gap and shows the private alert (C1). Only the user confirming every pending person resumes it. With the setting &ldquo;the meeting notice covers late joiners&rdquo; on and a notice to point to, capture continues and the line names the notice (C2).</li>
+        <li>Every tick also checks that a call marked capturing is really recording. If capture died (a crash, a restart, a lost device), a crash gap opens, the user is told, and capture restarts up to 3 times. Consent gaps are never restarted this way.</li>
+        <li>A call has ended when there has been no call audio and no in-call state for 60&nbsp;s (D4). Capture stops, the stop is checked and retried, and if it still records the user is told to quit MeetingMind. Open gaps close at the call's end (P3).</li>
+        <li>After a restart, each call's state is rebuilt from the audit trail: the start consent, the sources, who is still waiting to agree, and whether the user stopped capture.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">1 of 3 criteria &middot; 37 tests</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_detection_engine -v</code> at the close-out, 2026-11-30, all against the fake recorder. The five restart and lost-capture tests failed before their fixes.</p>
+        <div class="log"><span class="k">✔</span> each supported platform is detected and captured
+<span class="k">✔</span> capture records microphone and system audio
+<span class="k">✔</span> where system audio is unsupported the microphone is still recorded
+<span class="k">✔</span> an app that is open but not in a call starts nothing
+<span class="k">✔</span> capture started line names meeting start and consent
+<span class="k">✔</span> capture stops 60 seconds after call audio and in-call state are gone
+<span class="k">✔</span> a window left open after the call still ends it
+<span class="k">✔</span> silence while still in the call does not end it
+<span class="k">✔</span> capture that will not stop is logged, alerted and retried
+<span class="k">✔</span> a failing detector is logged once and leaves running calls alone
+<span class="k">✔</span> process detector retries a timeout then reports failure
+<span class="k">✔</span> a failed start is retried with one consent record
+<span class="k">✔</span> start gives up after three attempts and tells the user
+<span class="k">✔</span> missing OS permission blocks capture and is never worked around
+<span class="k">✔</span> a late joiner pauses capture, opens a gap and alerts
+<span class="k">✔</span> capture never resumes on its own
+<span class="k">✔</span> two late joiners share one gap and both must be confirmed
+<span class="k">✔</span> the notice is relied on and recorded
+<span class="k">✔</span> not a meeting stops, discards and is not redetected
+<span class="k">✔</span> a late joiner still waits for confirmation after a restart
+<span class="k">✔</span> capture lost after a restart is a gap and restarts
+<span class="k">✔</span> capture that dies mid call is never silent
+<span class="k">✔</span> &hellip; and 15 more
+Ran 37 tests · OK</div>
+        <p class="explain"><code class="path">python3 scripts/demo_detection.py</code>: the real process-list detector reading a made-up process list, with the fake recorder:</p>
+        <div class="log">Zoom open, not in a call                 meeting: none        capture: -
+Zoom joins a meeting (CptHost appears)   meeting: capturing   capture: recording
+  capture.started: meeting_started_at=2026-11-30T14:00:00.000Z consent_record_id=08a59d37... sources=['microphone', 'system_audio']
+Meeting over, window left open: +55 s    meeting: capturing   capture: recording
++5 s more (60 s with no call)            meeting: processing  capture: stopped
 verify(): no problems</div>
       </div>
     </div>

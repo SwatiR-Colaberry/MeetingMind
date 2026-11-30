@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump new" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump new" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -120,7 +120,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state">Closed 2026-11-30 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -159,6 +159,50 @@
             <div class="field-label">Answer</div><div class="field-value">Refusing would mean that after a clock correction MeetingMind could not record that it stopped capture. That is worse than a line with an odd time. Naive and pre-2020 times are refused because they are certainly wrong; a step back is reported by <code class="path">verify()</code>, and the sequence number still gives the true order.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">The trail can hold a line with a wrong wall-clock time; a reader has to trust the sequence over the timestamp.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A future-dated clock is not caught on write at all. A monotonic clock beside the wall clock would catch both directions.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">13</span>
+          <span class="item-title">Why does the engine talk to the OS only through adapters?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Detection and capture are OS-specific and hard to test (you cannot start a Zoom call in a unit test). Behind small interfaces, the rules that matter (consent, the end of a call, gaps) are tested in milliseconds against fakes, and a real adapter can be swapped in per platform.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A fake can be wrong about how the real thing behaves. That is why two criteria stay unclaimed until a real recorder runs.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Each real adapter needs its own contract tests against the interface, run on the OS it is for.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">14</span>
+          <span class="item-title">Why rebuild call state from the audit trail rather than keep it in its own table?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The trail already records every consent, pending person and stop, in order. Replaying it gives the state, so there is one source of truth and nothing can disagree with the record of what happened.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The rebuild reads every line for a call the first time it is needed after a restart: cheap for one call, more for a 3-hour call with many events.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Replaying ties the engine to the event names. Renaming an event means migrating old lines, and a test should pin the names the rebuild depends on.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">15</span>
+          <span class="item-title">Why end a call only after 60 seconds of no audio and no in-call state?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Either signal alone is wrong sometimes: people go quiet in a call, and a meeting window stays open after it. Both gone for 60&nbsp;s is the agreed rule (D4).</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Up to 60&nbsp;s of after-call audio can be recorded. The transcript can trim it, but it was captured.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Apps with no in-call signal (all but Zoom today) rely on call audio alone, so a long silence there will need a different rule.</div>
           </div>
         </div>
       </details>
