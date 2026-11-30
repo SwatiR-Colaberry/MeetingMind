@@ -89,9 +89,9 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump new" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
-    <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span><span class="verify-badge">Repo claim 5/5 &middot; closed 2026-11-30 &middot; portal not checked yet</span></div>
@@ -101,6 +101,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">STORY-000 fulfils no requirement in <code class="path">docs/REQUIREMENTS.md</code>; it is the window onto the project, not part of it. Before it, &ldquo;how far along is this&rdquo; meant opening 60 story files and a 3,400-line plan.</div>
           <div class="bc-label">For</div><div class="bc-value">Whoever demos or reviews MeetingMind: one page that shows the real state of the plan and progress, and says plainly what it does not know yet (live connections, measured outcomes, agent runs).</div>
           <div class="bc-label">So that</div><div class="bc-value">All nine tabs (Overview, Outcomes, Users, Guardrails, Systems, Project, AI agents, Knowledge base, Data model) read the three <code class="path">.colaberry/</code> files at runtime. Delete a story from the plan and reload, and it is gone from the page; a test proves it.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span><span class="verify-badge">Repo claim 6/6 &middot; closed 2026-11-30 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Nothing in MeetingMind exists yet, so there was no way to show someone what it will be. STORY-900 fulfils no requirement; like the Command Center it sits beside the system, not in it.</div>
+          <div class="bc-label">For</div><div class="bc-value">Anyone being shown the destination before the build: a reviewer, a stakeholder, Demo Day visitors. Every screen says it is sample data and names the plan version it was built from.</div>
+          <div class="bc-label">So that</div><div class="bc-value">One believable afternoon: Dana Whitfield, a fictional product lead, at 2:40 PM with a vendor call paused because a late joiner has not agreed to transcription. Confirming resumes capture, turns the tray dot red and adds a line signed by Dana. 17 screens cover 54 of 60 stories; the other 6 say why not. The Command Center links to it and never reads it.</div>
         </div>
       </div>
     </div>

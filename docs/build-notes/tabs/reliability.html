@@ -4,9 +4,9 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump new" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
-    <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
@@ -16,6 +16,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">Each fetch stops after 10&nbsp;s. A network error or timeout gets one more try 0.3&nbsp;s later (2 tries in all). A 404 or broken JSON is not retried: it would fail the same way.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">The error page names the file and the fix (commit it; serve the page over http; reload after a timeout). A broken enrichment file shows as a red note on Knowledge base &rarr; Decisions and limits; the rest of the page works. Data older than a week shows a warning instead of passing as current.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">The page loads once: a sync made while it is open shows only after a reload (the &ldquo;Data as of&rdquo; stamp still ages every minute). The two <code class="path">CLAUDE.md</code> gaps found earlier (no fetch timeout, a silent enrichment catch) were fixed at the close-out.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value"><code class="path">demo-spec.json</code> is missing or not JSON, or <code class="path">index.html</code> is opened by double-click (the browser blocks the fetch). The engine shows an error page that still says it is sample data; a test covers it.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">None. The engine's single fetch belongs to the kit, which this project does not edit; it has no timeout, so a hung server leaves the page blank.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">Open <code class="path">demo/standalone.html</code> instead: the spec is inlined, so nothing is fetched. Reset demo restores the starting sample after any click.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">The engine does not refuse a spec at the wrong <code class="path">schema_version</code>, though the kit contract says it does. Not checked in a real browser yet. The portal's own demo build may come out empty, because its scaffold reads <code class="path">tables</code> and this data model has <code class="path">entities</code>.</div>
         </div>
       </div>
     </div>

@@ -4,9 +4,9 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump new" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
-    <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -45,6 +45,50 @@
             <div class="field-label">Answer</div><div class="field-value">A timeout or a dropped connection is often a passing network problem, so one more try can work. A 404 means the file is not committed and broken JSON means the file is wrong; asking again gets the same answer, so the page says what to fix at once.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">At worst the page waits about 20&nbsp;s (two 10&nbsp;s tries) before saying a file did not answer. Shorter would give false failures on a slow connection; more tries would make a real outage slower to see.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">About 60 enrichment fetches go out at once, most of them 404s for stories not built yet. Fine for a static site; a single index file of the enrichment would cut that to one request.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">5</span>
+          <span class="item-title">Why does the demo share nothing with the Command Center?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The Command Center may only show what is true; the demo is made of nothing but sample data. One link, from the Command Center to the demo, and a test that fails if any Command Center file mentions the demo's spec.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Some styling and helpers are duplicated across two pages. Cheaper than ever letting a made-up count appear on the page that reports real progress.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The test catches a fetch by file name; a renamed copy of the spec would get past it. The rule has to live in review too.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">6</span>
+          <span class="item-title">Why one moment and one decision, instead of a tour of every feature?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A viewer believes a product when everything on screen agrees with itself. A call paused for consent puts the two promises that matter most here, consent and the recording indicator, in front of the viewer, and the one click shows them working.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Six background stories have nothing to show at that moment (noise reduction, device adaptation and others); coverage says so instead of inventing a screen.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Every action's ripple needs a guardrail test as well. The indicator bug showed that the starting sample can hold while one click breaks it.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">7</span>
+          <span class="item-title">Why write the sample tables by hand instead of fixing the data model for the scaffold?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The scaffold reads a <code class="path">tables</code> list; <code class="path">data-model.json</code> uses <code class="path">entities</code>, which the Command Center's Data model tab reads. Reshaping it would break a working tab; the brief allows editing only the spec.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A later data-model change does not reach the demo on its own, and the portal's own demo build may not understand this shape.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">This is a mismatch inside the platform's own kit, so it has been raised with the platform rather than patched here.</div>
           </div>
         </div>
       </details>

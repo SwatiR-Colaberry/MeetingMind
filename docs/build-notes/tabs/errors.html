@@ -4,9 +4,9 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump new" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump new" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
-    <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Command Center</h3><span class="story-id">STORY-000</span></div>
@@ -49,6 +49,41 @@
               <div class="field-label err-label">What happened</div><div class="field-value">The test file's first line said <code class="path">Run with: node --test tests/</code>. On Node 24 that treats <code class="path">tests/</code> as one file to import and fails with a single &ldquo;test failed&rdquo; and no test run. Found on 2026-11-30 while setting up the close-out.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Anyone, or any close-out, that ran the written command would see a red suite for a page that works, or worse, learn to ignore a red suite.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The comment now says <code class="path">node --test</code>, which finds every <code class="path">*.test.mjs</code> file; 9 of 9 pass. <code class="path">/close-story</code> uses the same command.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+
+    <div class="storyblock" data-release="cc">
+      <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Three demo buttons turned the tray indicator off while a transcript was still being written</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">&ldquo;Stop and transcribe&rdquo;, &ldquo;Stop capture for this call&rdquo; and &ldquo;Regenerate on this computer&rdquo; all set the tray indicator to Off, though each leaves transcription running. The close-out test &ldquo;every action that leaves transcription running keeps the tray indicator on&rdquo; failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">REQ-019 says a clear indicator must show whenever capture <em>or transcription</em> is active. The starting sample held, but one click made the demo break its own guardrail, which is worse than no demo.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A fourth indicator state, &ldquo;Blue: transcribing&rdquo;, set by all three actions. The test now passes for each.</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The comment on the new demo card named the file it promised never to read</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The comment above <code class="path">demoCard()</code> in <code class="path">app.js</code> said &ldquo;never reads demo/demo-spec.json&rdquo;, so the new test that searches every Command Center file for <code class="path">demo-spec</code> failed.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Harmless by itself, but a test that excused comments would also let a real fetch of the spec slip through.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The comment says &ldquo;the demo's data file&rdquo;. The test stays strict.</div>
             </div>
           </div>
         </details>
