@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump new" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump new" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -50,7 +50,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="architecture-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state">Closed 2026-11-30, revised 2026-12-01 &middot; 6/6 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -115,6 +115,50 @@
             <div class="field-label">Answer</div><div class="field-value">The person who needs to know is often presenting, and while sharing a screen the OS commonly silences notifications and the tray is out of view. A small window excluded from screen capture, plus a sound, reaches them without showing the whole call.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">It is OS-specific code (window sharing flags on macOS and Windows) and needs testing per platform; a normal notification would be one line.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Some meeting apps capture the whole display, not windows; the exclusion must be checked on each platform before the default can rely on it.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">10</span>
+          <span class="item-title">Why does the database refuse a duplicate detection, not just the code?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The task said to check for an existing entry before creating one, and the code does. But a check and an insert are two steps, and two writers can both pass the check. A partial unique index (one open meeting per call) and a unique event key per line make the duplicate impossible, and the loser re-reads the winner's meeting.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The index has to match the meaning of &ldquo;same meeting&rdquo; exactly. Here that is platform plus call id while the meeting is open, so a reused Zoom room the next day is a new meeting.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">If a platform reuses one call id for two overlapping calls, they merge into one meeting. That needs a better call id from the detector, not a looser index.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">11</span>
+          <span class="item-title">Why write the audit line in the same transaction as the change?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A trail that can miss a line cannot prove anything: &ldquo;there is no consent line&rdquo; would mean either no consent or a lost write. One transaction makes it both or neither, and a test breaks the audit write to prove the meeting is not saved.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Every write has to go through the store's methods. A raw SQL update elsewhere would skip the line, so <code class="path">verify()</code> exists to catch that after the fact.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">SQLite on one machine makes this easy. If the trail ever moves to a server, the same guarantee needs an outbox or a database that does both writes together.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">12</span>
+          <span class="item-title">Why report a clock that jumps backwards instead of refusing the write?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Refusing would mean that after a clock correction MeetingMind could not record that it stopped capture. That is worse than a line with an odd time. Naive and pre-2020 times are refused because they are certainly wrong; a step back is reported by <code class="path">verify()</code>, and the sequence number still gives the true order.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The trail can hold a line with a wrong wall-clock time; a reader has to trust the sequence over the timestamp.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A future-dated clock is not caught on write at all. A monotonic clock beside the wall clock would catch both directions.</div>
           </div>
         </div>
       </details>

@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">40 / 40 passing</span>
+        <span class="pill">95 / 95 passing</span>
       </div>
-      <p class="explain">Latest run, at the second STORY-900 close-out (2026-12-01, commit 9e84bca): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>12 passed</strong> (the close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-059 close-out (2026-11-30, commit 4ba16aa): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>67 passed</strong> (23 audit trail, 32 detection engine, 12 close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump new" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump new" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -116,7 +116,7 @@ flowchart TD
       </div>
     </div>
 
-    <div class="group-head" id="how-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="how-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state">Closed 2026-11-30, revised 2026-12-01 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span></div>
@@ -202,6 +202,113 @@ flowchart TD
 <span class="k">✔</span> stopping a paused call closes its open gap (SCENARIOS P3)
 <span class="k">✔</span> no action pauses a call without also opening a gap
 ℹ tests 15 · pass 15 · fail 0</div>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  D["&lt;b&gt;Detector poll&lt;/b&gt;&lt;br/&gt;which call apps are in a call&lt;br/&gt;&lt;i&gt;e.g. zoom, call demo-call, in call&lt;/i&gt;"]
+  C["&lt;b&gt;Open meeting for this call?&lt;/b&gt;&lt;br/&gt;the check before insert&lt;br/&gt;&lt;i&gt;e.g. platform + call id, not ended&lt;/i&gt;"]
+  S["&lt;b&gt;Same meeting, no new line&lt;/b&gt;&lt;br/&gt;re-detection is a no-op&lt;br/&gt;&lt;i&gt;e.g. 10 more ticks: still 3 lines&lt;/i&gt;"]
+  N["&lt;b&gt;One transaction&lt;/b&gt;&lt;br/&gt;meeting row + meeting.detected line&lt;br/&gt;&lt;i&gt;e.g. 14:00:00.000Z · ok&lt;/i&gt;"]
+  U["&lt;b&gt;Unique index refuses a raced twin&lt;/b&gt;&lt;br/&gt;re-read the meeting the other writer made&lt;br/&gt;&lt;i&gt;e.g. one_open_meeting_per_call&lt;/i&gt;"]
+  F["&lt;b&gt;detection.failed · error&lt;/b&gt;&lt;br/&gt;once per outage, calls left alone&lt;br/&gt;&lt;i&gt;e.g. then detection.recovered · ok&lt;/i&gt;"]
+  D --&gt; C
+  C --&gt;|yes| S
+  C --&gt;|no| N
+  N -.-&gt;|race| U
+  D -.-&gt;|poll fails| F
+  class S good
+  class F bad
+  class N accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 260" role="img" aria-label="A detector poll checks for an open meeting on the call: if there is one, nothing new is written; if not, the meeting and its detected line are written in one transaction, and a raced duplicate is refused by a unique index. A failed poll writes one error line.">
+          <defs>
+            <marker id="arrow-s059" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="260" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Detector poll</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">e.g. zoom, demo-call, in call</text>
+          <rect x="450" y="10" width="260" height="60" rx="4" class="diagram-bad"></rect>
+          <text x="460" y="32" font-size="11" class="diagram-bad-text">detection.failed · error</text>
+          <text x="460" y="50" font-size="9.5" class="diagram-eg">once per outage, then recovered</text>
+          <line x1="270" y1="40" x2="448" y2="40" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s059)"></line>
+          <line x1="140" y1="70" x2="300" y2="108" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s059)"></line>
+          <rect x="190" y="110" width="340" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="130" font-size="11">Open meeting for this call?</text>
+          <text x="200" y="148" font-size="9.5" class="diagram-eg">platform + call id, not ended</text>
+          <line x1="300" y1="160" x2="180" y2="198" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s059)"></line>
+          <line x1="420" y1="160" x2="540" y2="198" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s059)"></line>
+          <rect x="40" y="200" width="280" height="50" rx="4" class="diagram-good"></rect>
+          <text x="50" y="220" font-size="11" class="diagram-good-text">Yes: same meeting, no new line</text>
+          <text x="50" y="238" font-size="9.5" class="diagram-eg">e.g. 10 more ticks, still 3 lines</text>
+          <rect x="400" y="200" width="280" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="410" y="220" font-size="11" class="diagram-accent-text">No: meeting + line, one transaction</text>
+          <text x="410" y="238" font-size="9.5" class="diagram-eg">a raced twin hits the unique index</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">meetingmind/store.py</code> keeps meetings, consent records, capture gaps and the audit trail in one local SQLite file. Each audit line has a sequence number, a unique event key, a UTC timestamp, the meeting, the event, a status (<code class="path">ok</code>, <code class="path">error</code> or <code class="path">blocked</code>) and a JSON detail.</li>
+        <li>Detecting a call first looks for an open meeting on it. If there is one, the same meeting comes back and nothing is written. If not, the meeting row and its <code class="path">meeting.detected</code> line go in one transaction: both or neither.</li>
+        <li>The check alone would lose to two writers racing, so the database also refuses: a partial unique index allows one open meeting per call, and each line's event key is unique. A refused insert re-reads the meeting the other writer made.</li>
+        <li>The engine logs the other detection outcomes: a detector that fails (<code class="path">error</code>, once per outage, with running calls left alone), its recovery, a capture start that fails, and a missing OS permission (<code class="path">blocked</code>). A poll that finds nothing new writes nothing, because the second criterion forbids duplicates.</li>
+        <li>Timestamps come from an injected clock. One without a time zone, or before 2020 (a clock that was never set), is refused and nothing is written. Local times are stored as UTC with a trailing Z.</li>
+        <li>Every pause is a capture gap plus a <code class="path">capture.paused</code> line, closed by a <code class="path">capture.resumed</code> line or, at the call's end, a <code class="path">gap.closed</code> line (SCENARIOS rule 1). <code class="path">verify()</code> lists every missing line, malformed timestamp, step back of the clock and gap left open.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 criteria &middot; 23 tests</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_audit_trail -v</code> at the close-out, 2026-11-30 (the last two tests reproduced the review's bugs before their fixes):</p>
+        <div class="log"><span class="k">✔</span> detection creates one meeting and one logged entry
+<span class="k">✔</span> the trail survives a restart
+<span class="k">✔</span> repeated detection returns the same meeting and no new entry
+<span class="k">✔</span> the database refuses a duplicate even if the check is raced
+<span class="k">✔</span> the same call id after the call ended is a new meeting
+<span class="k">✔</span> engine ticks do not duplicate detection
+<span class="k">✔</span> an event key makes any audit line idempotent
+<span class="k">✔</span> a failed and a recovered detection are both logged
+<span class="k">✔</span> every line of a full call has a timestamp and status
+<span class="k">✔</span> a state change is never written without its audit line
+<span class="k">✔</span> verify reports a deleted detection entry
+<span class="k">✔</span> verify reports capture with no consent line and a gap with no pause line
+<span class="k">✔</span> capture cannot be marked started without granted consent
+<span class="k">✔</span> a clock without a time zone is refused and nothing is written
+<span class="k">✔</span> an unset clock is refused
+<span class="k">✔</span> a local time zone is stored as UTC
+<span class="k">✔</span> verify reports a malformed timestamp and a clock jump backwards
+<span class="k">✔</span> an unknown status is refused
+<span class="k">✔</span> pause and resume write a gap and two lines
+<span class="k">✔</span> the call ending closes every open gap
+<span class="k">✔</span> an unknown cause is refused
+<span class="k">✔</span> closing a gap another writer just closed is a no-op
+<span class="k">✔</span> a call that never captured ends without a capture stopped line
+Ran 23 tests · OK</div>
+        <p class="explain"><code class="path">python3 scripts/demo_trust_spine.py</code>, a made-up Zoom call:</p>
+        <div class="log">1. First detection of a meeting:
+    1  2026-11-30T14:00:00.000Z  meeting.detected     ok
+    2  2026-11-30T14:00:00.000Z  consent.verified     ok
+    3  2026-11-30T14:00:00.000Z  capture.started      ok
+2. Detection triggered 10 more times (no new lines):
+    (the same 3 lines)
+3. A detection run that fails, then one that recovers:
+    4  2026-11-30T14:00:55.000Z  detection.failed     error
+    5  2026-11-30T14:01:00.000Z  detection.recovered  ok
+verify(): no problems</div>
       </div>
     </div>
 

@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump new" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump new" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -55,7 +55,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="errors-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state">Closed 2026-11-30, revised 2026-12-01 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span></div>
@@ -126,6 +126,41 @@
               <div class="field-label err-label">What happened</div><div class="field-value">A close-out-tools test expected STORY-000 to be the newest story on this page. The first STORY-900 close-out moved &ldquo;newest&rdquo; to STORY-900 (commit 67142b6), and the Python suite was not rerun after that commit, so it failed until the revision found it.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The report said 12 Python tests pass; that was true before the Build Notes commit and false after it.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The test now checks that exactly one story is marked newest in each tab. Both suites are rerun after every commit, Build Notes commits included.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A call that never recorded was logged as &ldquo;capture stopped&rdquo;</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">When a call ended, the engine wrote a <code class="path">capture.stopped</code> line whether or not capture had ever started. A call blocked by a missing microphone permission ended with a line saying capture stopped. A script reproduced it before the fix.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The trail is the proof of what MeetingMind did. A line that says audio was being captured when it never was is a false statement in exactly the record meant to be trusted.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The engine notes whether capture was running before it halts it and writes the line only then. Test: <em>a call that never captured ends without a capture stopped line</em>.</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Closing a gap that another writer had just closed crashed</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value"><code class="path">close_gap</code> read the gap, saw it open, and updated it. If another writer closed it in between, the update changed nothing but the audit write still ran, hit the unique event key and raised an <code class="path">IntegrityError</code>. Reproduced by a script first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Closing a gap twice must be a no-op (the <code class="path">CLAUDE.md</code> idempotency rule), not a crash in the middle of resuming capture.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">If the update touches no row, <code class="path">close_gap</code> returns the gap as it is, with no new line. Test: <em>closing a gap another writer just closed is a no-op</em>.</div>
             </div>
           </div>
         </details>

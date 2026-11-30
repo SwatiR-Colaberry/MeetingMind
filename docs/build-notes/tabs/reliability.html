@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump new" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump new" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -20,7 +20,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="reliability-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state">Closed 2026-11-30, revised 2026-12-01 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span></div>
@@ -30,6 +30,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">None. The engine's single fetch belongs to the kit, which this project does not edit; it has no timeout, so a hung server leaves the page blank.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">Open <code class="path">demo/standalone.html</code> instead: the spec is inlined, so nothing is fetched. Reset demo restores the starting sample after any click.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">The engine does not refuse a spec at the wrong <code class="path">schema_version</code>, though the kit contract says it does. Not checked in a real browser yet. The portal's own demo build may come out empty, because its scaffold reads <code class="path">tables</code> and this data model has <code class="path">entities</code>. The demo has no Pause button: the engine cannot add the gap row a pause needs.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">The clock has no time zone or reads before 2020: the write is refused with a <code class="path">TimestampError</code> and nothing is written. The audit line cannot be written (disk error): the whole change rolls back, so there is never a meeting without its line. The database stays locked for more than 5&nbsp;s: SQLite raises and the caller sees it.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">SQLite waits up to 5&nbsp;s for a lock. A duplicate refused by the unique index is re-read once, never re-inserted. The process-list detector tries 3 times with a 2&nbsp;s timeout each, then reports the failure.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">A failed detector writes one <code class="path">detection.failed</code> line and leaves running calls alone until it answers again, then writes <code class="path">detection.recovered</code>. <code class="path">verify()</code> names every missing line, bad timestamp, clock step back and gap left open.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">A clock set to the future is accepted; <code class="path">verify()</code> only flags the step back after it is corrected. Nothing runs <code class="path">verify()</code> on a schedule yet. The engine keeps pending late joiners in memory, so a restart mid-pause loses who was waiting (to fix at the STORY-001 close-out).</div>
         </div>
       </div>
     </div>

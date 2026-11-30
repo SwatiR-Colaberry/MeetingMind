@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump new" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump new" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -29,7 +29,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="files-s900"><span class="gh-id">STORY-900</span><span class="gh-title">Connected demo</span><span class="gh-state">Closed 2026-11-30, revised 2026-12-01 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="cc">
       <div class="story-subhead"><h3>Connected demo</h3><span class="story-id">STORY-900</span></div>
@@ -47,6 +47,25 @@
         <div class="filerow"><div class="fpath">tests/command-center.test.mjs</div><div class="fdesc">Test 13: the Overview links to the demo, and no Command Center file mentions the demo's spec.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-900.json</div><div class="fdesc">1 fact proposal (who the app is for), 3 decisions, 3 limits, each with a file as evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-900.md</div><div class="fdesc">The brief; its 6 &ldquo;Done means&rdquo; lines turned into ticked boxes at the close-out.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s059"><span class="gh-id">STORY-059</span><span class="gh-title">Audit trail for detection</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Audit trail for detection</h3><span class="story-id">STORY-059</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/store.py</div><div class="fdesc">The trust spine: SQLite tables for meetings, consent records, capture gaps and audit lines; every change written in one transaction with its line; the unique index and event keys that refuse duplicates; timestamp checks; <code class="path">verify()</code>.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/clock.py</div><div class="fdesc">The system clock and a fake one for tests. Nothing calls <code class="path">datetime.now()</code> directly, so time can be controlled and a bad clock refused.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/engine.py</div><div class="fdesc">The detection engine (STORY-001, committed with this story because it writes the detection failed and recovered lines): starts and stops capture, late-joiner pause, the end-of-call rule.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/adapters.py</div><div class="fdesc">The detector, audio-capture and private-alert interfaces, the fakes the tests use, and a real detector that reads the process list with a 2&nbsp;s timeout and 3 tries.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/__init__.py</div><div class="fdesc">Marks the package and says where each part lives.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_audit_trail.py</div><div class="fdesc">23 tests for this story: first detection, duplicates (including a raced one), every outcome logged, missing lines, bad timestamps, capture gaps.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_detection_engine.py</div><div class="fdesc">32 tests for the engine; STORY-001 closes against them.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_trust_spine.py</div><div class="fdesc">A made-up call that shows the three criteria: one line on detection, none on re-detection, an error line and a recovery line.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-059.json</div><div class="fdesc">2 fact proposals, 5 decisions and 2 limits, each with a file as evidence.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-059: 3/3 criteria claimed, files, tests and notes.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-059.md</div><div class="fdesc">The three acceptance boxes ticked.</div></div>
       </div>
     </div>
 
