@@ -1378,29 +1378,6 @@
       ],
       "actions": [
         {
-          "label": "Pause capture",
-          "when": {
-            "status": "capturing"
-          },
-          "set": {
-            "status": "paused",
-            "indicator": "paused"
-          },
-          "also": [
-            {
-              "entity": "recording",
-              "where": {
-                "meeting": "{id}"
-              },
-              "set": {
-                "state": "paused"
-              }
-            }
-          ],
-          "log": "Paused capture on {title}. A capture gap starts now and will show in the transcript and summary.",
-          "toast": "Paused. The tray dot turns amber and the gap is marked in the transcript."
-        },
-        {
           "label": "Stop and transcribe",
           "tone": "primary",
           "when": {
@@ -1432,6 +1409,18 @@
               },
               "set": {
                 "decision": "closed"
+              }
+            },
+            {
+              "entity": "gap",
+              "where": {
+                "meeting": "{id}",
+                "state": "open"
+              },
+              "set": {
+                "ended": "End of call, 2:41 PM",
+                "state": "closed",
+                "shown_as": "Not recorded from 2:38 PM to the end of the call."
               }
             }
           ],
@@ -4234,7 +4223,7 @@
       "story": "STORY-046",
       "title": "Manual Control of Transcription",
       "screen": "live",
-      "label": "Live meeting: Pause and Stop on the call page; the gap is marked under Not recorded"
+      "label": "A call's page: Stop and transcribe; a past pause by you is under Not recorded (Sprint 14 planning)"
     },
     {
       "story": "STORY-047",

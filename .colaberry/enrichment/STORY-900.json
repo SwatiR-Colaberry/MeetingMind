@@ -3,8 +3,8 @@
   "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
   "storyId": "STORY-900",
   "projectTruthBaseRevision": 1,
-  "observedAt": "2026-11-30T23:00:00Z",
-  "sourceCommitSha": "5884e57720b4ea1f7a8882379895e4083c58c55e",
+  "observedAt": "2026-12-01T00:10:00Z",
+  "sourceCommitSha": "2d0397c",
   "factProposals": [
     {
       "dimension": "users",
@@ -27,6 +27,11 @@
       "statement": "The Command Center links to the demo and never reads its spec; a test fails if any Command Center file mentions demo-spec.",
       "rationale": "The Command Center shows only true values; the demo is entirely sample data.",
       "evidence": "tests/command-center.test.mjs"
+    },
+    {
+      "statement": "A late joiner pauses capture for everyone by default; the alert goes only to the presenter's own screen, hidden from the screen share, and the gap is marked under Not recorded until consent is confirmed. A setting lets the meeting notice cover late joiners.",
+      "rationale": "Notifications are often silenced while screen sharing, and a silent stop loses the record without anyone knowing (docs/SCENARIOS.md C1 to C3).",
+      "evidence": "docs/SCENARIOS.md"
     }
   ],
   "limitations": [
@@ -40,6 +45,10 @@
     },
     {
       "statement": "The sample shows no noise reduction, device adaptation, vocabulary tuning, architecture, resource use or long meetings (STORY-012, 014, 033, 056, 057, 058); coverage says why for each.",
+      "evidence": "demo/demo-spec.json"
+    },
+    {
+      "statement": "The demo has no Pause button: the kit engine cannot add a row, so a pause could not open a capture gap. A past user pause (Sprint 14 planning) shows the behaviour instead.",
       "evidence": "demo/demo-spec.json"
     }
   ],

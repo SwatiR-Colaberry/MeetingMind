@@ -220,3 +220,21 @@ test('the late-joiner pause tells only the presenter, and the gap is never silen
   }
   assert.equal(rows('settings')[0].late_joiner, 'pause_and_alert', 'pause is the default');
 });
+
+// Close-out review 2: rule 1 of docs/SCENARIOS.md must hold after every click.
+test('stopping a paused call closes its open gap (SCENARIOS P3)', () => {
+  const page = boot();
+  page.go('meeting-mt5');
+  page.click(actButton(page, 'Stop and transcribe'));
+  page.go('gap-gp1');
+  assert.doesNotMatch(page.text(), /Still paused|State Open/, 'the gap is closed when the call is stopped');
+});
+
+test('no action pauses a call without also opening a gap', () => {
+  const all = [...Object.values(spec.entities).flatMap((e) => e.actions || []),
+    ...Object.values(spec.screens).flatMap((s) => s.actions || [])];
+  for (const a of all) {
+    const pauses = a.set?.status === 'paused' || (a.also || []).some((x) => x.entity === 'meeting' && x.set.status === 'paused');
+    if (pauses) assert.ok((a.also || []).some((x) => x.entity === 'gap'), `"${a.label}" pauses but records no gap`);
+  }
+});

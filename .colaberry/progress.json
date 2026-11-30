@@ -2153,14 +2153,16 @@
         "tests/command-center.test.mjs",
         "tests/demo.test.mjs",
         "docs/stories/STORY-900.md",
-        ".colaberry/enrichment/STORY-900.json"
+        ".colaberry/enrichment/STORY-900.json",
+        "command-center/data-model.json",
+        "docs/SCENARIOS.md"
       ],
       "tests_added": [
         "tests/demo.test.mjs",
         "tests/command-center.test.mjs: the overview links to the demo, and no tab reads the demo spec"
       ],
-      "notes": "Demo in demo/: the kit engine copied unchanged, demo-spec.json refined (20 sample tables, 110 rows, 16 screens behind a 5-item menu plus an About group, 60 coverage rows, 9 guardrails with shown_as, 14 timeline events), standalone.html built by the kit. One moment: Dana Whitfield, Tue Mar 9 2027 2:40 PM, vendor call paused for a late joiner's consent. tests/demo.test.mjs (11 tests) drives the real engine with a DOM stand-in: every nav screen, every record, the decision and its ripple, Reset, guardrails, private fields. Not checked: a click-through in a real browser, and the portal demo link (the scaffold reads data-model.json as \"tables\", ours uses \"entities\", so a platform-side build may come out empty). The banner shows the manifest plan hash 262c45f, which differs from the committed plan.json hash 1d3e9dc (reported to the platform). Revised 2026-11-30 after review: calmer navigation; capture gaps (CaptureGap), a private alert hidden from the screen share, and the late-joiner setting (default pause and alert), per docs/SCENARIOS.md. tests/demo.test.mjs now 13 tests.",
-      "updated_at": "2026-11-30T23:45:00Z",
+      "notes": "Demo in demo/: the kit engine copied unchanged, demo-spec.json refined (20 sample tables, 110 rows, 16 screens behind a 5-item menu plus an About group, 60 coverage rows, 9 guardrails with shown_as, 14 timeline events), standalone.html built by the kit. One moment: Dana Whitfield, Tue Mar 9 2027 2:40 PM, vendor call paused for a late joiner's consent. tests/demo.test.mjs (11 tests) drives the real engine with a DOM stand-in: every nav screen, every record, the decision and its ripple, Reset, guardrails, private fields. Not checked: a click-through in a real browser, and the portal demo link (the scaffold reads data-model.json as \"tables\", ours uses \"entities\", so a platform-side build may come out empty). The banner shows the manifest plan hash 262c45f, which differs from the committed plan.json hash 1d3e9dc (reported to the platform). Revised 2026-11-30 after review: calmer navigation; capture gaps (CaptureGap), a private alert hidden from the screen share, and the late-joiner setting (default pause and alert), per docs/SCENARIOS.md. Second close-out: Stop now closes an open gap (SCENARIOS P3) and the Pause button was removed because the engine cannot open a gap row; tests/demo.test.mjs now 15 tests.",
+      "updated_at": "2026-12-01T00:10:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,
