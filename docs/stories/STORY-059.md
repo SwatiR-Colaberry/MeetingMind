@@ -40,8 +40,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given the system is set up for the first time, When a meeting is detected, Then the detection process should be idempotent and logged in the audit trail.
-- [ ] Given the system has already detected a meeting, When the detection process is triggered again, Then no duplicate entries should be created in the audit trail.
-- [ ] Trust: Given any detection process, When it completes, Then an entry is created in the audit trail with a timestamp and status.
+- [x] Given the system is set up for the first time, When a meeting is detected, Then the detection process should be idempotent and logged in the audit trail.
+- [x] Given the system has already detected a meeting, When the detection process is triggered again, Then no duplicate entries should be created in the audit trail.
+- [x] Trust: Given any detection process, When it completes, Then an entry is created in the audit trail with a timestamp and status.
 
 When every box above is ticked, stop and show the demo.

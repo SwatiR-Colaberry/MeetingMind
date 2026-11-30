@@ -2054,21 +2054,34 @@
       "criteria": [
         {
           "text": "Given the system is set up for the first time, When a meeting is detected, Then the detection process should be idempotent and logged in the audit trail.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given the system has already detected a meeting, When the detection process is triggered again, Then no duplicate entries should be created in the audit trail.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: Given any detection process, When it completes, Then an entry is created in the audit trail with a timestamp and status.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/__init__.py",
+        "meetingmind/clock.py",
+        "meetingmind/store.py",
+        "meetingmind/adapters.py",
+        "meetingmind/engine.py",
+        "tests/test_audit_trail.py",
+        "scripts/demo_trust_spine.py",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-059.json",
+        "docs/stories/STORY-059.md"
+      ],
+      "tests_added": [
+        "tests/test_audit_trail.py"
+      ],
+      "notes": "Trust spine in meetingmind/store.py (SQLite). Each state change is written in one transaction with its audit line; duplicate detection is refused by the database (partial unique index on open meetings, unique event key per line), not only by the check before insert. Timestamps come from an injected clock, must be timezone-aware and after 2020, stored as UTC; verify() reports missing lines, bad timestamps, backward clock steps and gaps left open. 'Any detection process' read as every detection outcome (detected, failed, recovered, start failed, blocked); a routine poll that finds nothing new writes nothing, as criterion 2 forbids duplicates. Close-out review fixed 2 bugs, each with a test: a call that never captured got a false capture.stopped line; a gap closed by another writer crashed close_gap. Not covered: a clock set to the future is accepted (verify only flags the step back after it). Run: python3 -m unittest discover -s tests -q; demo: python3 scripts/demo_trust_spine.py",
+      "updated_at": "2026-11-30T16:00:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

@@ -1,0 +1,333 @@
+"""The meeting detection engine (STORY-001), headless.
+
+Call tick() on a short interval. Each tick asks the detector which calls are running, starts
+capture for a new call once permissions and consent are in place, and ends a meeting when
+the end-of-call rule holds (D4): no call audio and no "in call" state for end_silence_s.
+
+Consent (C1, C2): a late joiner pauses capture for everyone, opens a capture gap and shows
+the private alert. Only the user's confirmation resumes it, never a timer. With the setting
+late_joiner = "notice_covers" and a meeting notice to point to, capture carries on and the
+audit trail names the notice.
+
+Every pause, whatever the cause, is a capture gap plus a pause line and a resume line (or a
+close line at the call's end) in the audit trail: rule 1, enforced in store.py.
+"""
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Dict, List, Optional, Set, Tuple
+
+from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED, PAUSED,
+                       RECORDING, STOPPED, UNSUPPORTED)
+
+LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
+
+
+class ConsentPending(Exception):
+    """Capture cannot resume: someone in the call has not been confirmed."""
+
+
+@dataclass
+class Settings:
+    late_joiner: str = "pause_and_alert"
+    excluded_apps: Tuple[str, ...] = ()
+    end_silence_s: float = 60.0
+    max_start_attempts: int = 3
+    max_stop_attempts: int = 3
+    consent_notice: str = "consent notice shown to the call at the start"
+
+    def __post_init__(self):
+        if self.late_joiner not in LATE_JOINER_OPTIONS:
+            raise ValueError("late_joiner must be one of %s" % (LATE_JOINER_OPTIONS,))
+
+
+@dataclass
+class _CallState:
+    last_active: datetime
+    start_attempts: int = 0
+    consent_record_id: Optional[str] = None
+    blocked: bool = False             # an OS permission is missing; never worked around
+    gave_up: bool = False             # capture failed max_start_attempts times
+    declined: bool = False            # the user stopped capture after a late joiner
+    sources: List[str] = field(default_factory=list)
+    pending_consent: Set[str] = field(default_factory=set)
+
+
+class Engine:
+    def __init__(self, store, detector, capture, alerts, settings: Settings = None):
+        self.store = store
+        self.detector = detector
+        self.capture = capture
+        self.alerts = alerts
+        self.settings = settings or Settings()
+        self._calls: Dict[str, _CallState] = {}
+        self._dismissed: Set[Tuple[str, str]] = set()
+        self._detector_down = False
+
+    # ---- the loop --------------------------------------------------------------------
+
+    def tick(self) -> None:
+        now = self.store.clock.now()
+        try:
+            signals = self.detector.poll()
+        except DetectorError as e:
+            # Without a reading we cannot tell whether calls ended: change nothing, say so once.
+            if not self._detector_down:
+                self._detector_down = True
+                self.store.audit("detection.failed", "error", detail={"error": str(e)})
+                self.alerts.show(None, "detection_failed",
+                                 "MeetingMind cannot see your call apps right now: %s" % e)
+            self._stop_orphans()
+            return
+        if self._detector_down:
+            self._detector_down = False
+            self.store.audit("detection.recovered")
+
+        live: Set[str] = set()
+        seen_calls = set()
+        for s in signals:
+            if self._excluded(s):
+                continue
+            seen_calls.add((s.platform, s.call_id))
+            if (s.platform, s.call_id) in self._dismissed:
+                continue
+            active = s.in_call or bool(s.call_audio)
+            meeting = self.store.open_meeting(s.platform, s.call_id)
+            if meeting is None and s.in_call:
+                meeting, _ = self.store.detect_meeting(s.platform, s.call_id)
+                self.alerts.show(meeting["id"], "detected",
+                                 "MeetingMind detected a %s call. Not a meeting? Tell it so."
+                                 % s.platform)
+            if meeting is None:
+                continue
+            state = self._state(meeting["id"], now)
+            if active:
+                state.last_active = now
+                live.add(meeting["id"])
+            if meeting["status"] == "detected":
+                self._try_start(meeting, state)
+
+        # A dismissed call is forgotten once it is gone, so the next call is detected again.
+        self._dismissed &= seen_calls
+
+        for meeting in self.store.open_meetings():
+            if meeting["id"] in live:
+                continue
+            state = self._state(meeting["id"], now)
+            if (now - state.last_active).total_seconds() >= self.settings.end_silence_s:
+                self._end(meeting["id"], "no call audio and no in-call state for %ds"
+                          % self.settings.end_silence_s)
+        self._stop_orphans()
+
+    # ---- starting capture ------------------------------------------------------------
+
+    def _try_start(self, meeting: Dict, state: _CallState) -> None:
+        mid = meeting["id"]
+        if state.blocked or state.gave_up or state.declined:
+            return
+        perms = self.capture.permissions()
+        mic, system = perms.get("microphone", DENIED), perms.get("system_audio", DENIED)
+        if mic != GRANTED or system == DENIED:
+            state.blocked = True
+            missing = [n for n, v in (("microphone", mic), ("system audio", system))
+                       if v not in (GRANTED, UNSUPPORTED)]
+            self.store.record_consent(mid, DENIED, "not asked: OS permission missing",
+                                      {"missing": missing})
+            self.alerts.show(mid, "permission",
+                             "MeetingMind is not recording: allow %s access in System Settings."
+                             % " and ".join(missing))
+            return
+        sources = ["microphone"] + (["system_audio"] if system == GRANTED else [])
+        state.sources = sources
+        if state.consent_record_id is None:
+            state.consent_record_id = self.store.record_consent(
+                mid, GRANTED, self.settings.consent_notice, {"sources": sources})["id"]
+
+        state.start_attempts += 1
+        error = None
+        try:
+            self.capture.start(mid, sources)
+        except CaptureError as e:
+            error = str(e)
+        if error is None and self.capture.state(mid) != RECORDING:
+            error = "capture reported started but is not recording"
+        if error is not None:
+            self.store.audit("capture.start_failed", "error", mid,
+                             {"error": error, "attempt": state.start_attempts,
+                              "max_attempts": self.settings.max_start_attempts})
+            if state.start_attempts >= self.settings.max_start_attempts:
+                state.gave_up = True
+                self.alerts.show(mid, "capture_failed",
+                                 "MeetingMind detected your call but could not start recording.")
+            return
+        self.store.capture_started(mid, state.consent_record_id, sources)
+
+    # ---- consent: late joiners (C1, C2) ----------------------------------------------
+
+    def participant_joined(self, meeting_id: str, name: str,
+                           notice: Optional[str] = None) -> Optional[Dict]:
+        """Someone joined after the consent notice. Returns the capture gap it opened, or None
+        when the meeting notice covers them (setting on and a notice to point to)."""
+        meeting = self._open(meeting_id)
+        if self.settings.late_joiner == "notice_covers" and notice:
+            self.store.record_consent(meeting_id, GRANTED, "%s: covered by the meeting notice" % name,
+                                      {"participant": name, "notice_relied_on": notice})
+            return None
+        state = self._state(meeting_id)
+        state.pending_consent.add(name)
+        self.alerts.show(meeting_id, "late_joiner",
+                         "%s joined after the consent notice. Confirm they agreed, "
+                         "or capture stays paused." % name)
+        open_consent = [g for g in self.store.gaps(meeting_id, open_only=True)
+                        if g["cause"] == "consent"]
+        if open_consent:
+            return open_consent[0]
+        return self.pause(meeting_id, "consent", name)
+
+    def confirm_participant(self, meeting_id: str, name: str) -> Optional[Dict]:
+        """The user confirms a late joiner agreed. Resumes once nobody is pending."""
+        self._open(meeting_id)
+        state = self._state(meeting_id)
+        if state.declined:
+            raise ConsentPending("capture was stopped for this call and does not restart")
+        if name not in state.pending_consent:
+            raise KeyError("%s is not waiting for consent" % name)
+        self.store.record_consent(meeting_id, GRANTED, "%s: confirmed by the user" % name,
+                                  {"participant": name})
+        state.pending_consent.discard(name)
+        if state.pending_consent:
+            return None
+        gaps = [g for g in self.store.gaps(meeting_id, open_only=True) if g["cause"] == "consent"]
+        return self.resume(gaps[0]["id"], "late joiner confirmed") if gaps else None
+
+    def decline_participant(self, meeting_id: str) -> None:
+        """The user stops capture rather than confirm. The transcript ends at the join; the
+        gap stays open until the call ends (P3)."""
+        self._open(meeting_id)
+        self._state(meeting_id).declined = True
+        self._halt(meeting_id, stop=True)
+        self.store.audit("capture.stopped", "ok", meeting_id,
+                         {"reason": "late joiner not confirmed"},
+                         event_key="%s:capture_stopped" % meeting_id)
+
+    # ---- pause and resume (rule 1) ---------------------------------------------------
+
+    def pause(self, meeting_id: str, cause: str, caused_by: str) -> Dict:
+        self._open(meeting_id)
+        self._halt(meeting_id, stop=False)
+        return self.store.open_gap(meeting_id, cause, caused_by)
+
+    def resume(self, gap_id: str, reason: str) -> Dict:
+        gap = self.store.gap(gap_id)
+        if gap is None or gap["ended_at"] is not None:
+            raise KeyError("no open gap %s" % gap_id)
+        mid = gap["meeting_id"]
+        state = self._state(mid)
+        if state.declined:
+            raise ConsentPending("capture was stopped for this call and does not restart")
+        if gap["cause"] == "consent" and state.pending_consent:
+            raise ConsentPending("waiting for consent from %s"
+                                 % ", ".join(sorted(state.pending_consent)))
+        others = [g for g in self.store.gaps(mid, open_only=True) if g["id"] != gap_id]
+        if others:
+            # Another pause is still in force: this cause is cleared, capture stays paused.
+            gap, _ = self.store.close_gap(gap_id, resumed=False, reason="%s; still paused: %s"
+                                          % (reason, others[0]["cause"]))
+            return gap
+        if state.consent_record_id is None:
+            # Capture never started (the pause came first): hand back to the normal start.
+            gap, _ = self.store.close_gap(gap_id, resumed=False, reason=reason)
+            self.store.set_status(mid, "detected", "capture.awaiting_start")
+            self._try_start(self.store.meeting(mid), state)
+            return gap
+        error = None
+        try:
+            current = self.capture.state(mid)
+            if current == PAUSED:
+                self.capture.resume(mid)
+            elif current == STOPPED:
+                self.capture.start(mid, state.sources)
+        except CaptureError as e:
+            error = str(e)
+        if error is None and self.capture.state(mid) != RECORDING:
+            error = "capture did not resume"
+        if error is not None:
+            self.store.audit("capture.resume_failed", "error", mid,
+                             {"gap_id": gap_id, "error": error})
+            raise CaptureError(error)
+        gap, _ = self.store.close_gap(gap_id, resumed=True, reason=reason)
+        return gap
+
+    # ---- the user says it is not a meeting (D3) --------------------------------------
+
+    def not_a_meeting(self, meeting_id: str) -> None:
+        meeting = self._open(meeting_id)
+        self._halt(meeting_id, stop=True)
+        self.capture.discard(meeting_id)
+        self._dismissed.add((meeting["platform"], meeting["call_id"]))
+        self.store.audit("meeting.dismissed", "ok", meeting_id,
+                         {"reason": "not a meeting", "audio": "discarded"},
+                         event_key="%s:dismissed" % meeting_id)
+        self.store.end_meeting(meeting_id, "not a meeting", final_status="done")
+        self._calls.pop(meeting_id, None)
+
+    # ---- the end of a call (D4, P3) --------------------------------------------------
+
+    def _end(self, meeting_id: str, reason: str) -> None:
+        was_capturing = self.capture.state(meeting_id) != STOPPED
+        stopped = self._halt(meeting_id, stop=True)
+        if was_capturing and stopped:
+            self.store.audit("capture.stopped", "ok", meeting_id, {"reason": "call ended"},
+                             event_key="%s:capture_stopped" % meeting_id)
+        self.store.end_meeting(meeting_id, reason)
+        self._calls.pop(meeting_id, None)
+
+    def _stop_orphans(self) -> None:
+        """Audio must never keep recording for a meeting that is over, or that is paused."""
+        for mid in self.capture.active():
+            meeting = self.store.meeting(mid)
+            over = meeting is None or meeting["ended_at"] is not None
+            paused = meeting is not None and meeting["status"] == "paused"
+            if over or (paused and self.capture.state(mid) == RECORDING):
+                self._halt(mid, stop=over or self._state(mid).declined)
+
+    def _halt(self, meeting_id: str, stop: bool) -> bool:
+        """Pause or stop capture and check that it took. Retries up to max_stop_attempts, then
+        records the failure and tells the user. Returns True when audio is no longer recording."""
+        wanted = (STOPPED,) if stop else (PAUSED, STOPPED)
+        if self.capture.state(meeting_id) in wanted:
+            return True
+        for _ in range(self.settings.max_stop_attempts):
+            try:
+                if stop:
+                    self.capture.stop(meeting_id)
+                else:
+                    self.capture.pause(meeting_id)
+            except CaptureError as e:
+                self.store.audit("capture.halt_error", "error", meeting_id, {"error": str(e)})
+            if self.capture.state(meeting_id) in wanted:
+                return True
+            if not stop:
+                stop, wanted = True, (STOPPED,)   # a pause that will not take becomes a stop
+        self.store.audit("capture.stop_failed", "error", meeting_id,
+                         {"attempts": self.settings.max_stop_attempts},
+                         event_key="%s:stop_failed" % meeting_id)
+        self.alerts.show(meeting_id, "capture_stuck",
+                         "MeetingMind could not stop recording. Quit MeetingMind to stop it.")
+        return False
+
+    # ---- helpers ---------------------------------------------------------------------
+
+    def _excluded(self, s: CallSignal) -> bool:
+        excluded = {x.lower() for x in self.settings.excluded_apps}
+        return s.app.lower() in excluded or s.platform.lower() in excluded
+
+    def _state(self, meeting_id: str, now: datetime = None) -> _CallState:
+        if meeting_id not in self._calls:
+            self._calls[meeting_id] = _CallState(last_active=now or self.store.clock.now())
+        return self._calls[meeting_id]
+
+    def _open(self, meeting_id: str) -> Dict:
+        meeting = self.store.meeting(meeting_id)
+        if meeting is None or meeting["ended_at"] is not None:
+            raise KeyError("no open meeting %s" % meeting_id)
+        return meeting

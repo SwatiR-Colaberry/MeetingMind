@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-059",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-11-30T16:00:00Z",
+  "sourceCommitSha": "2d0397c",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "The core is a Python 3.9 package (meetingmind/) storing meetings, consent records, capture gaps and the audit trail in one local SQLite file. Nothing in it calls a network service.",
+      "evidence": "meetingmind/store.py"
+    },
+    {
+      "dimension": "data",
+      "value": "Audit lines carry seq, event_key (unique), recorded_at (UTC, millisecond, trailing Z), meeting_id, event, status (ok | error | blocked) and a JSON detail.",
+      "evidence": "meetingmind/store.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "A state change and its audit line are written in one SQLite transaction; neither can exist without the other.",
+      "rationale": "A trail that can miss a line cannot be trusted as proof that capture was permitted (REQ-018, REQ-020).",
+      "evidence": "meetingmind/store.py"
+    },
+    {
+      "statement": "Duplicate detection is refused by the database (a partial unique index allowing one open meeting per call, and a unique event key per audit line), with the check before insert as the fast path.",
+      "rationale": "A check alone loses to two writers racing; the index makes the guarantee hold anyway.",
+      "evidence": "tests/test_audit_trail.py"
+    },
+    {
+      "statement": "Timestamps come from an injected clock and are refused when they have no time zone or are before 2020; verify() reports malformed timestamps and steps back of more than 5 minutes rather than blocking writes.",
+      "rationale": "Refusing every backwards clock step would stop capture from ever being recorded as stopped after a clock correction; reporting it keeps the trail honest without losing lines.",
+      "evidence": "meetingmind/store.py"
+    },
+    {
+      "statement": "'Any detection process' means every detection outcome (detected, failed, recovered, capture start failed, permission blocked); a routine poll that finds nothing new writes nothing.",
+      "rationale": "Logging every poll would contradict the no-duplicates criterion and fill the trail with noise.",
+      "evidence": "tests/test_audit_trail.py"
+    },
+    {
+      "statement": "Every pause is a capture gap with a pause line and a resume (or close) line; the call's end closes any open gap.",
+      "rationale": "SCENARIOS rule 1: never lose a recording silently.",
+      "evidence": "docs/SCENARIOS.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "A clock set to the future is accepted; verify() only flags the step back that follows a correction.",
+      "evidence": "meetingmind/store.py"
+    },
+    {
+      "statement": "Engine state (pending consents, start attempts) is held in memory; after a restart an open meeting's late-joiner pause is still in the database but the pending names are not.",
+      "evidence": "meetingmind/engine.py"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_audit_trail.py"
+    },
+    {
+      "kind": "demo",
+      "ref": "scripts/demo_trust_spine.py"
+    }
+  ],
+  "measurementEvents": []
+}

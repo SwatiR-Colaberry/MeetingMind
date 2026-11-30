@@ -1,0 +1,394 @@
+"""The trust spine: meetings, consent records, capture gaps and the audit trail, in SQLite.
+
+Guarantees (STORY-059):
+- Every state change is written in the same transaction as its audit line, so one can
+  never exist without the other.
+- Detection is idempotent: a call that already has an open meeting gets no second meeting and
+  no second "meeting.detected" line. The database enforces this (a partial unique index on
+  open meetings, a unique event key on audit lines), not just the check before the insert.
+- Timestamps come from an injected clock, must be timezone-aware and plausible, and are
+  stored as UTC ISO 8601 with a trailing Z. verify() reports anything that breaks this.
+"""
+import json
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional, Tuple
+
+MEETING_STATUSES = ("detected", "capturing", "paused", "processing", "done")
+GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk")
+AUDIT_STATUSES = ("ok", "error", "blocked")
+PLATFORMS = ("zoom", "meet", "teams", "webex", "skype", "whatsapp", "other")
+
+# A clock earlier than this has not been set (a dead RTC battery, a fresh VM).
+EARLIEST_PLAUSIBLE = datetime(2020, 1, 1, tzinfo=timezone.utc)
+# verify() flags an entry that is this much earlier than the entry before it.
+MAX_BACKWARD_STEP = timedelta(minutes=5)
+DB_TIMEOUT_S = 5.0
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meetings (
+    id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    call_id TEXT NOT NULL,
+    title TEXT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    duration_s INTEGER,
+    status TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_meeting_per_call
+    ON meetings (platform, call_id) WHERE ended_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS consent_records (
+    id TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL REFERENCES meetings (id),
+    os_permission TEXT NOT NULL,
+    participant_consent TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS capture_gaps (
+    id TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL REFERENCES meetings (id),
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    cause TEXT NOT NULL,
+    caused_by TEXT NOT NULL,
+    notice_relied_on TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_entries (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_key TEXT NOT NULL UNIQUE,
+    recorded_at TEXT NOT NULL,
+    meeting_id TEXT,
+    event TEXT NOT NULL,
+    status TEXT NOT NULL,
+    detail TEXT NOT NULL
+);
+"""
+
+
+class AuditError(Exception):
+    """The audit trail refused a write or found itself inconsistent."""
+
+
+class TimestampError(AuditError):
+    """The clock gave a timestamp the audit trail cannot trust."""
+
+
+def format_ts(value: datetime) -> str:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise TimestampError("timestamp has no time zone: %r" % (value,))
+    value = value.astimezone(timezone.utc)
+    if value < EARLIEST_PLAUSIBLE:
+        raise TimestampError("clock is not set: %s is before 2020" % value.isoformat())
+    return value.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (value.microsecond // 1000)
+
+
+def parse_ts(text: str) -> datetime:
+    if not isinstance(text, str) or not text.endswith("Z"):
+        raise TimestampError("not a UTC timestamp: %r" % (text,))
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
+
+
+class Store:
+    def __init__(self, path: str, clock):
+        self.clock = clock
+        self._conn = sqlite3.connect(path, timeout=DB_TIMEOUT_S)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA foreign_keys = ON")
+        self._conn.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self._conn.close()
+
+    # ---- internals -------------------------------------------------------------------
+
+    def _now(self) -> str:
+        return format_ts(self.clock.now())
+
+    @contextmanager
+    def _tx(self):
+        """One transaction: commits on success, rolls back on any error and re-raises."""
+        with self._conn:
+            yield self._conn.cursor()
+
+    def _write_audit(self, cur, event: str, status: str, meeting_id: Optional[str],
+                     detail: Optional[Dict], event_key: Optional[str], ts: str) -> Dict:
+        if status not in AUDIT_STATUSES:
+            raise AuditError("unknown audit status %r" % status)
+        key = event_key or "%s:%s" % (event, uuid.uuid4())
+        cur.execute(
+            "INSERT INTO audit_entries (event_key, recorded_at, meeting_id, event, status, detail)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (key, ts, meeting_id, event, status, json.dumps(detail or {}, sort_keys=True)),
+        )
+        return {"seq": cur.lastrowid, "event_key": key, "recorded_at": ts,
+                "meeting_id": meeting_id, "event": event, "status": status,
+                "detail": detail or {}}
+
+    def _set_status(self, cur, meeting_id: str, status: str) -> None:
+        if status not in MEETING_STATUSES:
+            raise ValueError("unknown meeting status %r" % status)
+        cur.execute("UPDATE meetings SET status = ? WHERE id = ?", (status, meeting_id))
+        if cur.rowcount != 1:
+            raise KeyError("no meeting %s" % meeting_id)
+
+    # ---- audit trail -----------------------------------------------------------------
+
+    def audit(self, event: str, status: str = "ok", meeting_id: Optional[str] = None,
+              detail: Optional[Dict] = None, event_key: Optional[str] = None) -> Tuple[Dict, bool]:
+        """Write one audit line. With an event_key it is idempotent: a second call with the
+        same key returns the existing line and created=False."""
+        if event_key is not None:
+            existing = self.entry_by_key(event_key)
+            if existing is not None:
+                return existing, False
+        ts = self._now()
+        try:
+            with self._tx() as cur:
+                return self._write_audit(cur, event, status, meeting_id, detail, event_key, ts), True
+        except sqlite3.IntegrityError:
+            existing = self.entry_by_key(event_key) if event_key else None
+            if existing is None:
+                raise
+            return existing, False
+
+    def entry_by_key(self, event_key: str) -> Optional[Dict]:
+        row = self._conn.execute(
+            "SELECT * FROM audit_entries WHERE event_key = ?", (event_key,)).fetchone()
+        return self._entry(row) if row else None
+
+    def entries(self, meeting_id: Optional[str] = None, event: Optional[str] = None) -> List[Dict]:
+        sql, args = "SELECT * FROM audit_entries WHERE 1 = 1", []
+        if meeting_id is not None:
+            sql += " AND meeting_id = ?"
+            args.append(meeting_id)
+        if event is not None:
+            sql += " AND event = ?"
+            args.append(event)
+        return [self._entry(r) for r in self._conn.execute(sql + " ORDER BY seq", args)]
+
+    @staticmethod
+    def _entry(row) -> Dict:
+        d = dict(row)
+        d["detail"] = json.loads(d["detail"])
+        return d
+
+    # ---- meetings --------------------------------------------------------------------
+
+    def detect_meeting(self, platform: str, call_id: str,
+                       title: Optional[str] = None) -> Tuple[Dict, bool]:
+        """Return the open meeting for this call, creating it (and its one "meeting.detected"
+        audit line) only if there is none. Safe to call any number of times."""
+        if platform not in PLATFORMS:
+            raise ValueError("unknown platform %r" % platform)
+        existing = self.open_meeting(platform, call_id)
+        if existing is not None:
+            return existing, False
+        meeting_id = str(uuid.uuid4())
+        ts = self._now()
+        try:
+            with self._tx() as cur:
+                cur.execute(
+                    "INSERT INTO meetings (id, platform, call_id, title, started_at, status)"
+                    " VALUES (?, ?, ?, ?, ?, 'detected')",
+                    (meeting_id, platform, call_id, title, ts))
+                self._write_audit(cur, "meeting.detected", "ok", meeting_id,
+                                  {"platform": platform, "call_id": call_id},
+                                  "%s:detected" % meeting_id, ts)
+        except sqlite3.IntegrityError:
+            # Another writer opened this call between our check and our insert.
+            existing = self.open_meeting(platform, call_id)
+            if existing is None:
+                raise
+            return existing, False
+        return self.meeting(meeting_id), True
+
+    def meeting(self, meeting_id: str) -> Optional[Dict]:
+        row = self._conn.execute("SELECT * FROM meetings WHERE id = ?", (meeting_id,)).fetchone()
+        return dict(row) if row else None
+
+    def open_meeting(self, platform: str, call_id: str) -> Optional[Dict]:
+        row = self._conn.execute(
+            "SELECT * FROM meetings WHERE platform = ? AND call_id = ? AND ended_at IS NULL",
+            (platform, call_id)).fetchone()
+        return dict(row) if row else None
+
+    def open_meetings(self) -> List[Dict]:
+        return [dict(r) for r in self._conn.execute(
+            "SELECT * FROM meetings WHERE ended_at IS NULL ORDER BY started_at")]
+
+    def meetings(self) -> List[Dict]:
+        return [dict(r) for r in self._conn.execute("SELECT * FROM meetings ORDER BY started_at")]
+
+    def set_status(self, meeting_id: str, status: str, event: str,
+                   detail: Optional[Dict] = None, audit_status: str = "ok") -> Dict:
+        ts = self._now()
+        with self._tx() as cur:
+            self._set_status(cur, meeting_id, status)
+            return self._write_audit(cur, event, audit_status, meeting_id, detail, None, ts)
+
+    # ---- consent and capture ---------------------------------------------------------
+
+    def record_consent(self, meeting_id: str, os_permission: str, participant_consent: str,
+                       detail: Optional[Dict] = None) -> Dict:
+        if os_permission not in ("granted", "denied"):
+            raise ValueError("os_permission must be granted or denied")
+        record_id = str(uuid.uuid4())
+        ts = self._now()
+        line = {"consent_record_id": record_id, "os_permission": os_permission,
+                "participant_consent": participant_consent}
+        line.update(detail or {})
+        with self._tx() as cur:
+            cur.execute(
+                "INSERT INTO consent_records (id, meeting_id, os_permission,"
+                " participant_consent, recorded_at) VALUES (?, ?, ?, ?, ?)",
+                (record_id, meeting_id, os_permission, participant_consent, ts))
+            self._write_audit(cur, "consent.verified" if os_permission == "granted"
+                              else "consent.refused",
+                              "ok" if os_permission == "granted" else "blocked", meeting_id,
+                              line, None, ts)
+        return {"id": record_id, "meeting_id": meeting_id, "os_permission": os_permission,
+                "participant_consent": participant_consent, "recorded_at": ts}
+
+    def consents(self, meeting_id: str) -> List[Dict]:
+        return [dict(r) for r in self._conn.execute(
+            "SELECT * FROM consent_records WHERE meeting_id = ? ORDER BY recorded_at",
+            (meeting_id,))]
+
+    def capture_started(self, meeting_id: str, consent_record_id: str,
+                        sources: List[str]) -> Dict:
+        """Mark capture as running. The audit line names the meeting's start and the consent
+        record that allowed it; capture without a granted consent record is refused."""
+        consent = self._conn.execute(
+            "SELECT * FROM consent_records WHERE id = ? AND meeting_id = ?",
+            (consent_record_id, meeting_id)).fetchone()
+        if consent is None or consent["os_permission"] != "granted":
+            raise AuditError("capture needs a granted consent record for meeting %s" % meeting_id)
+        meeting = self.meeting(meeting_id)
+        return self.set_status(meeting_id, "capturing", "capture.started", {
+            "meeting_started_at": meeting["started_at"],
+            "platform": meeting["platform"],
+            "consent_record_id": consent_record_id,
+            "participant_consent": consent["participant_consent"],
+            "sources": list(sources),
+        })
+
+    # ---- capture gaps (rule 1: every pause is a gap plus a pair of audit lines) ---------
+
+    def open_gap(self, meeting_id: str, cause: str, caused_by: str,
+                 notice_relied_on: Optional[str] = None) -> Dict:
+        if cause not in GAP_CAUSES:
+            raise ValueError("unknown gap cause %r" % cause)
+        gap_id = str(uuid.uuid4())
+        ts = self._now()
+        with self._tx() as cur:
+            cur.execute(
+                "INSERT INTO capture_gaps (id, meeting_id, started_at, cause, caused_by,"
+                " notice_relied_on) VALUES (?, ?, ?, ?, ?, ?)",
+                (gap_id, meeting_id, ts, cause, caused_by, notice_relied_on))
+            self._set_status(cur, meeting_id, "paused")
+            self._write_audit(cur, "capture.paused", "ok", meeting_id,
+                              {"gap_id": gap_id, "cause": cause, "caused_by": caused_by},
+                              "%s:paused" % gap_id, ts)
+        return self.gap(gap_id)
+
+    def close_gap(self, gap_id: str, resumed: bool, reason: str) -> Tuple[Dict, bool]:
+        """Close a gap. resumed=True puts the meeting back to capturing; False leaves its
+        status to the caller (the call ended). Closing an already-closed gap is a no-op."""
+        gap = self.gap(gap_id)
+        if gap is None:
+            raise KeyError("no gap %s" % gap_id)
+        if gap["ended_at"] is not None:
+            return gap, False
+        ts = self._now()
+        with self._tx() as cur:
+            cur.execute("UPDATE capture_gaps SET ended_at = ? WHERE id = ? AND ended_at IS NULL",
+                        (ts, gap_id))
+            if cur.rowcount == 0:
+                # Another writer closed it between our read and this update.
+                return self.gap(gap_id), False
+            if resumed:
+                self._set_status(cur, gap["meeting_id"], "capturing")
+            self._write_audit(cur, "capture.resumed" if resumed else "gap.closed", "ok",
+                              gap["meeting_id"], {"gap_id": gap_id, "reason": reason},
+                              "%s:closed" % gap_id, ts)
+        return self.gap(gap_id), True
+
+    def gap(self, gap_id: str) -> Optional[Dict]:
+        row = self._conn.execute("SELECT * FROM capture_gaps WHERE id = ?", (gap_id,)).fetchone()
+        return dict(row) if row else None
+
+    def gaps(self, meeting_id: str, open_only: bool = False) -> List[Dict]:
+        sql = "SELECT * FROM capture_gaps WHERE meeting_id = ?"
+        if open_only:
+            sql += " AND ended_at IS NULL"
+        return [dict(r) for r in self._conn.execute(sql + " ORDER BY started_at", (meeting_id,))]
+
+    # ---- the end of a call -----------------------------------------------------------
+
+    def end_meeting(self, meeting_id: str, reason: str, final_status: str = "processing") -> Tuple[Dict, bool]:
+        """End a meeting: every open gap ends at the call's end (P3), never left open.
+        Ending an already-ended meeting is a no-op."""
+        meeting = self.meeting(meeting_id)
+        if meeting is None:
+            raise KeyError("no meeting %s" % meeting_id)
+        if meeting["ended_at"] is not None:
+            return meeting, False
+        ts = self._now()
+        duration = int((parse_ts(ts) - parse_ts(meeting["started_at"])).total_seconds())
+        with self._tx() as cur:
+            for gap in self.gaps(meeting_id, open_only=True):
+                cur.execute("UPDATE capture_gaps SET ended_at = ? WHERE id = ?", (ts, gap["id"]))
+                self._write_audit(cur, "gap.closed", "ok", meeting_id,
+                                  {"gap_id": gap["id"], "reason": "call ended"},
+                                  "%s:closed" % gap["id"], ts)
+            cur.execute("UPDATE meetings SET ended_at = ?, duration_s = ? WHERE id = ?",
+                        (ts, duration, meeting_id))
+            self._set_status(cur, meeting_id, final_status)
+            self._write_audit(cur, "meeting.ended", "ok", meeting_id,
+                              {"reason": reason, "duration_s": duration},
+                              "%s:ended" % meeting_id, ts)
+        return self.meeting(meeting_id), True
+
+    # ---- self-check ------------------------------------------------------------------
+
+    def verify(self) -> List[str]:
+        """Return every way the trail is incomplete or untrustworthy; empty means sound."""
+        problems = []
+        previous = None
+        for e in self.entries():
+            try:
+                when = parse_ts(e["recorded_at"])
+            except (TimestampError, ValueError):
+                problems.append("entry %s has a bad timestamp %r" % (e["seq"], e["recorded_at"]))
+                continue
+            if when < EARLIEST_PLAUSIBLE:
+                problems.append("entry %s is dated before 2020" % e["seq"])
+            if previous is not None and when < previous - MAX_BACKWARD_STEP:
+                problems.append("entry %s is dated %s, earlier than the entry before it"
+                                % (e["seq"], e["recorded_at"]))
+            previous = when
+            if e["status"] not in AUDIT_STATUSES:
+                problems.append("entry %s has an unknown status %r" % (e["seq"], e["status"]))
+        keys = {e["event_key"] for e in self.entries()}
+        events = {(e["meeting_id"], e["event"]) for e in self.entries()}
+        for m in self.meetings():
+            if "%s:detected" % m["id"] not in keys:
+                problems.append("meeting %s has no meeting.detected entry" % m["id"])
+            if m["ended_at"] is not None and "%s:ended" % m["id"] not in keys:
+                problems.append("meeting %s ended with no meeting.ended entry" % m["id"])
+            if (m["id"], "capture.started") in events and (m["id"], "consent.verified") not in events:
+                problems.append("meeting %s started capture with no consent.verified entry" % m["id"])
+            for g in self.gaps(m["id"]):
+                if "%s:paused" % g["id"] not in keys:
+                    problems.append("gap %s has no capture.paused entry" % g["id"])
+                if g["ended_at"] is not None and "%s:closed" % g["id"] not in keys:
+                    problems.append("gap %s closed with no resume or close entry" % g["id"])
+                if m["ended_at"] is not None and g["ended_at"] is None:
+                    problems.append("gap %s is still open after its meeting ended" % g["id"])
+        return problems
