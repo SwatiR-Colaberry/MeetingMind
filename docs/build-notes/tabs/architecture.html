@@ -92,6 +92,32 @@
           </div>
         </div>
       </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">8</span>
+          <span class="item-title">Why is every pause a CaptureGap row, not just a line in the log?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A log line says something happened; a gap row says what is missing from <em>this</em> transcript, from when to when, and why. The transcript, the summary and the post-call reminder all read the same row, so a hole is never shown as a complete record.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Two records per pause (gap plus audit lines) that must agree. Worth it: the audit trail answers &ldquo;who did what&rdquo;, the gap answers &ldquo;what can I trust in this meeting&rdquo;.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Every way capture can stop (user, consent, device, permission, crash, sleep, disk) must open one; a test per cause in the stories that own them.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">9</span>
+          <span class="item-title">Why a private alert instead of a normal notification for the late joiner?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The person who needs to know is often presenting, and while sharing a screen the OS commonly silences notifications and the tray is out of view. A small window excluded from screen capture, plus a sound, reaches them without showing the whole call.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">It is OS-specific code (window sharing flags on macOS and Windows) and needs testing per platform; a normal notification would be one line.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Some meeting apps capture the whole display, not windows; the exclusion must be checked on each platform before the default can rely on it.</div>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="group-head" id="architecture-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>

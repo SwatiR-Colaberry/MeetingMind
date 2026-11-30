@@ -29,7 +29,7 @@
           <div class="bc-label">Fails when</div><div class="bc-value"><code class="path">demo-spec.json</code> is missing or not JSON, or <code class="path">index.html</code> is opened by double-click (the browser blocks the fetch). The engine shows an error page that still says it is sample data; a test covers it.</div>
           <div class="bc-label">Retries</div><div class="bc-value">None. The engine's single fetch belongs to the kit, which this project does not edit; it has no timeout, so a hung server leaves the page blank.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">Open <code class="path">demo/standalone.html</code> instead: the spec is inlined, so nothing is fetched. Reset demo restores the starting sample after any click.</div>
-          <div class="bc-label">Not handled</div><div class="bc-value">The engine does not refuse a spec at the wrong <code class="path">schema_version</code>, though the kit contract says it does. Not checked in a real browser yet. The portal's own demo build may come out empty, because its scaffold reads <code class="path">tables</code> and this data model has <code class="path">entities</code>.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">The engine does not refuse a spec at the wrong <code class="path">schema_version</code>, though the kit contract says it does. Not checked in a real browser yet. The portal's own demo build may come out empty, because its scaffold reads <code class="path">tables</code> and this data model has <code class="path">entities</code>. The demo has no Pause button: the engine cannot add the gap row a pause needs.</div>
         </div>
       </div>
     </div>

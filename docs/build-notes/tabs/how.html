@@ -20,9 +20,9 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">36 / 36 passing</span>
+        <span class="pill">40 / 40 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-900 close-out (2026-11-30, commit 9625d7b): <code class="path">node --test</code> &rarr; <strong>24 passed</strong> (13 Command Center, 11 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>12 passed</strong> (the close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the second STORY-900 close-out (2026-12-01, commit 9e84bca): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>12 passed</strong> (the close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump new" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
@@ -125,7 +125,7 @@ flowchart TD
         <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
 flowchart TD
   P["&lt;b&gt;plan.json + data-model.json&lt;/b&gt;&lt;br/&gt;stories, guardrails, proposed tables&lt;br/&gt;&lt;i&gt;e.g. REQ-018 consent · ConsentRecord&lt;/i&gt;"]
-  S["&lt;b&gt;demo-spec.json&lt;/b&gt;&lt;br/&gt;scaffolded by the kit, then refined into one moment&lt;br/&gt;&lt;i&gt;e.g. 19 tables, 106 rows, 17 screens&lt;/i&gt;"]
+  S["&lt;b&gt;demo-spec.json&lt;/b&gt;&lt;br/&gt;scaffolded by the kit, then refined into one moment&lt;br/&gt;&lt;i&gt;e.g. 20 tables, 110 rows, 16 screens&lt;/i&gt;"]
   E["&lt;b&gt;demo/index.html (kit engine, never edited)&lt;/b&gt;&lt;br/&gt;draws screens, counts and records from the spec&lt;br/&gt;&lt;i&gt;e.g. Waiting on you: 1&lt;/i&gt;"]
   A["&lt;b&gt;Dana confirms consent&lt;/b&gt;&lt;br/&gt;the call resumes, recordings resume, log line signed by Dana&lt;br/&gt;&lt;i&gt;e.g. tray dot amber → red&lt;/i&gt;"]
   X["&lt;b&gt;Error page, still labelled sample&lt;/b&gt;&lt;br/&gt;the spec cannot load&lt;br/&gt;&lt;i&gt;e.g. demo-spec.json returned HTTP 404&lt;/i&gt;"]
@@ -158,7 +158,7 @@ flowchart TD
           <line x1="580" y1="70" x2="420" y2="108" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s900)"></line>
           <rect x="190" y="110" width="340" height="50" rx="4" class="diagram-accent"></rect>
           <text x="200" y="130" font-size="11" class="diagram-accent-text">demo-spec.json, drawn by the kit engine</text>
-          <text x="200" y="148" font-size="9.5">19 tables · 106 rows · 17 screens</text>
+          <text x="200" y="148" font-size="9.5">20 tables · 110 rows · 16 screens</text>
           <line x1="300" y1="160" x2="180" y2="198" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s900)"></line>
           <line x1="420" y1="160" x2="540" y2="198" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s900)"></line>
           <rect x="40" y="200" width="280" height="50" rx="4" class="diagram-good"></rect>
@@ -172,19 +172,20 @@ flowchart TD
 
       <ol class="steplist">
         <li>The kit's engine was copied to <code class="path">demo/index.html</code> and is never edited. It contains nothing about MeetingMind and draws whatever <code class="path">demo/demo-spec.json</code> describes.</li>
-        <li>The kit scaffold wrote the first spec: guardrails, coverage, systems. It found no tables, because it reads a <code class="path">tables</code> list and this project's data model uses <code class="path">entities</code>. The 19 sample tables were written into the spec from <code class="path">data-model.json</code> instead.</li>
+        <li>The kit scaffold wrote the first spec: guardrails, coverage, systems. It found no tables, because it reads a <code class="path">tables</code> list and this project's data model uses <code class="path">entities</code>. The sample tables (20 since the revision) were written into the spec from <code class="path">data-model.json</code> instead.</li>
         <li>Every row agrees with one moment: Tuesday, March 9, 2027, 2:40 PM. Done: the 1:15 PM review's transcript. In progress: its summary. Waiting on Dana: consent for a late joiner on the live vendor call.</li>
         <li>Counts and badges are <code class="path">where</code> clauses over the rows, never typed numbers. Approving changes rows on other screens (<code class="path">also</code>) and adds a log line signed by Dana. Reset restores the start.</li>
         <li>Each of the 9 SAFE requirements has a row where it visibly holds, named in <code class="path">guardrails[].shown_as</code>. Sign-ins and file locations are <code class="path">private</code> fields with no value in any row.</li>
+        <li>Revised 2026-12-01: five menu items plus an &ldquo;About this demo&rdquo; group; the home screen shows one decision, three tiles and today's meetings. Every stretch not recorded is a row under <em>Not recorded</em> (<code class="path">CaptureGap</code>), the late-joiner alert is private to the presenter's screen, and Privacy and settings offers &ldquo;the meeting notice covers late joiners&rdquo; (<code class="path">docs/SCENARIOS.md</code>).</li>
         <li><code class="path">node docs/demo-kit/build-standalone.mjs demo</code> writes <code class="path">demo/standalone.html</code>, the whole demo in one file. The Command Center's Overview has one card linking to the demo.</li>
       </ol>
 
       <div class="proof">
         <div class="proof-head">
           <h4>Proof it actually works</h4>
-          <span class="pill">6 criteria &middot; 11 + 1 tests</span>
+          <span class="pill">6 criteria &middot; 15 + 1 tests</span>
         </div>
-        <p class="explain">The real engine runs in Node against the real spec with a small DOM stand-in. The tests click every nav screen and every record, make the decision, and press Reset. <code class="path">node --test tests/demo.test.mjs</code> at the close-out, 2026-11-30 (the indicator test was written first and failed before the fix). A 12th test in the Command Center suite checks the Overview link and that no Command Center file reads the spec:</p>
+        <p class="explain">The real engine runs in Node against the real spec with a small DOM stand-in. The tests click every nav screen and every record, make the decision, and press Reset. <code class="path">node --test tests/demo.test.mjs</code> at the second close-out, 2026-12-01 (the indicator test, and the last two gap tests, were written first and failed before their fixes). A 12th test in the Command Center suite checks the Overview link and that no Command Center file reads the spec:</p>
         <div class="log"><span class="k">✔</span> every nav screen opens, carries the sample-data banner and names the plan version
 <span class="k">✔</span> one row on every list opens its record, and every record opens
 <span class="k">✔</span> confirming consent resumes capture elsewhere, logs Dana, and Reset puts it back
@@ -196,7 +197,11 @@ flowchart TD
 <span class="k">✔</span> every action that leaves transcription running keeps the tray indicator on
 <span class="k">✔</span> the guardrails are exactly the plan's SAFE requirements, and every count is a where clause
 <span class="k">✔</span> standalone.html carries the same spec as demo-spec.json
-ℹ tests 11 · pass 11 · fail 0</div>
+<span class="k">✔</span> every screen is reachable from the navigation
+<span class="k">✔</span> the late-joiner pause tells only the presenter, and the gap is never silent
+<span class="k">✔</span> stopping a paused call closes its open gap (SCENARIOS P3)
+<span class="k">✔</span> no action pauses a call without also opening a gap
+ℹ tests 15 · pass 15 · fail 0</div>
       </div>
     </div>
 

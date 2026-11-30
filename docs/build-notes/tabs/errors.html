@@ -87,6 +87,48 @@
             </div>
           </div>
         </details>
+
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Stopping a paused call left its &ldquo;Not recorded&rdquo; gap open forever</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">On the paused vendor call, &ldquo;Stop and transcribe&rdquo; ended the call but the consent gap still read &ldquo;Still paused&rdquo;. Found at the second close-out (2026-12-01); the test &ldquo;stopping a paused call closes its open gap&rdquo; failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted"><code class="path">docs/SCENARIOS.md</code> P3: a gap ends when the call ends, never left open. An open gap on a finished call says the record is still incomplete when it is not.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Stop also closes any open gap on that call, ending it at the end of the call.</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">&ldquo;Pause capture&rdquo; paused a call without recording a gap</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The demo engine can change rows but not add them, so the Pause button set the call to Paused with nothing under Not recorded. The test &ldquo;no action pauses a call without also opening a gap&rdquo; failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Rule 1 of the scenarios: never lose a recording silently. One click made the demo break the very rule the revision was written to show.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The Pause button is gone from the demo. A past pause by Dana (Sprint 14 planning, 11:15 to 11:19 AM) shows the behaviour, and the coverage row for STORY-046 says so.</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A Python test failed for a commit without anyone noticing</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">A close-out-tools test expected STORY-000 to be the newest story on this page. The first STORY-900 close-out moved &ldquo;newest&rdquo; to STORY-900 (commit 67142b6), and the Python suite was not rerun after that commit, so it failed until the revision found it.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The report said 12 Python tests pass; that was true before the Build Notes commit and false after it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The test now checks that exactly one story is marked newest in each tab. Both suites are rerun after every commit, Build Notes commits included.</div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
