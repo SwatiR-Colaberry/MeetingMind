@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-001",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-11-30T17:00:00Z",
+  "sourceCommitSha": "a1f08b3",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "From the process list alone, only Zoom shows when it is in a call (it runs CptHost for the length of a meeting). Teams, Webex, Skype and WhatsApp show only that the app is open; Google Meet runs in a browser tab. Detecting their calls needs call-audio detection, which is not built.",
+      "evidence": "meetingmind/adapters.py"
+    },
+    {
+      "dimension": "unknowns",
+      "value": "No real audio-capture adapter exists. Recording microphone and system audio on macOS needs native code (ScreenCaptureKit); which language and packaging to use is not decided.",
+      "evidence": "meetingmind/adapters.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "A call has ended when there has been no call audio and no in-call state for 60 seconds; silence while still in the call, or call audio after the in-call state is gone, keeps capture running.",
+      "rationale": "SCENARIOS D4: a meeting window left open must not record on, and a quiet stretch must not cut a meeting short.",
+      "evidence": "tests/test_detection_engine.py"
+    },
+    {
+      "statement": "A late joiner pauses capture for everyone and opens a consent gap; only the user's confirmation of every pending person resumes it, never a timer. With late_joiner = notice_covers and a notice to point to, capture continues and the audit line names the notice.",
+      "rationale": "SCENARIOS C1 and C2, REQ-018: no one is recorded without consent.",
+      "evidence": "docs/SCENARIOS.md"
+    },
+    {
+      "statement": "A missing OS permission blocks capture with a blocked audit line and an alert; the engine never captures around it. Where system audio is unsupported, the microphone alone is recorded and the started line says so.",
+      "rationale": "REQ-020 (never bypass permissions) and REQ-002 (both sides where supported).",
+      "evidence": "meetingmind/engine.py"
+    },
+    {
+      "statement": "The engine rebuilds each call's state from the audit trail (start consent, sources, pending late joiners, a declined call, failed starts), so a restart forgets nothing that decides whether capture may run.",
+      "rationale": "The close-out review found that a restart let Resume skip a late joiner's confirmation.",
+      "evidence": "tests/test_detection_engine.py"
+    },
+    {
+      "statement": "A call the trail says is capturing but that is not recording opens a crash gap, alerts the user and is restarted up to three times; consent gaps are never restarted this way.",
+      "rationale": "SCENARIOS rule 1: never lose a recording silently.",
+      "evidence": "meetingmind/engine.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Acceptance criteria 1 and 2 are proven only against the fake audio capture; there is no real capture adapter and no process that runs the engine on a timer yet.",
+      "evidence": "scripts/demo_detection.py"
+    },
+    {
+      "statement": "The audio-capture interface has no timeout of its own; a real adapter must bound start, pause and stop.",
+      "evidence": "meetingmind/adapters.py"
+    },
+    {
+      "statement": "Two calls at once (D1), calls in a browser tab (D2), breakout rooms (D5), webinars (C5) and calls the user does not own (C6) are open scenarios and not handled.",
+      "evidence": "docs/SCENARIOS.md"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_detection_engine.py"
+    },
+    {
+      "kind": "demo",
+      "ref": "scripts/demo_detection.py"
+    }
+  ],
+  "measurementEvents": []
+}

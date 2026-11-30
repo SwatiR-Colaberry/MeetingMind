@@ -352,6 +352,72 @@ class FalseDetectionTests(EngineCase):
         self.assertEqual(len(self.store.meetings()), 2)
 
 
+class RestartTests(EngineCase):
+    """The engine's memory is lost on a restart; what matters must come back from the trail."""
+
+    def restart(self, capture=None):
+        self.capture = capture or self.capture
+        self.engine = Engine(self.store, self.detector, self.capture, self.alerts, Settings())
+
+    def test_a_late_joiner_still_waits_for_confirmation_after_a_restart(self):
+        meeting = self.start_call()
+        gap = self.engine.participant_joined(meeting["id"], "Sam")
+        self.restart()
+        with self.assertRaises(ConsentPending):
+            self.engine.resume(gap["id"], "resume")
+        self.assertEqual(self.capture.state(meeting["id"]), PAUSED)
+        self.engine.confirm_participant(meeting["id"], "Sam")
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+
+    def test_a_stopped_call_stays_stopped_after_a_restart(self):
+        meeting = self.start_call()
+        self.engine.participant_joined(meeting["id"], "Sam")
+        self.engine.decline_participant(meeting["id"])
+        self.restart()
+        with self.assertRaises(ConsentPending):
+            self.engine.confirm_participant(meeting["id"], "Sam")
+        self.run_for(30)
+        self.assertEqual(self.capture.state(meeting["id"]), STOPPED)
+
+    def test_capture_lost_after_a_restart_is_a_gap_and_restarts(self):
+        meeting = self.start_call()
+        self.restart(FakeCapture())      # the new process's capture is not recording
+        self.engine.tick()
+        gaps = self.store.gaps(meeting["id"])
+        self.assertEqual([(g["cause"], g["ended_at"] is not None) for g in gaps], [("crash", True)])
+        self.assertIn("capture_lost", self.alerts.kinds())
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+        self.assertEqual(self.capture.sources[meeting["id"]], ["microphone", "system_audio"])
+        self.assertEqual(self.store.meeting(meeting["id"])["status"], "capturing")
+
+
+class CaptureLostMidCallTests(EngineCase):
+    def test_capture_that_dies_mid_call_is_never_silent(self):
+        meeting = self.start_call()
+        self.capture.states[meeting["id"]] = STOPPED     # the device went away
+        self.capture.fail_start = 99
+        self.run_for(30)
+        gaps = self.store.gaps(meeting["id"])
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["cause"], "crash")
+        self.assertIsNone(gaps[0]["ended_at"])
+        self.assertEqual(self.store.meeting(meeting["id"])["status"], "paused")
+        self.assertEqual(len(self.store.entries(meeting["id"], "capture.resume_failed")), 3)
+        self.assertEqual(self.alerts.kinds().count("capture_failed"), 1)
+        self.detector.signals = []
+        self.run_for(60)
+        self.assertIsNotNone(self.store.gap(gaps[0]["id"])["ended_at"])
+
+    def test_capture_that_dies_and_comes_back_closes_its_gap(self):
+        meeting = self.start_call()
+        self.capture.states[meeting["id"]] = STOPPED
+        self.capture.fail_start = 1
+        self.run_for(10)
+        gap = self.store.gaps(meeting["id"])[0]
+        self.assertIsNotNone(gap["ended_at"])
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+
+
 class PlatformRecordingTests(EngineCase):
     def test_the_platforms_own_recording_changes_nothing(self):
         """H4: both run; MeetingMind has no hook into the platform's recorder."""

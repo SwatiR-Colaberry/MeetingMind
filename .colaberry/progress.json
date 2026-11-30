@@ -90,13 +90,25 @@
         },
         {
           "text": "Trust: When audio capture starts, an entry is logged indicating the meeting start and consent verification.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/engine.py",
+        "meetingmind/adapters.py",
+        "meetingmind/store.py",
+        "meetingmind/clock.py",
+        "tests/test_detection_engine.py",
+        "scripts/demo_detection.py",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-001.json",
+        "docs/stories/STORY-001.md"
+      ],
+      "tests_added": [
+        "tests/test_detection_engine.py"
+      ],
+      "notes": "Detection engine in meetingmind/engine.py, first committed in 4ba16aa (STORY-059). Engine logic is proven against fake capture by 37 tests: detection and start on all six platforms, mic + system audio, permission blocks (never worked around), start retried 3 times then alert, end rule D4 (no call audio and no in-call state for 60 s), stop verified and retried, late joiner C1/C2, not-a-meeting D3, gaps closing at the call's end P3. Criteria 1 and 2 left false: there is no real audio-capture adapter (macOS needs native ScreenCaptureKit code), and the real process-list detector only knows Zoom's in-call state (CptHost); Teams, Webex, Skype and WhatsApp need call-audio detection, and Meet in a browser tab is open scenario D2. Criterion 3 passes: capture.started names meeting_started_at and the consent record, and capture cannot be marked started without a granted one. Close-out review fixed 2 bugs, each with failing tests first: after a restart a late joiner's pending consent was forgotten so Resume restarted capture unconfirmed; capture that died mid-call left the meeting 'capturing' with no gap or alert. Run: python3 -m unittest discover -s tests -q; demo: python3 scripts/demo_detection.py",
+      "updated_at": "2026-11-30T17:00:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

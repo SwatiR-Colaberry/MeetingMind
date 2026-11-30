@@ -48,6 +48,7 @@ class _CallState:
     blocked: bool = False             # an OS permission is missing; never worked around
     gave_up: bool = False             # capture failed max_start_attempts times
     declined: bool = False            # the user stopped capture after a late joiner
+    recover_attempts: int = 0         # restarts tried since capture was lost mid-call
     sources: List[str] = field(default_factory=list)
     pending_consent: Set[str] = field(default_factory=set)
 
@@ -105,6 +106,8 @@ class Engine:
                 live.add(meeting["id"])
             if meeting["status"] == "detected":
                 self._try_start(meeting, state)
+            elif meeting["id"] in live:
+                self._check_capture(meeting["id"], state)
 
         # A dismissed call is forgotten once it is gone, so the next call is detected again.
         self._dismissed &= seen_calls
@@ -173,15 +176,18 @@ class Engine:
                                       {"participant": name, "notice_relied_on": notice})
             return None
         state = self._state(meeting_id)
+        open_consent = [g for g in self.store.gaps(meeting_id, open_only=True)
+                        if g["cause"] == "consent"]
+        gap = open_consent[0] if open_consent else self.pause(meeting_id, "consent", name)
+        # Written to the trail, not only kept in memory, so a restart still waits for them.
+        self.store.audit("consent.pending", "ok", meeting_id,
+                         {"participant": name, "gap_id": gap["id"]},
+                         event_key="%s:pending:%s" % (gap["id"], name))
         state.pending_consent.add(name)
         self.alerts.show(meeting_id, "late_joiner",
                          "%s joined after the consent notice. Confirm they agreed, "
                          "or capture stays paused." % name)
-        open_consent = [g for g in self.store.gaps(meeting_id, open_only=True)
-                        if g["cause"] == "consent"]
-        if open_consent:
-            return open_consent[0]
-        return self.pause(meeting_id, "consent", name)
+        return gap
 
     def confirm_participant(self, meeting_id: str, name: str) -> Optional[Dict]:
         """The user confirms a late joiner agreed. Resumes once nobody is pending."""
@@ -323,8 +329,55 @@ class Engine:
 
     def _state(self, meeting_id: str, now: datetime = None) -> _CallState:
         if meeting_id not in self._calls:
-            self._calls[meeting_id] = _CallState(last_active=now or self.store.clock.now())
+            self._calls[meeting_id] = self._rebuild(meeting_id, now or self.store.clock.now())
         return self._calls[meeting_id]
+
+    def _rebuild(self, meeting_id: str, now: datetime) -> _CallState:
+        """Per-call state, rebuilt from the audit trail so a restart forgets nothing that
+        matters: who still has to agree, whether the user stopped capture, the consent and
+        sources capture started with, and how many start attempts already failed."""
+        state = _CallState(last_active=now)
+        for e in self.store.entries(meeting_id):
+            d = e["detail"]
+            if e["event"] == "consent.verified" and "sources" in d:
+                state.consent_record_id, state.sources = d["consent_record_id"], d["sources"]
+            elif e["event"] == "consent.verified" and "participant" in d:
+                state.pending_consent.discard(d["participant"])
+            elif e["event"] == "consent.pending":
+                state.pending_consent.add(d["participant"])
+            elif e["event"] == "consent.refused":
+                state.blocked = True
+            elif e["event"] == "capture.start_failed":
+                state.start_attempts += 1
+            elif e["event"] == "capture.stopped" and d.get("reason") == "late joiner not confirmed":
+                state.declined = True
+        state.gave_up = state.start_attempts >= self.settings.max_start_attempts
+        return state
+
+    def _check_capture(self, meeting_id: str, state: _CallState) -> None:
+        """A live call the trail says is capturing must really be recording. If capture died
+        (a crash, a restart, a device gone), open a gap, tell the user and restart it, up to
+        max_start_attempts. Never past a consent pause: only crash gaps are retried here."""
+        if self.store.meeting(meeting_id)["status"] == "capturing" \
+                and self.capture.state(meeting_id) != RECORDING:
+            self.store.open_gap(meeting_id, "crash", "audio capture stopped unexpectedly")
+            self.alerts.show(meeting_id, "capture_lost",
+                             "MeetingMind stopped recording this call unexpectedly. Restarting.")
+            state.recover_attempts = 0
+        if self.store.meeting(meeting_id)["status"] != "paused":
+            return
+        open_gaps = self.store.gaps(meeting_id, open_only=True)
+        if not open_gaps or any(g["cause"] != "crash" for g in open_gaps) \
+                or state.recover_attempts >= self.settings.max_start_attempts:
+            return
+        state.recover_attempts += 1
+        try:
+            self.resume(open_gaps[0]["id"], "capture restarted")
+        except CaptureError:
+            # resume() has written capture.resume_failed; the gap stays open and visible.
+            if state.recover_attempts >= self.settings.max_start_attempts:
+                self.alerts.show(meeting_id, "capture_failed",
+                                 "MeetingMind could not restart recording this call.")
 
     def _open(self, meeting_id: str) -> Dict:
         meeting = self.store.meeting(meeting_id)

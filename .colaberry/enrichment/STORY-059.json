@@ -50,8 +50,8 @@
       "evidence": "meetingmind/store.py"
     },
     {
-      "statement": "Engine state (pending consents, start attempts) is held in memory; after a restart an open meeting's late-joiner pause is still in the database but the pending names are not.",
-      "evidence": "meetingmind/engine.py"
+      "statement": "Nothing runs verify() on a schedule yet; it is called by tests and the demo only.",
+      "evidence": "scripts/demo_trust_spine.py"
     }
   ],
   "demonstrationEvidence": [
