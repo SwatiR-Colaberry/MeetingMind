@@ -126,6 +126,7 @@ function viewOverview(m) {
     <div class="grid">
       ${nextStoryCard(m)}
       ${liveCard(m)}
+      ${demoCard()}
     </div>
   </section>
 
@@ -214,6 +215,15 @@ function nextStoryCard(m) {
     <p class="muted small">${esc(r ? `${r.key} · ${r.name}` : s.release)} · due ${esc(fmtDate(s.due_on))} · ${stateBadge(s.state)}</p>
     <p class="small">${esc(s.narrative)}</p>
     <span class="more">Open the story →</span></a>`;
+}
+
+// A link only. The demo is all sample data, so this page never reads the demo's data file
+// and never shows a demo value as its own.
+function demoCard() {
+  return `<a href="demo/index.html" class="card demo-link">
+    <div class="quote-label">Preview the finished app</div>
+    <p>A clickable preview of what MeetingMind will look like when it is built, filled with <strong>made-up sample data</strong>. Nothing in it is a fact about this project.</p>
+    <span class="more">Open the demo →</span></a>`;
 }
 
 function liveCard(m) {

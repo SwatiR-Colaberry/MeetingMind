@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeetingMind AI Connected Demo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/*
+ * Connected Demo engine. ONE file, no build step, no network beyond the font.
+ * It renders whatever demo-spec.json describes. Nothing about any one project
+ * lives in this file: to change what the demo shows, change the spec.
+ * The only brand lever is --accent, which the spec sets (app.accent).
+ * Layout idea: dark rail of navigation on the left, one working surface on the right,
+ * a permanent strip on top that says this is sample data.
+ */
+:root {
+  color-scheme: light;
+  --accent: #0F766E;
+  --accent-ink: #FFFFFF;
+  --rail: color-mix(in srgb, var(--accent) 34%, #0A1513);
+  --rail-hi: color-mix(in srgb, var(--accent) 52%, #0A1513);
+  --rail-text: #D7E4E1;
+  --rail-muted: #A9C2BD;
+  --ground: #F4F6F5;
+  --surface: #FFFFFF;
+  --ink: #12211F;
+  --muted: #55635F;
+  --line: #DDE3E1;
+  --wash: #EEF1F0;
+  --ok-bg: color-mix(in srgb, var(--accent) 14%, #FFFFFF);
+  --ok-ink: color-mix(in srgb, var(--accent) 78%, #000000);
+  --att: #B45309;
+  --att-bg: #FDF1E3;
+  --att-ink: #7C3A06;
+  --att-line: #F3D3AC;
+  /* A failed or reverted action needs a tone of its own. Reusing the amber
+     "attention" tone for it would make "a person must look at this" and "this
+     did not happen" look identical, which is the confusion the trust standard
+     exists to prevent. */
+  --bad-bg: #FEF3F2;
+  --bad-ink: #912018;
+  --live-bg: #EEF4FF;
+  --live-ink: #1F3A8A;
+  --demo: #3B2A78;
+  --display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.45 var(--body); }
+a { color: var(--accent); }
+a:hover { color: var(--ok-ink); }
+:focus-visible { outline: 3px solid var(--att); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 28px; letter-spacing: -0.02em; }
+h2 { font-size: 18px; }
+p { margin: 0; }
+
+.demo-strip { background: var(--demo); color: #FFFFFF; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; padding: 8px 16px; font-size: 13px; }
+.demo-strip strong { letter-spacing: 0.06em; }
+.demo-strip .right { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.demo-strip a { color: #FFFFFF; }
+.demo-strip button { font: inherit; color: #FFFFFF; background: transparent; border: 1px solid #B7A9E6; border-radius: 6px; min-height: 32px; padding: 0 10px; cursor: pointer; }
+.demo-strip code { font-size: 12px; color: #E2DBFA; }
+
+.shell { display: flex; flex-wrap: wrap; min-height: calc(100% - 48px); }
+.rail { flex: 1 1 232px; background: var(--rail); color: var(--rail-text); padding: 20px 14px; display: flex; flex-direction: column; gap: 22px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px; color: #FFFFFF; text-decoration: none; font: 600 19px var(--display); }
+.brand:hover { color: #FFFFFF; }
+.brand .mark { width: 28px; height: 28px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 55%, #FFFFFF); color: var(--rail); display: grid; place-items: center; font-size: 16px; font-weight: 700; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-label { padding: 0 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rail-muted); }
+.nav a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--rail-text); text-decoration: none; font-weight: 500; }
+.nav a:hover { background: var(--rail-hi); color: #FFFFFF; }
+.nav a[aria-current="page"] { background: var(--rail-hi); color: #FFFFFF; font-weight: 600; }
+.nav a .lbl { flex: 1; }
+.nav .badge { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: #FFD9A8; color: #5A2A03; font-size: 12px; font-weight: 700; text-align: center; }
+.nav .count { font-size: 12px; color: var(--rail-muted); }
+.rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+.conn { padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--rail) 80%, #FFFFFF 6%); display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.conn b { color: #FFFFFF; }
+.conn div { display: flex; align-items: center; gap: 8px; }
+.conn i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--rail-muted); }
+.persona { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+.persona .av { width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 55%, #FFFFFF); color: var(--rail); display: grid; place-items: center; font-weight: 700; }
+.persona b { display: block; color: #FFFFFF; }
+.persona span { font-size: 12px; color: var(--rail-muted); }
+
+main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; }
+.page { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.head { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+.head p, .lede { color: var(--muted); max-width: 68ch; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); }
+.crumbs a { font-weight: 600; }
+.from { font-size: 12px; color: var(--muted); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.card.pad { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.card.att { border-color: var(--att-line); }
+.card-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.card-head a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.cols { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.cols > .wide { flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.cols > .narrow { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
+.tile { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tile:hover { border-color: var(--accent); color: var(--ink); }
+.tile .n { font: 600 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile span span { color: var(--muted); display: block; }
+.tile.att { background: var(--att-bg); border-color: var(--att-line); color: var(--att-ink); }
+.tile.att span span { color: var(--att-ink); }
+
+.pill { display: inline-block; padding: 3px 10px; border-radius: 12px; background: var(--wash); color: #3D4A47; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.pill.attention { background: var(--att-bg); color: var(--att-ink); }
+.pill.strong { background: var(--ink); color: #FFFFFF; }
+.who { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--line); color: #3D4A47; background: var(--surface); }
+.who.human { border-color: var(--att-line); color: var(--att-ink); background: var(--att-bg); }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; }
+th { padding: 10px 12px; font-size: 12px; font-weight: 600; color: #3D4A47; background: var(--ground); white-space: nowrap; }
+td { padding: 13px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 20px; }
+td.title { font-weight: 600; white-space: nowrap; }
+td.title a { display: inline-flex; align-items: center; min-height: 32px; }
+.num { font-variant-numeric: tabular-nums; }
+.meter { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meter .track { width: 110px; height: 8px; border-radius: 4px; background: var(--wash); }
+.meter .fill { height: 8px; border-radius: 4px; background: var(--accent); }
+.meter.over .fill { background: var(--att); }
+.private { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.empty { padding: 18px 20px; color: var(--muted); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 16px; border: 1px solid #C5CECB; border-radius: 22px; background: var(--surface); color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--rail); border-color: var(--rail); color: #FFFFFF; font-weight: 600; }
+.btn { min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #C5CECB; background: var(--surface); color: var(--ink); font: 600 14px var(--body); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:hover { filter: brightness(0.96); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+dl.facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; min-width: 0; }
+
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.feed li { display: flex; gap: 12px; }
+.feed time { flex: 0 0 62px; font-size: 12px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.feed .meta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 22px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.agent { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.agent h3 { font-size: 15px; }
+.agent .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.agent small { color: var(--muted); font-size: 12px; }
+.note { font-size: 12px; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(560px, calc(100% - 32px)); background: var(--ink); color: #FFFFFF; padding: 12px 16px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.toast:empty { display: none; }
+/* ---- trust timeline -----------------------------------------------------
+ * One row per action, from the spec's `events` array. Every row answers,
+ * without a click: who acted, which human owns it, what state the action is
+ * actually in, how much autonomy it had, whether a person approved it, what
+ * evidence backs it, and whether it can be undone.
+ * The status pill is the load-bearing part. An action that failed must never
+ * read as one that worked, so failed and reverted get their own tone rather
+ * than sharing amber with "waiting on a person".
+ */
+.tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tl > li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 0 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+.tl > li:first-child { border-top: 0; padding-top: 0; }
+.tl time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 3px; }
+.tl .what { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+/* The longest tier label ("A3 · acted alone, a person can undo it") is wider than a 320px
+   screen's timeline column; let it wrap between words instead of spilling out (v12). */
+.tl .what .pill { white-space: normal; max-width: 100%; }
+.tl .what b { font-size: 14px; font-weight: 600; }
+.tl .why { margin-top: 6px; color: var(--muted); }
+/* `.actor`, NOT `.who`: `.who` is already the engine's uppercase bordered agent/person badge
+   (see above). Reusing the name inherited its text-transform and weight, so every actor line
+   rendered as a shouting all-caps bar that outcompeted the status pill it sits under. A
+   collision patched with more overrides is a collision waiting to come back. */
+.tl .actor { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; color: var(--muted); }
+.tl .actor b { color: var(--ink); font-weight: 600; }
+.tl .refs { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 12px; color: var(--muted); align-items: center; }
+.tl .refs code { background: var(--wash); border-radius: 4px; padding: 1px 6px; font-size: 11px; overflow-wrap: anywhere; }
+/* Evidence references are one unbroken token ("agency_message/northwindagency…"); at 320px v13's
+   pushed the Trust screen into a sideways scroll. They may break anywhere. */
+.tl .unverified { color: var(--att-ink); font-weight: 600; }
+.pill.danger { background: var(--bad-bg); color: var(--bad-ink); }
+.pill.live { background: var(--live-bg); color: var(--live-ink); }
+.pill.faded { background: var(--wash); color: var(--muted); }
+.pill.tier { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.err { margin: 40px auto; max-width: 640px; padding: 20px; background: var(--att-bg); color: var(--att-ink); border: 1px solid var(--att-line); border-radius: 12px; }
+@media (max-width: 640px) {
+  main { padding: 20px 16px 40px; }
+  .rail { gap: 8px; padding: 12px; }
+  .nav-group { flex-direction: row; flex-wrap: wrap; }
+  .nav a .lbl { flex: none; }
+  .nav-label, .rail-foot { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) { .tile, .nav a, .btn { transition: background-color .12s, border-color .12s; } }
+</style>
+</head>
+<body>
+<!-- The pre-JavaScript state. It carries the banner because this page is served from a public
+     link: a viewer with JavaScript off, or one who reads the page before it boots, would
+     otherwise see a bare "Loading" with nothing saying what they are looking at is a simulation.
+     The wording is bound to the engine's SIMULATED constant by a test, so the two copies cannot
+     drift apart. -->
+<div id="app"><div class="demo-strip"><span><strong>DEMO</strong> · Simulated, not live. Sample data only. Nothing here was produced by the real system.</span><span class="right"></span></div><p class="err">Loading the demo…</p></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- The spec. Left empty here: the engine then fetches demo-spec.json from beside this file.
+     tools/build-standalone.mjs writes the spec into this tag so the page opens with a double-click. -->
+<script type="application/json" id="demo-spec">{"schema_version":2,"environment":"demo","events":[{"event_id":"ev11","occurred_at":"2027-03-09T14:38:00-06:00","work_id":"STORY-059","trace_id":"trace-mt5","parent_event_id":"ev10","actor":{"type":"agent","id":"meeting-detection-engine","label":"Meeting Detection Engine","verified":false},"human_owner_id":"dana","action":"Paused capture: a new participant has not agreed","status":"succeeded","risk_level":"high","autonomy_tier":"A3","reason_summary":"Sam Okafor joined after the consent notice.","evidence_refs":["participant-pt4"],"policy_refs":["REQ-018","REQ-020"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":["Tray indicator amber"],"reversible":true,"recovery_ref":"consent-cs1","environment":"demo"},{"event_id":"ev12","occurred_at":"2027-03-09T14:38:00-06:00","work_id":"STORY-059","trace_id":"trace-mt5","parent_event_id":"ev11","actor":{"type":"agent","id":"meeting-detection-engine","label":"Meeting Detection Engine","verified":false},"human_owner_id":"dana","action":"Resume capture once Dana confirms consent","status":"proposed","risk_level":"high","autonomy_tier":"A2","reason_summary":"Capture resumes only on a person's confirmation.","evidence_refs":["consent-cs1"],"policy_refs":["REQ-018"],"approval":{"required":true,"status":"pending","assigned_to":"dana"},"side_effects":[],"reversible":true,"recovery_ref":"consent-cs1","environment":"demo"},{"event_id":"ev07","occurred_at":"2027-03-09T14:31:00-06:00","work_id":"STORY-025","trace_id":"trace-mt4","parent_event_id":"ev06","actor":{"type":"agent","id":"post-meeting-transcription-job","label":"Post-Meeting Transcription Job","verified":false},"human_owner_id":"dana","action":"Finished the Checkout redesign review transcript (English and Spanish)","status":"succeeded","risk_level":"low","autonomy_tier":"A3","reason_summary":"Post-meeting pass over the saved audio, on this computer.","evidence_refs":["transcript-tr4"],"policy_refs":["REQ-085","REQ-015"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":["Encrypted transcript file written"],"reversible":true,"recovery_ref":"transcript-tr4","environment":"demo"},{"event_id":"ev08","occurred_at":"2027-03-09T14:31:00-06:00","work_id":"STORY-023","trace_id":"trace-mt4","parent_event_id":"ev07","actor":{"type":"agent","id":"ai-engine","label":"AI Engine","verified":false},"human_owner_id":"dana","action":"Writing the technical summary","status":"executing","risk_level":"low","autonomy_tier":"A3","reason_summary":"The transcript is final; the summary follows.","evidence_refs":["summary-sm4"],"policy_refs":["REQ-015"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":[],"reversible":true,"recovery_ref":null,"environment":"demo"},{"event_id":"ev09","occurred_at":"2027-03-09T14:31:00-06:00","work_id":"STORY-031","trace_id":"trace-mt4","parent_event_id":"ev07","actor":{"type":"agent","id":"ai-engine","label":"AI Engine","verified":false},"human_owner_id":"dana","action":"Could not identify the speaker on 1 line","status":"failed","risk_level":"low","autonomy_tier":"A0","reason_summary":"Two people spoke over each other; the line is flagged instead of guessed.","evidence_refs":["segment-sg42"],"policy_refs":["REQ-039"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":[],"reversible":true,"recovery_ref":"segment-sg42","environment":"demo"},{"event_id":"ev10","occurred_at":"2027-03-09T14:00:00-06:00","work_id":"STORY-001","trace_id":"trace-mt5","parent_event_id":null,"actor":{"type":"agent","id":"meeting-detection-engine","label":"Meeting Detection Engine","verified":false},"human_owner_id":"dana","action":"Detected a Teams call and started capture after consent","status":"succeeded","risk_level":"medium","autonomy_tier":"A3","reason_summary":"macOS permission granted; 2 participants agreed to the spoken notice.","evidence_refs":["consent-cs2","consent-cs3"],"policy_refs":["REQ-001","REQ-002","REQ-018"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":["Tray indicator red"],"reversible":true,"recovery_ref":"meeting-mt5","environment":"demo"},{"event_id":"ev06","occurred_at":"2027-03-09T13:58:00-06:00","work_id":"STORY-001","trace_id":"trace-mt4","parent_event_id":null,"actor":{"type":"agent","id":"meeting-detection-engine","label":"Meeting Detection Engine","verified":false},"human_owner_id":"dana","action":"Stopped capture when the Zoom call ended","status":"succeeded","risk_level":"low","autonomy_tier":"A3","reason_summary":"The call window closed and both audio streams went silent.","evidence_refs":["activity-lg11"],"policy_refs":["REQ-027","REQ-019"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":["Tray indicator off"],"reversible":true,"recovery_ref":null,"environment":"demo"},{"event_id":"ev05","occurred_at":"2027-03-09T12:57:00-06:00","work_id":"STORY-037","trace_id":"trace-mt3","parent_event_id":null,"actor":{"type":"agent","id":"data-encryption-service","label":"Data Encryption Service","verified":false},"human_owner_id":"dana","action":"Deleted the audio of 1:1 with Leo Brandt after its transcript","status":"succeeded","risk_level":"medium","autonomy_tier":"A3","reason_summary":"That call was set to delete audio after transcription.","evidence_refs":["recording-ac31"],"policy_refs":["REQ-017"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":["Audio file removed"],"reversible":false,"recovery_ref":null,"environment":"demo"},{"event_id":"ev04","occurred_at":"2027-03-09T12:10:00-06:00","work_id":"STORY-051","trace_id":"trace-wa","parent_event_id":null,"actor":{"type":"agent","id":"meeting-detection-engine","label":"Meeting Detection Engine","verified":false},"human_owner_id":"dana","action":"Did not capture a WhatsApp Desktop call","status":"canceled","risk_level":"low","autonomy_tier":"A3","reason_summary":"WhatsApp Desktop is on the excluded list.","evidence_refs":["exclusion-xr1"],"policy_refs":["REQ-020"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":[],"reversible":true,"recovery_ref":null,"environment":"demo"},{"event_id":"ev03","occurred_at":"2027-03-09T11:52:00-06:00","work_id":"STORY-052","trace_id":"trace-mt2","parent_event_id":"ev02","actor":{"type":"human","id":"dana","label":"Dana Whitfield","verified":false},"human_owner_id":"dana","action":"Exported the Sprint 14 summary to Notion","status":"succeeded","risk_level":"medium","autonomy_tier":"A1","reason_summary":"Dana chose to share the summary with the team space.","evidence_refs":["export-ex1"],"policy_refs":["REQ-067"],"approval":{"required":true,"status":"granted","assigned_to":"dana"},"side_effects":["One Notion page created (summary only)"],"reversible":true,"recovery_ref":"integration-ig1","environment":"demo"},{"event_id":"ev02","occurred_at":"2027-03-09T11:49:00-06:00","work_id":"STORY-008","trace_id":"trace-mt2","parent_event_id":null,"actor":{"type":"agent","id":"post-meeting-transcription-job","label":"Post-Meeting Transcription Job","verified":false},"human_owner_id":"dana","action":"Saved the Sprint 14 planning transcript","status":"succeeded","risk_level":"low","autonomy_tier":"A3","reason_summary":"The call ended and the transcript was finished on this computer.","evidence_refs":["transcript-tr2"],"policy_refs":["REQ-085","REQ-015"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":["Encrypted transcript file written"],"reversible":true,"recovery_ref":"meeting-mt2","environment":"demo"},{"event_id":"ev13","occurred_at":"2027-03-09T11:30:00-06:00","work_id":"STORY-052","trace_id":"trace-mt6","parent_event_id":null,"actor":{"type":"agent","id":"export-service","label":"Export Service","verified":false},"human_owner_id":"dana","action":"Export Customer interview 3 to Google Drive","status":"failed","risk_level":"medium","autonomy_tier":"A1","reason_summary":"Drive sign-in expired; not retried so no duplicate can appear.","evidence_refs":["export-ex2"],"policy_refs":["REQ-066"],"approval":{"required":true,"status":"granted","assigned_to":"dana"},"side_effects":[],"reversible":true,"recovery_ref":"integration-ig2","environment":"demo"},{"event_id":"ev14","occurred_at":"2027-03-09T11:22:00-06:00","work_id":"STORY-028","trace_id":"trace-mt6","parent_event_id":null,"actor":{"type":"agent","id":"ai-engine","label":"AI Engine","verified":false},"human_owner_id":"dana","action":"Filed Customer interview 3 under Vendor onboarding","status":"reverted","risk_level":"low","autonomy_tier":"A3","reason_summary":"Auto-categorised by topic; Dana moved it to Customer research.","evidence_refs":["meeting-mt6"],"policy_refs":["REQ-049"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":[],"reversible":true,"recovery_ref":"meeting-mt6","environment":"demo"},{"event_id":"ev01","occurred_at":"2027-03-09T09:38:00-06:00","work_id":"STORY-010","trace_id":"trace-mt1","parent_event_id":null,"actor":{"type":"agent","id":"recovery-service","label":"Recovery Service","verified":false},"human_owner_id":"dana","action":"Kept recording locally through a 40-second Wi-Fi drop","status":"succeeded","risk_level":"low","autonomy_tier":"A3","reason_summary":"The network dropped mid-call; capture never depended on it.","evidence_refs":["activity-lg6"],"policy_refs":["REQ-073"],"approval":{"required":false,"status":"not_required","assigned_to":null},"side_effects":[],"reversible":true,"recovery_ref":null,"environment":"demo"}],"source":{"project":"MeetingMind AI","plan_version":"1","plan_sha256":"262c45fd55b9416844dde0dcce44ebe7a9dae7c750d0d176e93cbc02e40821b5","generated_at":"2026-11-27T12:49:05.407Z","seed":"640435709","refined":true,"inputs":[".colaberry/plan.json",".colaberry/manifest.json","command-center/data-model.json"]},"app":{"name":"MeetingMind AI","descriptor":"Universal AI-Powered Background Call Transcription Assistant","accent":"#3F6212","persona":{"name":"Dana Whitfield","role":"User · product lead"},"clock":"Tuesday, March 9, 2027 · 2:40 PM","command_center_href":"../index.html","log":{"entity":"activity","time":"at","actor":"actor","kind":"kind","text":"text","link":"meeting"}},"nav":[{"group":"Today","items":[{"screen":"today","label":"Home","icon":"home"},{"screen":"waiting","label":"Waiting on you","icon":"check","badge":{"entity":"consent","where":{"decision":"pending"},"tone":"attention"}},{"screen":"live","label":"Live meeting","icon":"calendar"}]},{"group":"Meetings","items":[{"screen":"meetings","label":"Meetings","icon":"list"},{"screen":"review","label":"Lines to check","icon":"doc","badge":{"entity":"segment","where":{"needs_review":true}}},{"screen":"actions","label":"Action items","icon":"check","badge":{"entity":"actionitem","where":{"status":"open"}}},{"screen":"decisions","label":"Decisions","icon":"flow"},{"screen":"projects","label":"Projects","icon":"grid"},{"screen":"assistant","label":"Ask MeetingMind","icon":"people"}]},{"group":"Privacy and settings","items":[{"screen":"data","label":"Where your data went","icon":"shield"},{"screen":"recordings","label":"Recordings","icon":"doc"},{"screen":"notifications","label":"Tray and notifications","icon":"calendar"},{"screen":"settings","label":"Settings","icon":"grid"},{"screen":"integrations","label":"Integrations","icon":"flow"}]},{"group":"System","items":[{"screen":"activity","label":"Activity log","icon":"list"},{"screen":"who-does-what","label":"Who does what","icon":"people"},{"screen":"rules","label":"Rules","icon":"shield"}]}],"screens":{"today":{"type":"home","title":"Good afternoon, Dana","subtitle":"Your vendor call is paused until you confirm the person who just joined agreed to transcription.","from":["STORY-060","STORY-004","STORY-018"],"blocks":[{"type":"counts","items":[{"label":"Waiting on you","hint":"Consent to confirm","entity":"consent","where":{"decision":"pending"},"to":"waiting","tone":"attention"},{"label":"Recording now","hint":"Tray dot is red","entity":"meeting","where":{"status":"capturing"},"to":"live"},{"label":"Lines to check","hint":"Low confidence","entity":"segment","where":{"needs_review":true},"to":"review","tone":"attention"},{"label":"Open action items","hint":"Across meetings","entity":"actionitem","where":{"status":"open"},"to":"actions"}]},{"type":"queue","queue":"waiting","limit":1},{"type":"list","title":"Today's meetings","entity":"meeting","where":{"day":"Today","status":["capturing","paused","processing","done"]},"columns":["platform","started","status","indicator"],"limit":6,"more":"meetings"},{"type":"feed","title":"What MeetingMind did","feed":"activity","limit":6,"note":"Every line is from the audit trail. Nothing is recorded without a line here."}]},"waiting":{"type":"queue","title":"Waiting on you","subtitle":"MeetingMind will not capture a person who has not agreed. These need your word.","from":["STORY-001","STORY-059"],"release":"r0","entity":"consent","pending":{"decision":"pending"},"card_title":"{participant} joined {meeting}","summary":"Capture paused at 2:38 PM and the tray dot turned amber. It stays paused until you confirm {participant} was told the call is transcribed and agreed.","facts":["meeting","participant","os_permission","how"],"actions":[{"label":"They agreed: resume capture","tone":"primary","when":{"decision":"pending"},"set":{"decision":"confirmed","decided_by":"{persona}","recorded_at":"2:41 PM"},"also":[{"entity":"meeting","where":{"id":"{meeting}"},"set":{"status":"capturing","indicator":"recording"}},{"entity":"recording","where":{"meeting":"{meeting}"},"set":{"state":"recording"}},{"entity":"participant","where":{"id":"{participant}"},"set":{"speaker":"Speaker 4"}}],"log":"Confirmed {participant} agreed to transcription on {meeting}. Capture resumed; tray dot red.","toast":"Capture resumed. The tray dot is red again."},{"label":"Stop capture for this call","when":{"decision":"pending"},"set":{"decision":"declined","decided_by":"{persona}","recorded_at":"2:41 PM"},"also":[{"entity":"meeting","where":{"id":"{meeting}"},"set":{"status":"processing","indicator":"transcribing","ended":"2:38 PM"}},{"entity":"recording","where":{"meeting":"{meeting}"},"set":{"state":"saved"}}],"log":"Stopped capture on {meeting}. The transcript ends at 2:38 PM, before {participant} joined.","toast":"Capture stopped. Nothing after 2:38 PM was recorded."}],"rule":"REQ-018 and REQ-020: no one is captured until they have agreed.","columns":["meeting","participant","decision","decided_by","recorded_at"]},"live":{"type":"home","title":"Live meeting","clock":false,"subtitle":"Vendor onboarding call · Microsoft Teams · started 2:00 PM","from":["STORY-006","STORY-004","STORY-046"],"release":"r1","blocks":[{"type":"counts","items":[{"label":"Recording","hint":"Tray dot red","entity":"meeting","where":{"id":"mt5","status":"capturing"},"to":"meeting-mt5"},{"label":"Paused","hint":"Tray dot amber: waiting on you","entity":"meeting","where":{"id":"mt5","status":"paused"},"to":"waiting","tone":"attention"},{"label":"Lines so far","hint":"Speaker and time on each","entity":"segment","where":{"transcript":"tr5"},"to":"transcript-tr5"}]},{"type":"list","title":"Live transcript","entity":"segment","where":{"transcript":"tr5"},"columns":["at","speaker","text","confidence"],"limit":20,"more":"meeting-mt5"}]},"meetings":{"type":"list","title":"Meetings","subtitle":"Every call MeetingMind captured, newest first.","from":["STORY-018","STORY-019","STORY-020","STORY-021","STORY-026","STORY-028"],"release":"r3","entity":"meeting","filter":"platform","where":{"status":["capturing","paused","processing","done"]},"columns":["platform","day","started","duration","status","category","project"],"note":"Open a meeting for its summary, decisions, transcript and the Download and Delete for good buttons."},"review":{"type":"list","title":"Lines to check","subtitle":"Lines the transcriber was unsure of. Replay the audio, then mark them checked.","from":["STORY-030","STORY-032","STORY-007","STORY-034","STORY-035"],"release":"r5","entity":"segment","where":{"needs_review":true},"columns":["transcript","text","confidence","language","replay"]},"actions":{"type":"list","title":"Action items","subtitle":"Everything someone agreed to do, across meetings.","from":["STORY-042","STORY-043","STORY-044","STORY-045"],"entity":"actionitem","filter":"status","columns":["owner","due","status","recurring","source","meeting"]},"decisions":{"type":"list","title":"Decisions","subtitle":"What was decided, and which earlier plan it replaced.","from":["STORY-040","STORY-041","STORY-050"],"entity":"decision","filter":"source","columns":["meeting","source","replaces"]},"projects":{"type":"list","title":"Projects","subtitle":"Meetings grouped by what they are about.","from":["STORY-027","STORY-038","STORY-039"],"release":"r4","entity":"project","columns":["folder","summary"]},"assistant":{"type":"list","title":"Ask MeetingMind","subtitle":"Questions you asked about your meetings. Answers say whether someone said it or the AI inferred it.","from":["STORY-047","STORY-048"],"release":"r7","entity":"answer","filter":"source","columns":["source","asked","based_on"]},"data":{"type":"list","title":"Where your data went","subtitle":"Every processing step, and whether anything left this computer.","from":["STORY-005","STORY-022","STORY-036","STORY-049"],"release":"r0","entity":"dataflow","filter":"location","columns":["meeting","location","destination","at"],"note":"Cloud AI is off in your settings, so no step today used it."},"recordings":{"type":"list","title":"Recordings","subtitle":"Your side and the other side, recorded separately and encrypted on this computer.","from":["STORY-009","STORY-011","STORY-016","STORY-037"],"entity":"recording","filter":"state","columns":["meeting","source","device","encrypted","file","keep","state"]},"notifications":{"type":"list","title":"Tray and notifications","subtitle":"What the tray told you today. The tray dot is red while recording and amber while paused.","from":["STORY-002","STORY-003","STORY-004","STORY-054"],"release":"r0","entity":"notification","filter":"kind","columns":["kind","meeting","sent_at"]},"settings":{"type":"list","title":"Settings","subtitle":"Open your settings for processing, audio, notifications and the apps MeetingMind ignores.","from":["STORY-002","STORY-005","STORY-013","STORY-017","STORY-049","STORY-051","STORY-054","STORY-060"],"entity":"settings","columns":["processing_mode","interface","autostart","retain_audio"]},"integrations":{"type":"list","title":"Integrations","subtitle":"Apps you can send summaries to. Sign-ins stay in the OS keychain.","from":["STORY-029","STORY-052","STORY-055"],"release":"r8","entity":"integration","columns":["enabled","health","credential"]},"activity":{"type":"feed","title":"Activity log","subtitle":"The audit trail: every detection, capture, pause, deletion and export, and who did it.","from":["STORY-059","STORY-001","STORY-008","STORY-010"],"release":"r0","entity":"activity","time":"at","actor":"actor","kind":"kind","text":"text","link":"meeting"},"who-does-what":{"type":"roster","title":"Who does what","subtitle":"The plan has no agent team scoped yet, so no agents are listed. The right-hand side shows who owns each story in the plan: owners as the plan names them, not agents and not all people."},"rules":{"type":"rules","title":"Rules and connections","subtitle":"What the finished system must never do, and what it plugs into."}},"entities":{"project":{"label":"Project","plural":"Projects","table":"Project","title":"name","columns":["folder","summary"],"fields":[{"key":"name","label":"Project","type":"text"},{"key":"folder","label":"Folder","type":"text"},{"key":"summary","label":"Where it stands (AI summary across meetings)","type":"text"}],"rows":[{"id":"pj1","name":"Checkout redesign","folder":"Projects / Checkout","summary":"One-page checkout agreed; launch moved from Q2 to the end of April; payment-step layout still open."},{"id":"pj2","name":"Vendor onboarding","folder":"Projects / Vendors","summary":"Contract signed last week; tax form and API sandbox access outstanding."},{"id":"pj3","name":"Customer research","folder":"Projects / Research","summary":"Three of five interviews done; shipping cost surprise is the top complaint so far."}]},"meeting":{"label":"Meeting","plural":"Meetings","table":"Meeting","title":"title","status":"status","columns":["platform","day","started","duration","status","indicator","category"],"detail_subtitle":"{platform} · {day} · {started}","fields":[{"key":"title","label":"Title (generated from what was discussed)","type":"text"},{"key":"platform","label":"Platform","type":"enum","values":["zoom","meet","teams","webex","skype","whatsapp","other"],"labels":{"zoom":"Zoom","meet":"Google Meet","teams":"Microsoft Teams","webex":"Webex","skype":"Skype","whatsapp":"WhatsApp Desktop","other":"Other"},"tones":{}},{"key":"day","label":"Day","type":"text"},{"key":"started","label":"Started","type":"time"},{"key":"ended","label":"Ended","type":"time","empty":"Still going"},{"key":"duration","label":"Length","type":"number","unit":"min"},{"key":"status","label":"State","type":"enum","values":["capturing","paused","processing","done","deleted"],"labels":{"capturing":"Recording","paused":"Paused","processing":"Processing on this computer","done":"Ready","deleted":"Deleted for good"},"tones":{"capturing":"strong","paused":"attention","done":"ok"}},{"key":"indicator","label":"Tray indicator","type":"enum","values":["recording","paused","transcribing","off"],"labels":{"recording":"Red dot: recording","paused":"Amber: paused","transcribing":"Blue: transcribing","off":"Off"},"tones":{"recording":"strong","paused":"attention","transcribing":"strong"}},{"key":"category","label":"Category (auto)","type":"text"},{"key":"language","label":"Language","type":"text"},{"key":"project","label":"Project","type":"ref","ref":"project","empty":"Not linked to a project"}],"actions":[{"label":"Pause capture","when":{"status":"capturing"},"set":{"status":"paused","indicator":"paused"},"also":[{"entity":"recording","where":{"meeting":"{id}"},"set":{"state":"paused"}}],"log":"Paused capture on {title}.","toast":"Paused. The tray dot turns amber."},{"label":"Stop and transcribe","tone":"primary","when":{"status":["capturing","paused"]},"set":{"status":"processing","indicator":"transcribing","ended":"2:41 PM"},"also":[{"entity":"recording","where":{"meeting":"{id}"},"set":{"state":"saved"}},{"entity":"consent","where":{"meeting":"{id}","decision":"pending"},"set":{"decision":"closed"}}],"log":"Stopped capture on {title}; the transcript is being finished on this computer.","toast":"Capture stopped. The tray dot turns blue while the transcript is finished."},{"label":"Download transcript (PDF)","when":{"status":"done"},"log":"Downloaded the transcript of {title} as a PDF.","toast":"The real app saves a PDF here. This demo saves nothing."},{"label":"Delete for good","when":{"status":"done"},"set":{"status":"deleted","indicator":"off"},"also":[{"entity":"recording","where":{"meeting":"{id}"},"set":{"state":"deleted"}},{"entity":"summary","where":{"meeting":"{id}"},"set":{"state":"deleted"}}],"log":"Permanently deleted {title}: audio, transcript and summary.","toast":"Deleted for good. It is gone from Meetings."}],"rows":[{"id":"mt5","title":"Vendor onboarding call","platform":"teams","day":"Today","started":"2:00 PM","ended":null,"duration":40,"status":"paused","indicator":"paused","category":"Onboarding","language":"English","project":"pj2"},{"id":"mt4","title":"Checkout redesign review","platform":"zoom","day":"Today","started":"1:15 PM","ended":"1:58 PM","duration":43,"status":"processing","indicator":"off","category":"Design review","language":"English, Spanish","project":"pj1"},{"id":"mt3","title":"1:1 with Leo Brandt","platform":"zoom","day":"Today","started":"12:30 PM","ended":"12:55 PM","duration":25,"status":"done","indicator":"off","category":"One-to-one","language":"English","project":null},{"id":"mt2","title":"Sprint 14 planning","platform":"teams","day":"Today","started":"11:00 AM","ended":"11:42 AM","duration":42,"status":"done","indicator":"off","category":"Planning","language":"English","project":"pj1"},{"id":"mt1","title":"Daily stand-up: checkout team","platform":"meet","day":"Today","started":"9:30 AM","ended":"9:45 AM","duration":15,"status":"done","indicator":"off","category":"Stand-up","language":"English","project":"pj1"},{"id":"mt7","title":"Quarterly roadmap review","platform":"meet","day":"Mon, Mar 8","started":"4:00 PM","ended":"4:50 PM","duration":50,"status":"done","indicator":"off","category":"Planning","language":"English","project":"pj1"},{"id":"mt6","title":"Customer interview 3","platform":"webex","day":"Mon, Mar 8","started":"10:00 AM","ended":"10:38 AM","duration":38,"status":"done","indicator":"off","category":"Research","language":"English","project":"pj3"}]},"participant":{"label":"Participant","plural":"Participants","table":"Participant","title":"name","columns":["meeting","speaker","joined"],"fields":[{"key":"name","label":"Name","type":"text"},{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"speaker","label":"Speaker label","type":"text"},{"key":"joined","label":"Joined","type":"time"}],"rows":[{"id":"pt1","name":"Dana Whitfield (you)","meeting":"mt5","speaker":"Speaker 1","joined":"2:00 PM"},{"id":"pt2","name":"Ravi Menon","meeting":"mt5","speaker":"Speaker 2","joined":"2:00 PM"},{"id":"pt3","name":"Jo Tanaka","meeting":"mt5","speaker":"Speaker 3","joined":"2:01 PM"},{"id":"pt4","name":"Sam Okafor","meeting":"mt5","speaker":"Not yet captured","joined":"2:38 PM"},{"id":"pt5","name":"Elena Ruiz","meeting":"mt4","speaker":"Speaker 2","joined":"1:15 PM"},{"id":"pt6","name":"Luca Rossi","meeting":"mt4","speaker":"Speaker 3","joined":"1:16 PM"},{"id":"pt7","name":"Dana Whitfield (you)","meeting":"mt4","speaker":"Speaker 1","joined":"1:15 PM"},{"id":"pt8","name":"Marcus Bell","meeting":"mt2","speaker":"Speaker 2","joined":"11:00 AM"},{"id":"pt9","name":"Priya Nair","meeting":"mt7","speaker":"Speaker 2","joined":"4:00 PM"}]},"consent":{"label":"Consent record","plural":"Consent records","table":"ConsentRecord","title":"{participant} · {meeting}","status":"decision","columns":["meeting","os_permission","decision","decided_by","recorded_at"],"fields":[{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"participant","label":"Who","type":"ref","ref":"participant","empty":"Everyone on the call"},{"key":"os_permission","label":"Microphone and system audio permission (from the OS)","type":"enum","values":["granted","denied"],"labels":{"granted":"Granted by macOS","denied":"Denied"},"tones":{"granted":"ok","denied":"attention"}},{"key":"how","label":"How consent was given","type":"text"},{"key":"decision","label":"Consent","type":"enum","values":["pending","confirmed","declined","closed"],"labels":{"pending":"Waiting on you","confirmed":"Agreed","declined":"Not agreed: capture stopped","closed":"Capture stopped instead"},"tones":{"pending":"attention","confirmed":"ok","declined":"strong"}},{"key":"decided_by","label":"Confirmed by","type":"text","empty":"Nobody yet"},{"key":"recorded_at","label":"Recorded","type":"time","empty":"Not yet"}],"rows":[{"id":"cs1","meeting":"mt5","participant":"pt4","os_permission":"granted","how":"Joined at 2:38 PM, after the spoken consent notice at the start of the call.","decision":"pending","decided_by":null,"recorded_at":null},{"id":"cs2","meeting":"mt5","participant":"pt2","os_permission":"granted","how":"Said yes to the consent notice when the call opened.","decision":"confirmed","decided_by":"Ravi Menon, aloud","recorded_at":"2:00 PM"},{"id":"cs3","meeting":"mt5","participant":"pt3","os_permission":"granted","how":"Said yes to the consent notice on joining.","decision":"confirmed","decided_by":"Jo Tanaka, aloud","recorded_at":"2:01 PM"},{"id":"cs4","meeting":"mt4","participant":null,"os_permission":"granted","how":"Consent notice in the calendar invite; all 3 said yes at the start.","decision":"confirmed","decided_by":"Dana Whitfield","recorded_at":"1:15 PM"},{"id":"cs5","meeting":"mt3","participant":null,"os_permission":"granted","how":"Leo agreed when asked at the start.","decision":"confirmed","decided_by":"Dana Whitfield","recorded_at":"12:30 PM"},{"id":"cs6","meeting":"mt2","participant":null,"os_permission":"granted","how":"Consent notice played; all 4 said yes.","decision":"confirmed","decided_by":"Dana Whitfield","recorded_at":"11:00 AM"},{"id":"cs7","meeting":"mt1","participant":null,"os_permission":"granted","how":"Standing team agreement, renewed this quarter.","decision":"confirmed","decided_by":"Dana Whitfield","recorded_at":"9:30 AM"},{"id":"cs8","meeting":"mt7","participant":null,"os_permission":"granted","how":"Consent notice played; all 6 said yes.","decision":"confirmed","decided_by":"Dana Whitfield","recorded_at":"Mon 4:00 PM"},{"id":"cs9","meeting":"mt6","participant":null,"os_permission":"granted","how":"The customer signed the research consent form before the call.","decision":"confirmed","decided_by":"Dana Whitfield","recorded_at":"Mon 10:00 AM"}]},"transcript":{"label":"Transcript","plural":"Transcripts","table":"Transcript","title":"Transcript · {meeting}","status":"status","columns":["meeting","mode","version","status","saved_at"],"fields":[{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"mode","label":"Made","type":"enum","values":["real_time","post_meeting"],"labels":{"real_time":"Live, during the call","post_meeting":"After the call"},"tones":{}},{"key":"version","label":"Version","type":"number"},{"key":"status","label":"State","type":"enum","values":["partial","final","regenerating"],"labels":{"partial":"In progress","final":"Final","regenerating":"Being redone"},"tones":{"final":"ok","partial":"attention"}},{"key":"saved_at","label":"Last saved","type":"time"}],"actions":[{"label":"Regenerate on this computer","when":{"status":"final"},"set":{"status":"regenerating"},"also":[{"entity":"meeting","where":{"id":"{meeting}"},"set":{"indicator":"transcribing"}}],"log":"Asked for a fresh transcript of {meeting}, made locally.","toast":"Redoing the transcript on this computer; the tray dot is blue. Nothing is sent out."}],"rows":[{"id":"tr5","meeting":"mt5","mode":"real_time","version":1,"status":"partial","saved_at":"2:38 PM"},{"id":"tr4","meeting":"mt4","mode":"post_meeting","version":1,"status":"final","saved_at":"2:31 PM"},{"id":"tr3","meeting":"mt3","mode":"real_time","version":1,"status":"final","saved_at":"12:56 PM"},{"id":"tr2","meeting":"mt2","mode":"real_time","version":2,"status":"final","saved_at":"11:49 AM"},{"id":"tr1","meeting":"mt1","mode":"real_time","version":1,"status":"final","saved_at":"9:46 AM"},{"id":"tr7","meeting":"mt7","mode":"real_time","version":1,"status":"final","saved_at":"Mon 4:52 PM"},{"id":"tr6","meeting":"mt6","mode":"post_meeting","version":1,"status":"final","saved_at":"Mon 11:05 AM"}]},"segment":{"label":"Transcript line","plural":"Transcript lines","table":"TranscriptSegment","title":"{speaker} · {at}","columns":["transcript","text","confidence","language","needs_review"],"fields":[{"key":"transcript","label":"Transcript","type":"ref","ref":"transcript"},{"key":"speaker","label":"Speaker","type":"ref","ref":"participant"},{"key":"at","label":"At","type":"time"},{"key":"text","label":"What was said","type":"text"},{"key":"confidence","label":"Confidence","type":"meter","max":100,"unit":"%"},{"key":"language","label":"Language","type":"text"},{"key":"needs_review","label":"Needs a check","type":"bool"},{"key":"corrected","label":"Your correction","type":"text","empty":"None"},{"key":"replay","label":"Replay","type":"text"}],"actions":[{"label":"Mark as checked","tone":"primary","when":{"needs_review":true},"set":{"needs_review":false},"log":"Checked a low-confidence line in {transcript}.","toast":"Checked. It leaves Lines to check."}],"rows":[{"id":"sg51","transcript":"tr5","speaker":"pt2","at":"2:02 PM","confidence":96,"language":"English","needs_review":false,"corrected":null,"replay":"Play 2:02:10 to 2:02:24","text":"Thanks for having us. Today is mostly the sandbox keys and the tax form."},{"id":"sg52","transcript":"tr5","speaker":"pt1","at":"2:03 PM","confidence":97,"language":"English","needs_review":false,"corrected":null,"replay":"Play 2:03:01 to 2:03:12","text":"Great. Jo owns the sandbox side on our end."},{"id":"sg53","transcript":"tr5","speaker":"pt3","at":"2:11 PM","confidence":93,"language":"English","needs_review":false,"corrected":null,"replay":"Play 2:11:40 to 2:11:58","text":"We need the keys by Thursday to keep the end-of-April launch."},{"id":"sg54","transcript":"tr5","speaker":"pt2","at":"2:24 PM","confidence":91,"language":"English","needs_review":false,"corrected":null,"replay":"Play 2:24:05 to 2:24:19","text":"Thursday works. I will send the tax form tomorrow."},{"id":"sg55","transcript":"tr5","speaker":"pt1","at":"2:37 PM","confidence":95,"language":"English","needs_review":false,"corrected":null,"replay":"Play 2:37:30 to 2:37:41","text":"Let me pull in Sam from finance for the invoicing part."},{"id":"sg41","transcript":"tr4","speaker":"pt5","at":"1:22 PM","confidence":58,"language":"Spanish","needs_review":true,"corrected":null,"replay":"Play 1:22:04 to 1:22:11","text":"El paso de pago tiene que caber en una sola pantalla."},{"id":"sg42","transcript":"tr4","speaker":"pt6","at":"1:40 PM","confidence":64,"language":"English","needs_review":true,"corrected":null,"replay":"Play 1:40:33 to 1:40:40","text":"Option B with the [unclear] summary on the right."},{"id":"sg43","transcript":"tr4","speaker":"pt7","at":"1:55 PM","confidence":94,"language":"English","needs_review":false,"corrected":null,"replay":"Play 1:55:02 to 1:55:15","text":"Let us decide the layout on Thursday once Elena has the numbers."},{"id":"sg71","transcript":"tr7","speaker":"pt9","at":"Mon 4:12 PM","confidence":61,"language":"English","needs_review":true,"corrected":null,"replay":"Play 4:12:20 to 4:12:29","text":"We push the PSD2 [unclear] work into Q3."},{"id":"sg21","transcript":"tr2","speaker":"pt8","at":"11:20 AM","confidence":72,"language":"English","needs_review":false,"corrected":"Move the launch to the end of April.","replay":"Play 11:20:12 to 11:20:19","text":"Move the lunch to the end of April."}]},"summary":{"label":"Summary","plural":"Summaries","table":"Summary","title":"Summary · {meeting}","status":"state","columns":["meeting","format","state","generated_at"],"fields":[{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"format","label":"Format","type":"enum","values":["business","technical","casual"],"labels":{"business":"Business","technical":"Technical","casual":"Casual"},"tones":{}},{"key":"state","label":"State","type":"enum","values":["ready","writing","deleted"],"labels":{"ready":"Ready","writing":"Being written on this computer","deleted":"Deleted"},"tones":{"ready":"ok","writing":"attention"}},{"key":"generated_at","label":"Written","type":"time","empty":"Not yet"},{"key":"body","label":"Summary","type":"text","empty":"Not written yet"}],"rows":[{"id":"sm4","meeting":"mt4","format":"technical","state":"writing","generated_at":null,"body":null},{"id":"sm3","meeting":"mt3","format":"casual","state":"ready","generated_at":"12:57 PM","body":"Leo wants more design-review time; agreed to pair on the payment step next week."},{"id":"sm2","meeting":"mt2","format":"business","state":"ready","generated_at":"11:50 AM","body":"Sprint 14 commits to the one-page checkout behind a flag. Launch moves to the end of April."},{"id":"sm1","meeting":"mt1","format":"casual","state":"ready","generated_at":"9:47 AM","body":"No blockers. Elena is waiting on the vendor sandbox."},{"id":"sm7","meeting":"mt7","format":"business","state":"ready","generated_at":"Mon 4:53 PM","body":"Checkout redesign stays the Q2 priority; regulatory work moves to Q3."},{"id":"sm6","meeting":"mt6","format":"business","state":"ready","generated_at":"Mon 11:06 AM","body":"The customer abandoned checkout twice over shipping costs shown late."}]},"decision":{"label":"Decision","plural":"Decisions","table":"Decision","title":"statement","columns":["meeting","source","replaces"],"fields":[{"key":"statement","label":"Decision","type":"text"},{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"source","label":"Source","type":"enum","values":["said","inferred"],"labels":{"said":"Said in the meeting","inferred":"AI interpretation"},"tones":{"said":"ok","inferred":"attention"}},{"key":"replaces","label":"Replaces (a changed plan)","type":"ref","ref":"decision","empty":"Nothing"}],"rows":[{"id":"dc1","statement":"Launch the checkout redesign in Q2.","meeting":"mt7","source":"said","replaces":null},{"id":"dc2","statement":"Launch at the end of April, behind a feature flag.","meeting":"mt2","source":"said","replaces":"dc1"},{"id":"dc3","statement":"Ship the one-page checkout in Sprint 14.","meeting":"mt2","source":"said","replaces":null},{"id":"dc4","statement":"The team seems to prefer layout option B.","meeting":"mt4","source":"inferred","replaces":null}]},"actionitem":{"label":"Action item","plural":"Action items","table":"ActionItem","title":"text","status":"status","columns":["meeting","owner","due","status","recurring","source"],"fields":[{"key":"text","label":"Action","type":"text"},{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"owner","label":"Owner","type":"text"},{"key":"due","label":"Due","type":"text"},{"key":"status","label":"State","type":"enum","values":["open","done"],"labels":{"open":"Open","done":"Done"},"tones":{"open":"attention","done":"ok"}},{"key":"recurring","label":"Came up before","type":"bool"},{"key":"source","label":"Source","type":"enum","values":["said","inferred"],"labels":{"said":"Said in the meeting","inferred":"AI interpretation"},"tones":{"said":"ok","inferred":"attention"}}],"actions":[{"label":"Mark done","tone":"primary","when":{"status":"open"},"set":{"status":"done"},"log":"Marked done: {text}","toast":"Marked done."}],"rows":[{"id":"ai1","text":"Send the vendor tax form","meeting":"mt5","owner":"Ravi Menon","due":"Wed, Mar 10","status":"open","recurring":true,"source":"said"},{"id":"ai2","text":"Get sandbox API keys from the vendor","meeting":"mt5","owner":"Jo Tanaka","due":"Thu, Mar 11","status":"open","recurring":false,"source":"said"},{"id":"ai3","text":"Bring conversion numbers for layout A vs B","meeting":"mt4","owner":"Elena Ruiz","due":"Thu, Mar 11","status":"open","recurring":false,"source":"said"},{"id":"ai4","text":"Update the shipping-cost copy","meeting":"mt2","owner":"Dana Whitfield","due":"Mon, Mar 8 (yesterday)","status":"open","recurring":true,"source":"said"},{"id":"ai5","text":"Book the next customer interview","meeting":"mt6","owner":"Dana Whitfield","due":"Fri, Mar 12","status":"open","recurring":false,"source":"inferred"},{"id":"ai6","text":"Create the feature flag","meeting":"mt2","owner":"Marcus Bell","due":"Tue, Mar 9","status":"done","recurring":false,"source":"said"}]},"device":{"label":"Audio device","plural":"Audio devices","table":"AudioDevice","title":"name","columns":["kind","connection"],"fields":[{"key":"name","label":"Device","type":"text"},{"key":"kind","label":"Kind","type":"enum","values":["input","output"],"labels":{"input":"Microphone","output":"System audio"},"tones":{}},{"key":"connection","label":"Connection","type":"enum","values":["built_in","usb","bluetooth","wired"],"labels":{"built_in":"Built in","usb":"USB","bluetooth":"Bluetooth","wired":"Wired"},"tones":{}}],"rows":[{"id":"ad1","name":"Laptop microphone","kind":"input","connection":"built_in"},{"id":"ad2","name":"USB headset","kind":"input","connection":"usb"},{"id":"ad3","name":"System audio (what the others say)","kind":"output","connection":"built_in"}]},"recording":{"label":"Recording","plural":"Recordings","table":"AudioCapture","title":"{meeting} · {source}","status":"state","columns":["device","format","encrypted","file","keep","state"],"fields":[{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"source","label":"Source","type":"enum","values":["microphone","system"],"labels":{"microphone":"Your microphone","system":"The other side (system audio)"},"tones":{}},{"key":"device","label":"Device","type":"ref","ref":"device"},{"key":"format","label":"Format","type":"text"},{"key":"encrypted","label":"Encrypted on disk","type":"bool"},{"key":"file","label":"File","type":"private","shown_as":"Encrypted file. Its location is never shown."},{"key":"keep","label":"Keep audio","type":"enum","values":["keep","delete_after_transcription"],"labels":{"keep":"Keep","delete_after_transcription":"Delete after transcript"},"tones":{}},{"key":"state","label":"State","type":"enum","values":["recording","paused","saved","deleted"],"labels":{"recording":"Recording","paused":"Paused","saved":"Saved","deleted":"Deleted"},"tones":{"recording":"strong","paused":"attention","saved":"ok"}}],"rows":[{"id":"ac51","meeting":"mt5","source":"microphone","device":"ad2","format":"FLAC, 48 kHz","encrypted":true,"keep":"keep","state":"paused"},{"id":"ac52","meeting":"mt5","source":"system","device":"ad3","format":"FLAC, 48 kHz","encrypted":true,"keep":"keep","state":"paused"},{"id":"ac41","meeting":"mt4","source":"microphone","device":"ad2","format":"FLAC, 48 kHz","encrypted":true,"keep":"keep","state":"saved"},{"id":"ac42","meeting":"mt4","source":"system","device":"ad3","format":"FLAC, 48 kHz","encrypted":true,"keep":"keep","state":"saved"},{"id":"ac31","meeting":"mt3","source":"microphone","device":"ad1","format":"Opus, 16 kHz","encrypted":true,"keep":"delete_after_transcription","state":"deleted"},{"id":"ac21","meeting":"mt2","source":"microphone","device":"ad2","format":"FLAC, 48 kHz","encrypted":true,"keep":"keep","state":"saved"},{"id":"ac22","meeting":"mt2","source":"system","device":"ad3","format":"FLAC, 48 kHz","encrypted":true,"keep":"keep","state":"saved"}]},"notification":{"label":"Notification","plural":"Notifications","table":"Notification","title":"message","columns":["kind","meeting","sent_at"],"fields":[{"key":"message","label":"Message","type":"text"},{"key":"kind","label":"Kind","type":"enum","values":["meeting_detected","paused","transcript_ready","deadline"],"labels":{"meeting_detected":"Meeting detected","paused":"Capture paused","transcript_ready":"Transcript ready","deadline":"Deadline"},"tones":{"paused":"attention","transcript_ready":"ok"}},{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"sent_at","label":"Sent","type":"time"}],"rows":[{"id":"nt6","message":"Capture paused: Sam Okafor joined after the consent notice. Confirm to resume.","kind":"paused","meeting":"mt5","sent_at":"2:38 PM"},{"id":"nt5","message":"Transcript ready: Checkout redesign review. 2 lines need a check.","kind":"transcript_ready","meeting":"mt4","sent_at":"2:31 PM"},{"id":"nt4","message":"Microsoft Teams call detected: Vendor onboarding call. Recording (red dot).","kind":"meeting_detected","meeting":"mt5","sent_at":"2:00 PM"},{"id":"nt3","message":"Transcript ready: Sprint 14 planning.","kind":"transcript_ready","meeting":"mt2","sent_at":"11:49 AM"},{"id":"nt2","message":"Overdue since yesterday: Update the shipping-cost copy.","kind":"deadline","meeting":"mt2","sent_at":"9:00 AM"}]},"dataflow":{"label":"Processing step","plural":"Processing steps","table":"ProcessingEvent","title":"{step} · {meeting}","columns":["meeting","location","destination","at"],"fields":[{"key":"step","label":"Step","type":"enum","values":["transcribe","summarise","answer","export"],"labels":{"transcribe":"Transcribe","summarise":"Summarise","answer":"Answer a question","export":"Export"},"tones":{}},{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting","empty":"Several meetings"},{"key":"location","label":"Where it ran","type":"enum","values":["local","cloud","external_app"],"labels":{"local":"This computer","cloud":"Cloud AI service","external_app":"An app you chose"},"tones":{"local":"ok","cloud":"attention","external_app":"attention"}},{"key":"destination","label":"Sent to","type":"text"},{"key":"at","label":"When","type":"time"}],"rows":[{"id":"pe8","step":"transcribe","meeting":"mt5","location":"local","destination":"Nothing sent. Live transcript on this computer.","at":"2:00 PM"},{"id":"pe7","step":"summarise","meeting":"mt4","location":"local","destination":"Nothing sent. Local AI model, in progress.","at":"2:31 PM"},{"id":"pe6","step":"transcribe","meeting":"mt4","location":"local","destination":"Nothing sent. Local model, English and Spanish.","at":"1:59 PM"},{"id":"pe5","step":"answer","meeting":null,"location":"local","destination":"Nothing sent. Answered from your own transcripts.","at":"1:05 PM"},{"id":"pe4","step":"export","meeting":"mt2","location":"external_app","destination":"Notion: the summary only, sent by you.","at":"11:52 AM"},{"id":"pe3","step":"summarise","meeting":"mt2","location":"local","destination":"Nothing sent. Local AI model.","at":"11:50 AM"},{"id":"pe2","step":"transcribe","meeting":"mt2","location":"local","destination":"Nothing sent. Live transcript on this computer.","at":"11:00 AM"}]},"integration":{"label":"Integration","plural":"Integrations","table":"Integration","title":"app","status":"health","columns":["enabled","health","credential"],"fields":[{"key":"app","label":"App","type":"enum","values":["notion","drive","google_calendar","slack"],"labels":{"notion":"Notion","drive":"Google Drive","google_calendar":"Google Calendar","slack":"Slack"},"tones":{}},{"key":"enabled","label":"Turned on","type":"bool"},{"key":"health","label":"Connection","type":"enum","values":["connected","expired","off"],"labels":{"connected":"Connected","expired":"Sign-in expired","off":"Off"},"tones":{"connected":"ok","expired":"attention"}},{"key":"credential","label":"Sign-in","type":"private","shown_as":"Kept in the OS keychain. Never shown, logged or exported."}],"rows":[{"id":"ig1","app":"notion","enabled":true,"health":"connected"},{"id":"ig2","app":"drive","enabled":true,"health":"expired"},{"id":"ig3","app":"google_calendar","enabled":true,"health":"connected"},{"id":"ig4","app":"slack","enabled":false,"health":"off"}]},"export":{"label":"Export","plural":"Exports","table":"ExportJob","title":"{meeting} → {integration}","status":"status","columns":["meeting","integration","format","status","note"],"fields":[{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting"},{"key":"integration","label":"Sent to","type":"ref","ref":"integration"},{"key":"format","label":"What","type":"text"},{"key":"status","label":"State","type":"enum","values":["queued","sent","failed"],"labels":{"queued":"Queued","sent":"Sent","failed":"Failed"},"tones":{"sent":"ok","failed":"attention"}},{"key":"note","label":"Note","type":"text"}],"rows":[{"id":"ex1","meeting":"mt2","integration":"ig1","format":"Summary","status":"sent","note":"Sent once; re-sending updates the same page, it does not make a copy."},{"id":"ex2","meeting":"mt6","integration":"ig2","format":"Summary (PDF)","status":"failed","note":"Google Drive sign-in expired. Not retried; reconnect, then send again."}]},"settings":{"label":"Settings","plural":"Settings","table":"Settings","title":"name","columns":["processing_mode","interface","autostart","retain_audio"],"fields":[{"key":"name","label":"Profile","type":"text"},{"key":"processing_mode","label":"AI processing","type":"enum","values":["local","cloud"],"labels":{"local":"Local first (this computer)","cloud":"Cloud AI allowed"},"tones":{"local":"ok","cloud":"attention"}},{"key":"interface","label":"Interface","type":"enum","values":["simple","advanced"],"labels":{"simple":"Simple","advanced":"Advanced"},"tones":{}},{"key":"autostart","label":"Start with the computer, in the tray","type":"bool"},{"key":"audio_quality","label":"Audio quality","type":"text"},{"key":"audio_format","label":"Audio format","type":"text"},{"key":"retain_audio","label":"Keep audio by default","type":"enum","values":["keep","delete_after_transcription"],"labels":{"keep":"Keep","delete_after_transcription":"Delete after transcript"},"tones":{}},{"key":"notify_on","label":"Notify me about","type":"text"},{"key":"data_note","label":"What leaves this computer","type":"text"}],"actions":[{"label":"Allow cloud AI","when":{"processing_mode":"local"},"set":{"processing_mode":"cloud"},"log":"Allowed cloud AI processing. Every cloud step will be listed on Where your data went.","toast":"Cloud AI allowed. Local stays the default for each step."},{"label":"Back to local only","tone":"primary","when":{"processing_mode":"cloud"},"set":{"processing_mode":"local"},"log":"Switched AI processing back to this computer only.","toast":"Local only."},{"label":"Switch to Advanced","when":{"interface":"simple"},"set":{"interface":"advanced"},"toast":"Advanced view on: confidence scores and timings show everywhere."},{"label":"Switch to Simple","when":{"interface":"advanced"},"set":{"interface":"simple"},"toast":"Simple view on."}],"rows":[{"id":"st1","name":"Your settings","processing_mode":"local","interface":"simple","autostart":true,"audio_quality":"High (48 kHz)","audio_format":"FLAC","retain_audio":"keep","notify_on":"Meeting detected, capture paused, transcript ready, deadlines","data_note":"Only what you export, to the apps you turned on. Transcripts and audio stay here."}]},"exclusion":{"label":"Excluded app","plural":"Excluded apps","table":"ExclusionRule","title":"app_name","columns":["reason"],"fields":[{"key":"app_name","label":"App","type":"text"},{"key":"settings","label":"Settings","type":"ref","ref":"settings"},{"key":"reason","label":"Why","type":"text"}],"rows":[{"id":"xr1","app_name":"WhatsApp Desktop","settings":"st1","reason":"Personal calls"},{"id":"xr2","app_name":"Slack huddles","settings":"st1","reason":"Quick chats, not meetings"}]},"answer":{"label":"Answer","plural":"Answers","table":"AssistantAnswer","title":"question","columns":["source","asked","based_on"],"fields":[{"key":"question","label":"You asked","type":"text"},{"key":"answer","label":"Answer","type":"text"},{"key":"source","label":"Source","type":"enum","values":["said","inferred"],"labels":{"said":"Said in the meeting","inferred":"AI interpretation"},"tones":{"said":"ok","inferred":"attention"}},{"key":"asked","label":"Asked","type":"time"},{"key":"based_on","label":"Based on","type":"ref","ref":"meeting","empty":"Several meetings"}],"rows":[{"id":"aa1","question":"When are we launching the checkout redesign?","asked":"1:05 PM","answer":"End of April, behind a flag. Marcus said it at 11:20 AM in Sprint 14 planning; it replaced the Q2 plan from Monday.","source":"said","based_on":"mt2"},{"id":"aa2","question":"Which open items look at risk?","asked":"1:07 PM","answer":"My reading, not something anyone said: the shipping-cost copy is overdue and has come up twice.","source":"inferred","based_on":null},{"id":"aa3","question":"What did the customer dislike most?","asked":"Mon 11:20 AM","answer":"Shipping costs shown only on the last step (10:14 AM in Customer interview 3).","source":"said","based_on":"mt6"}]},"activity":{"label":"Activity","plural":"Activity log","table":"audit trail (STORY-059, not yet in the data model)","title":"text","columns":["at","actor","meeting"],"fields":[{"key":"at","label":"When","type":"time"},{"key":"actor","label":"Who","type":"text"},{"key":"kind","label":"Done by","type":"who"},{"key":"text","label":"What happened","type":"text"},{"key":"meeting","label":"Meeting","type":"ref","ref":"meeting","empty":"None"}],"rows":[{"id":"lg14","at":"2:38 PM","actor":"Meeting Detection Engine","kind":"agent","meeting":"mt5","text":"Paused capture on Vendor onboarding call: Sam Okafor joined after the consent notice. Tray dot set to amber. Waiting on Dana."},{"id":"lg13","at":"2:31 PM","actor":"Post-Meeting Transcription Job","kind":"agent","meeting":"mt4","text":"Transcript of Checkout redesign review is final (English and Spanish, made on this computer). 2 lines need a check."},{"id":"lg12","at":"2:00 PM","actor":"Meeting Detection Engine","kind":"agent","meeting":"mt5","text":"Detected a Microsoft Teams call. macOS confirmed microphone and system-audio permission; consent notice played; 2 participants agreed. Capture started, tray dot red."},{"id":"lg11","at":"1:58 PM","actor":"Meeting Detection Engine","kind":"agent","meeting":"mt4","text":"Zoom call ended. Capture stopped within 2 seconds; tray dot off."},{"id":"lg10","at":"12:57 PM","actor":"Data Encryption Service","kind":"agent","meeting":"mt3","text":"Deleted the audio of 1:1 with Leo Brandt once its transcript was saved, as set for that call."},{"id":"lg9","at":"12:10 PM","actor":"Meeting Detection Engine","kind":"agent","meeting":null,"text":"Saw a WhatsApp Desktop call and ignored it: the app is on your excluded list. Nothing captured."},{"id":"lg8","at":"11:52 AM","actor":"Dana Whitfield","kind":"human","meeting":"mt2","text":"Exported the Sprint 14 planning summary to Notion."},{"id":"lg7","at":"11:49 AM","actor":"Post-Meeting Transcription Job","kind":"agent","meeting":"mt2","text":"Transcript of Sprint 14 planning saved (version 2 after one line was corrected)."},{"id":"lg6","at":"9:38 AM","actor":"Recovery Service","kind":"agent","meeting":"mt1","text":"Wi-Fi dropped for 40 seconds during the stand-up. Recording carried on locally; nothing lost."},{"id":"lg5","at":"Mon 5:10 PM","actor":"Dana Whitfield","kind":"human","meeting":null,"text":"Permanently deleted a personal call: its audio, transcript and summary."},{"id":"lg4","at":"Mon 11:30 AM","actor":"Export Service","kind":"agent","meeting":"mt6","text":"Export of Customer interview 3 to Google Drive failed: sign-in expired. Not retried; waiting for you to reconnect Drive."}]}},"agents":[],"people":[{"role":"Owner: transcription_service","decides":["STORY-006 Real-Time Transcription with Speaker Identification","STORY-007 Manual Transcript Correction and Audio Replay","STORY-008 Post-Meeting Transcript Generation","STORY-030 Confidence Indicator for Uncertain Transcript Segments","STORY-031 Automatic Language Detection","STORY-032 Support for Multilingual Conversations","STORY-033 Recognition of Technical Terminology and Industry Vocabulary","STORY-034 Regenerate or Improve Transcripts","STORY-035 Ensure Readable and Structured Transcripts","STORY-036 Support Offline Transcription","STORY-037 Audio Retention Options"]},{"role":"Owner: AI Engine","decides":["STORY-023 Generate AI-Powered Meeting Summaries","STORY-026 Automatically Generate Meeting Titles","STORY-027 Generate Project-Level Discussion Summaries","STORY-028 Automatically Categorize Meetings","STORY-038 Identify Related Meetings","STORY-039 Connect Conversations to Projects","STORY-040 Track Decisions Across Meetings","STORY-041 Identify Changes in Agreed Plans","STORY-042 Track Recurring Action Items","STORY-043 Highlight Unresolved Issues Across Meetings","STORY-044 Identify Completed and Pending Tasks"]},{"role":"Owner: development_team","decides":["STORY-011 Support for Multiple Audio Devices","STORY-012 Noise Reduction and Audio Enhancement","STORY-013 Configurable Audio Quality Settings","STORY-014 Adaptation to Different Audio Configurations","STORY-015 Handling OS-Specific Audio Capture Restrictions","STORY-016 Synchronization of Audio from Multiple Sources","STORY-017 Support for Different Audio Formats"]},{"role":"Owner: User","decides":["STORY-046 Manual Control of Transcription","STORY-047 AI Assistant for Contextual Search","STORY-048 Distinguish AI Interpretations from Discussed Information","STORY-049 Switch Between Local and Cloud AI Processing","STORY-050 Consolidated History of Discussions and Decisions","STORY-060 User Interface for Non-Technical and Advanced Users"]},{"role":"Owner: system","decides":["STORY-001 Automatic Meeting Detection and Audio Capture","STORY-002 System Tray Operation and Startup Configuration","STORY-003 Notification System for Meeting Detection and Transcript Readiness","STORY-004 Clear Indicator for Active Audio Capture and Transcription","STORY-005 Data Processing Transparency"]},{"role":"Owner: user","decides":["STORY-051 Exclude Specific Applications from Automatic Detection","STORY-052 Export Meeting Summaries to External Applications","STORY-053 Detect Active Communication via Audio Activity","STORY-054 Configure Notification Preferences","STORY-055 Choose External Applications for Integration"]},{"role":"Owner: System","decides":["STORY-057 Optimize System for Minimal Resource Consumption","STORY-058 Enhance System Capability to Process Long Meetings"]},{"role":"Owner: security_service","decides":["STORY-009 Transcript and Audio Encryption"]},{"role":"Owner: system_resilience_service","decides":["STORY-010 Network and Application Crash Recovery"]},{"role":"Owner: UI/UX Team","decides":["STORY-018 Centralized Dashboard for Meeting Management"]},{"role":"Owner: Backend Team","decides":["STORY-019 Meeting Organization and Search"]},{"role":"Owner: Data Management Team","decides":["STORY-020 Meeting Data Management"]},{"role":"Owner: File Management Team","decides":["STORY-021 Download Meeting Transcripts"]},{"role":"Owner: AI Processing Team","decides":["STORY-022 Local and Cloud AI Processing Options"]},{"role":"Owner: User Interface","decides":["STORY-024 Select Summary Formats Based on Meeting Type"]},{"role":"Owner: Transcription Engine","decides":["STORY-025 Support Post-Meeting Transcription"]},{"role":"Owner: Security Module","decides":["STORY-029 Securely Manage API Keys and Authentication Credentials"]},{"role":"Owner: Notification System","decides":["STORY-045 Remind Users About Deadlines"]},{"role":"Owner: developer","decides":["STORY-056 Ensure Scalable Architecture for Future Features"]},{"role":"Owner: System Administrator","decides":["STORY-059 Implement Trust Spine for Initial Setup and Detection"]}],"guardrails":[{"id":"REQ-015","statement":"The system must provide options for local processing and cloud-based AI processing, prioritizing local processing to reduce privacy risks and cloud costs.","shown_as":"Settings: AI processing is \"Local first (this computer)\"; every row on Where your data went says This computer, except the one export you sent."},{"id":"REQ-016","statement":"The system must encrypt stored transcripts and audio recordings.","shown_as":"Recordings: every file says Encrypted on disk: Yes, and its location is never shown."},{"id":"REQ-017","statement":"The system must allow users to delete their data permanently and provide data export functionality.","shown_as":"Every finished meeting has Delete for good and Download transcript; the Activity log shows a personal call you deleted on Monday."},{"id":"REQ-018","statement":"The system must obtain the necessary permissions before accessing microphone or system audio and require appropriate participant consent before capturing conversations.","shown_as":"Waiting on you: capture on the vendor call stays paused until you confirm Sam Okafor agreed; every recorded meeting has a consent record with OS permission Granted."},{"id":"REQ-019","statement":"The system must provide a clear indicator whenever audio capture or transcription is active.","shown_as":"Meetings and Live meeting: the Tray indicator column is amber while paused and turns red only after you confirm consent."},{"id":"REQ-020","statement":"The system must never secretly record calls or bypass operating-system or application permissions.","shown_as":"Activity log: macOS permission is confirmed before each capture, an excluded WhatsApp call was ignored, and capture paused the moment an unconsented person joined."},{"id":"REQ-052","statement":"The system must distinguish between explicitly discussed information and AI-generated interpretations.","shown_as":"Decisions, Action items and Ask MeetingMind: each row says \"Said in the meeting\" or \"AI interpretation\"."},{"id":"REQ-066","statement":"The system must securely manage API keys and authentication credentials.","shown_as":"Integrations: the Sign-in field is locked (\"Kept in the OS keychain\") and holds no value anywhere in the sample."},{"id":"REQ-067","statement":"The system must provide clear information about what data is processed locally and what is sent to external services.","shown_as":"Where your data went lists every processing step and what, if anything, left this computer; Settings says the same in one line."}],"systems":["ChromeOS"],"coverage":[{"story":"STORY-001","title":"Automatic Meeting Detection and Audio Capture","screen":"activity","label":"Detection and capture lines in the Activity log; consent pause on Waiting on you"},{"story":"STORY-002","title":"System Tray Operation and Startup Configuration","screen":"settings","label":"Settings: start with the computer, in the tray"},{"story":"STORY-003","title":"Notification System for Meeting Detection and Transcript Readiness","screen":"notifications","label":"Tray and notifications"},{"story":"STORY-004","title":"Clear Indicator for Active Audio Capture and Transcription","screen":"live","label":"Live meeting: recording or paused indicator"},{"story":"STORY-005","title":"Data Processing Transparency","screen":"data","label":"Where your data went"},{"story":"STORY-006","title":"Real-Time Transcription with Speaker Identification","screen":"live","label":"Live meeting: transcript with speakers"},{"story":"STORY-007","title":"Manual Transcript Correction and Audio Replay","screen":"review","label":"Lines to check: replay, then mark checked; a corrected line is in Sprint 14 planning"},{"story":"STORY-008","title":"Post-Meeting Transcript Generation","screen":"activity","label":"\"Transcript is final\" lines in the Activity log"},{"story":"STORY-009","title":"Transcript and Audio Encryption","screen":"recordings","label":"Recordings: Encrypted on disk"},{"story":"STORY-010","title":"Network and Application Crash Recovery","screen":"activity","label":"Wi-Fi drop during the stand-up, in the Activity log"},{"story":"STORY-011","title":"Support for Multiple Audio Devices","screen":"recordings","label":"Recordings: device per file"},{"story":"STORY-012","title":"Noise Reduction and Audio Enhancement","screen":null,"note":"Noise reduction happens inside capture; a sample has no before-and-after audio to show."},{"story":"STORY-013","title":"Configurable Audio Quality Settings","screen":"settings","label":"Settings: audio quality"},{"story":"STORY-014","title":"Adaptation to Different Audio Configurations","screen":null,"note":"Adapting to headset or speaker changes is internal; nothing a user opens shows it."},{"story":"STORY-015","title":"Handling OS-Specific Audio Capture Restrictions","screen":"activity","label":"macOS permission check, in the Activity log"},{"story":"STORY-016","title":"Synchronization of Audio from Multiple Sources","screen":"recordings","label":"Recordings: your microphone and the other side, side by side"},{"story":"STORY-017","title":"Support for Different Audio Formats","screen":"settings","label":"Settings: audio format"},{"story":"STORY-018","title":"Centralized Dashboard for Meeting Management","screen":"meetings","label":"Meetings"},{"story":"STORY-019","title":"Meeting Organization and Search","screen":"meetings","label":"Meetings: filter by platform"},{"story":"STORY-020","title":"Meeting Data Management","screen":"meetings","label":"A meeting: Delete for good"},{"story":"STORY-021","title":"Download Meeting Transcripts","screen":"meetings","label":"A meeting: Download transcript"},{"story":"STORY-022","title":"Local and Cloud AI Processing Options","screen":"data","label":"Where your data went: local or cloud per step"},{"story":"STORY-023","title":"Generate AI-Powered Meeting Summaries","screen":"meetings","label":"A meeting's page: its summary"},{"story":"STORY-024","title":"Select Summary Formats Based on Meeting Type","screen":"meetings","label":"A meeting's page: summary format"},{"story":"STORY-025","title":"Support Post-Meeting Transcription","screen":"activity","label":"Checkout redesign review transcribed after the call"},{"story":"STORY-026","title":"Automatically Generate Meeting Titles","screen":"meetings","label":"Meetings: titles generated from topics"},{"story":"STORY-027","title":"Generate Project-Level Discussion Summaries","screen":"projects","label":"Projects: where each one stands"},{"story":"STORY-028","title":"Automatically Categorize Meetings","screen":"meetings","label":"Meetings: category"},{"story":"STORY-029","title":"Securely Manage API Keys and Authentication Credentials","screen":"integrations","label":"Integrations: sign-ins kept in the keychain"},{"story":"STORY-030","title":"Confidence Indicator for Uncertain Transcript Segments","screen":"review","label":"Lines to check: confidence"},{"story":"STORY-031","title":"Automatic Language Detection","screen":"review","label":"Lines to check: language detected per line"},{"story":"STORY-032","title":"Support for Multilingual Conversations","screen":"review","label":"Lines to check: an English and Spanish meeting"},{"story":"STORY-033","title":"Recognition of Technical Terminology and Industry Vocabulary","screen":null,"note":"Vocabulary tuning is internal; the sample has no term list to show."},{"story":"STORY-034","title":"Regenerate or Improve Transcripts","screen":"review","label":"A transcript page: Regenerate on this computer"},{"story":"STORY-035","title":"Ensure Readable and Structured Transcripts","screen":"live","label":"Speaker and time on every line"},{"story":"STORY-036","title":"Support Offline Transcription","screen":"data","label":"Where your data went: everything ran on this computer"},{"story":"STORY-037","title":"Audio Retention Options","screen":"recordings","label":"Recordings: keep or delete after transcript"},{"story":"STORY-038","title":"Identify Related Meetings","screen":"projects","label":"A project's page lists its related meetings"},{"story":"STORY-039","title":"Connect Conversations to Projects","screen":"projects","label":"Projects"},{"story":"STORY-040","title":"Track Decisions Across Meetings","screen":"decisions","label":"Decisions"},{"story":"STORY-041","title":"Identify Changes in Agreed Plans","screen":"decisions","label":"Decisions: \"Replaces\" shows the changed plan"},{"story":"STORY-042","title":"Track Recurring Action Items","screen":"actions","label":"Action items: \"Came up before\""},{"story":"STORY-043","title":"Highlight Unresolved Issues Across Meetings","screen":"actions","label":"Action items: open across meetings"},{"story":"STORY-044","title":"Identify Completed and Pending Tasks","screen":"actions","label":"Action items: open and done"},{"story":"STORY-045","title":"Remind Users About Deadlines","screen":"notifications","label":"Tray and notifications: the deadline reminder"},{"story":"STORY-046","title":"Manual Control of Transcription","screen":"live","label":"Live meeting: Pause and Stop on the call page"},{"story":"STORY-047","title":"AI Assistant for Contextual Search","screen":"assistant","label":"Ask MeetingMind"},{"story":"STORY-048","title":"Distinguish AI Interpretations from Discussed Information","screen":"assistant","label":"Ask MeetingMind: said or AI interpretation"},{"story":"STORY-049","title":"Switch Between Local and Cloud AI Processing","screen":"settings","label":"Settings: Allow cloud AI or local only"},{"story":"STORY-050","title":"Consolidated History of Discussions and Decisions","screen":"decisions","label":"Decisions across meetings, with what each replaced"},{"story":"STORY-051","title":"Exclude Specific Applications from Automatic Detection","screen":"settings","label":"Settings' page: excluded apps"},{"story":"STORY-052","title":"Export Meeting Summaries to External Applications","screen":"integrations","label":"An integration's page: its exports"},{"story":"STORY-053","title":"Detect Active Communication via Audio Activity","screen":"activity","label":"Detection lines in the Activity log"},{"story":"STORY-054","title":"Configure Notification Preferences","screen":"settings","label":"Settings: notify me about"},{"story":"STORY-055","title":"Choose External Applications for Integration","screen":"integrations","label":"Integrations"},{"story":"STORY-056","title":"Ensure Scalable Architecture for Future Features","screen":null,"note":"Architecture work: nothing a user opens shows it."},{"story":"STORY-057","title":"Optimize System for Minimal Resource Consumption","screen":null,"note":"Resource use is not shown in this sample."},{"story":"STORY-058","title":"Enhance System Capability to Process Long Meetings","screen":null,"note":"No meeting in this sample is long enough to show long-meeting handling."},{"story":"STORY-059","title":"Implement Trust Spine for Initial Setup and Detection","screen":"activity","label":"Activity log: the audit trail itself"},{"story":"STORY-060","title":"User Interface for Non-Technical and Advanced Users","screen":"today","label":"Plain-language home; Settings switches Simple and Advanced"}]}</script>
+
+<script>
+(function () {
+  'use strict';
+  var SPEC = null, ROWS = {}, ROUTES = {}, FILTERS = {}, CURRENT = '';
+
+  var esc = function (v) {
+    return v === null || v === undefined ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
+  var slug = function (v) { return String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  var ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.9 2.7 2.6 3 5.2"/>',
+    list: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    doc: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',
+    shield: '<path d="M12 3 4.5 6v6c0 4.5 3.1 7.7 7.5 9 4.4-1.3 7.5-4.5 7.5-9V6z"/>',
+    flow: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/>',
+    dot: '<circle cx="12" cy="12" r="3"/>'
+  };
+  var icon = function (name, size) {
+    return '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.dot) + '</svg>';
+  };
+  var LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+  // ---- the trust vocabulary -------------------------------------------------
+  // These three tables are the engine's half of the demo-spec contract. The
+  // spec declares the same unions (ACTION_LIFECYCLE, AUTONOMY_TIERS,
+  // DEMO_ENVIRONMENTS); these decide how each value is shown. They live here,
+  // not in any one project's spec, so every generated demo inherits them.
+
+  // The ONE sentence that says this is not a real system. Declared once and
+  // rendered by strip() so the success page and the error page cannot drift
+  // into saying different things, or into one of them saying nothing.
+  var SIMULATED = 'Simulated, not live';
+
+  // The screen key the engine uses when it has to add the trust timeline
+  // itself. Double underscore so it cannot collide with a spec-authored key.
+  var TRUST_SCREEN = '__trust';
+
+  // The full action lifecycle. `done: true` is granted to exactly one state.
+  var STATUS = {
+    proposed:  { label: 'Proposed',  tone: '',       done: false },
+    queued:    { label: 'Queued',    tone: '',       done: false },
+    executing: { label: 'Executing', tone: 'live',   done: false },
+    succeeded: { label: 'Succeeded', tone: 'ok',     done: true },
+    failed:    { label: 'Failed',    tone: 'danger', done: false },
+    canceled:  { label: 'Canceled',  tone: 'faded',  done: false },
+    reverted:  { label: 'Reverted',  tone: 'danger', done: false }
+  };
+
+  /*
+   * Resolve a status, failing LOUD rather than silent.
+   *
+   * Two deliberate choices, both of which exist to honor the standard's
+   * hard gate that a demo never claims an action completed when it did not:
+   *
+   * 1. An unrecognized status renders as "Unrecognized state" in the danger
+   *    tone. It does NOT fall back to succeeded, and it does not fall back to
+   *    a neutral pill either, because a reader skims neutral as "fine".
+   * 2. hasOwnProperty, not `STATUS[s] ||`. A spec carrying the string
+   *    "constructor" or "toString" would otherwise find a truthy object on the
+   *    prototype chain and render a function's source as the label.
+   */
+  function statusOf(s) {
+    return Object.prototype.hasOwnProperty.call(STATUS, s)
+      ? STATUS[s]
+      : { label: 'Unrecognized state', tone: 'danger', done: false };
+  }
+
+  // What each autonomy tier actually permitted. Plain words, because "A3"
+  // alone tells a viewer nothing about what the agent was allowed to do.
+  var TIERS = {
+    A0: 'A0 · observed only',
+    A1: 'A1 · suggested, a person acted',
+    A2: 'A2 · acted after a person approved',
+    A3: 'A3 · acted alone, a person can undo it',
+    A4: 'A4 · acted alone, no undo'
+  };
+  function tierOf(t) {
+    return Object.prototype.hasOwnProperty.call(TIERS, t) ? TIERS[t] : String(t || 'tier not stated');
+  }
+
+  // ---- data helpers ---------------------------------------------------------
+  var ent = function (key) { return SPEC.entities[key]; };
+  var rowsOf = function (key) { return ROWS[key] || []; };
+  var field = function (ekey, fkey) { return (ent(ekey).fields || []).find(function (f) { return f.key === fkey; }); };
+  var find = function (ekey, id) { return rowsOf(ekey).find(function (r) { return r.id === id; }); };
+  var matches = function (row, where) {
+    return Object.keys(where || {}).every(function (k) {
+      var w = where[k];
+      return Array.isArray(w) ? w.indexOf(row[k]) >= 0 : row[k] === w;
+    });
+  };
+  var pick = function (ekey, where) { return rowsOf(ekey).filter(function (r) { return matches(r, where); }); };
+  var routeOf = function (ekey, row) { return slug(ekey) + '-' + slug(row.id); };
+
+  // Plain text for one field. Refs resolve to the title of the row they point at.
+  function text(ekey, fkey, row) {
+    var f = field(ekey, fkey), v = row[fkey];
+    if (!f) return v === undefined ? '' : String(v);
+    if (f.type === 'private') return 'private';
+    if (v === null || v === undefined || v === '') return '';
+    if (f.type === 'ref') { var t = find(f.ref, v); return t ? title(f.ref, t) : String(v); }
+    if (f.type === 'bool') return v ? 'Yes' : 'No';
+    if (f.type === 'meter' || f.type === 'number') return v + (f.unit ? ' ' + f.unit : '');
+    return String(v);
+  }
+  function fill(tpl, ekey, row) {
+    return String(tpl || '').replace(/\{(\w+)\}/g, function (_, k) { return k === 'persona' ? SPEC.app.persona.name : ekey ? text(ekey, k, row) : ''; });
+  }
+  function title(ekey, row) {
+    var t = ent(ekey).title || 'id';
+    return t.indexOf('{') >= 0 ? fill(t, ekey, row) : text(ekey, t, row) || String(row.id);
+  }
+  // HTML for one field.
+  function show(ekey, fkey, row) {
+    var f = field(ekey, fkey), v = row[fkey];
+    if (!f) return esc(v);
+    if (f.type === 'private') return '<span class="private">' + LOCK + esc(f.shown_as || 'Private. Never shared.') + '</span>';
+    if (v === null || v === undefined || v === '') return '<span class="note">' + esc(f.empty || '—') + '</span>';
+    if (f.type === 'ref') {
+      var t = find(f.ref, v);
+      return t ? '<a href="#' + routeOf(f.ref, t) + '">' + esc(title(f.ref, t)) + '</a>' : esc(v);
+    }
+    if (f.type === 'enum') {
+      var tone = (f.tones || {})[v] || '';
+      return '<span class="pill ' + esc(tone) + '">' + esc((f.labels || {})[v] || v) + '</span>';
+    }
+    if (f.type === 'meter') {
+      var pct = Math.max(0, Math.min(100, (Number(v) / (f.max || 100)) * 100));
+      return '<span class="meter' + (Number(v) > (f.max || 100) || (f.warn && Number(v) >= f.warn) ? ' over' : '') + '"><span class="track"><span class="fill" style="display:block;width:' + pct.toFixed(0) + '%"></span></span>' + esc(v) + (f.unit ? ' ' + esc(f.unit) : '') + '</span>';
+    }
+    if (f.type === 'number') return '<span class="num">' + esc(v) + (f.unit ? ' ' + esc(f.unit) : '') + '</span>';
+    if (f.type === 'who') return '<span class="who ' + (v === 'human' ? 'human' : '') + '">' + (v === 'human' ? 'Person' : 'Agent') + '</span>';
+    var plain = text(ekey, fkey, row);
+    return plain.length <= 18 ? '<span style="white-space:nowrap">' + esc(plain) + '</span>' : esc(plain);
+  }
+  var label = function (ekey, fkey) { var f = field(ekey, fkey); return f ? f.label : fkey; };
+  var columnsOf = function (ekey, drop) {
+    var e = ent(ekey);
+    var cols = e.columns || (e.fields || []).filter(function (f) { return f.type !== 'private'; }).slice(0, 5).map(function (f) { return f.key; });
+    return cols.filter(function (c) { return c !== drop; });
+  };
+
+  function table(ekey, rows, cols) {
+    if (!rows.length) return '<div class="empty">Nothing here in this sample.</div>';
+    var e = ent(ekey), tkey = e.title && e.title.indexOf('{') < 0 ? e.title : null;
+    var h = '<div class="scroll"><table><thead><tr>';
+    if (!tkey || cols.indexOf(tkey) < 0) h += '<th scope="col">' + esc(e.label) + '</th>';
+    cols.forEach(function (c) { h += '<th scope="col">' + esc(label(ekey, c)) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr>';
+      var link = '<a href="#' + routeOf(ekey, r) + '">' + esc(title(ekey, r)) + '</a>';
+      if (!tkey || cols.indexOf(tkey) < 0) h += '<td class="title">' + link + '</td>';
+      cols.forEach(function (c) { h += c === tkey ? '<td class="title">' + link + '</td>' : '<td>' + show(ekey, c, r) + '</td>'; });
+      h += '</tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+
+  // ---- actions (the only thing that changes state) --------------------------
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.textContent = ''; }, 5000);
+  }
+  function logEvent(msg, ekey, row) {
+    var L = SPEC.app.log;
+    if (!L || !ROWS[L.entity]) return;
+    var ev = { id: 'demo-' + (ROWS[L.entity].length + 1) };
+    ev[L.time] = 'Just now'; ev[L.actor] = SPEC.app.persona.name; ev[L.kind] = 'human'; ev[L.text] = msg;
+    if (L.link) {
+      var lf = field(L.entity, L.link);
+      if (lf && lf.ref === ekey) ev[L.link] = row.id;
+      else if (lf) { var via = (ent(ekey).fields || []).find(function (f) { return f.type === 'ref' && f.ref === lf.ref; }); if (via) ev[L.link] = row[via.key]; }
+    }
+    ROWS[L.entity].unshift(ev);
+  }
+  function act(ekey, id, action) {
+    var row = find(ekey, id);
+    if (!row || !action) return;
+    Object.keys(action.set || {}).forEach(function (k) { row[k] = action.set[k] === '{persona}' ? SPEC.app.persona.name : action.set[k]; });
+    // "also" lets one decision ripple: approving here changes a row over there.
+    (action.also || []).forEach(function (x) {
+      var where = {};
+      Object.keys(x.where || {}).forEach(function (k) { var m = /^\{(\w+)\}$/.exec(String(x.where[k])); where[k] = m ? (m[1] === 'id' ? row.id : row[m[1]]) : x.where[k]; });
+      pick(x.entity, where).forEach(function (r) { Object.keys(x.set || {}).forEach(function (k) { r[k] = x.set[k]; }); });
+    });
+    if (action.log) logEvent(fill(action.log, ekey, row), ekey, row);
+    render();
+    if (action.toast) toast(fill(action.toast, ekey, row));
+  }
+  var ACTIONS = [];
+  function actionButtons(ekey, row, actions) {
+    return (actions || []).filter(function (a) { return matches(row, a.when); }).map(function (a) {
+      ACTIONS.push({ ekey: ekey, id: row.id, action: a });
+      return '<button type="button" class="btn ' + (a.tone === 'primary' ? 'primary' : '') + '" data-act="' + (ACTIONS.length - 1) + '">' + esc(a.label) + '</button>';
+    }).join('');
+  }
+
+  // ---- screens --------------------------------------------------------------
+  function fromLine(s) {
+    var src = s.from || [];
+    return src.length ? '<p class="from">In the plan: ' + src.map(esc).join(', ') + (s.release ? ' · ships in ' + esc(s.release) : '') + '</p>' : '';
+  }
+  function head(s, extra) {
+    return '<div class="head"><div><h1>' + esc(fill(s.title, null, {})) + '</h1>' + (s.subtitle ? '<p>' + esc(fill(s.subtitle, null, {})) + '</p>' : '') + fromLine(s) + '</div>' + (extra || '') + '</div>';
+  }
+  function queueCards(sid, limit) {
+    var q = SPEC.screens[sid], rows = pick(q.entity, q.pending);
+    if (limit) rows = rows.slice(0, limit);
+    return rows.map(function (r) {
+      var h = '<section class="card pad att"><div class="card-head" style="padding:0;border:0"><h2>' + esc(fill(q.card_title || '{id}', q.entity, r)) + '</h2><span class="pill attention">Waiting on ' + esc(SPEC.app.persona.name) + '</span></div>';
+      if (q.summary) h += '<p style="font-size:15px">' + esc(fill(q.summary, q.entity, r)) + '</p>';
+      if ((q.facts || []).length) h += '<dl class="facts">' + q.facts.map(function (k) { return '<dt>' + esc(label(q.entity, k)) + '</dt><dd>' + show(q.entity, k, r) + '</dd>'; }).join('') + '</dl>';
+      h += '<div class="actions">' + actionButtons(q.entity, r, q.actions) + (q.rule ? '<span class="note">' + esc(q.rule) + '</span>' : '') + '</div></section>';
+      return h;
+    }).join('');
+  }
+  function feedList(sid, limit) {
+    var f = SPEC.screens[sid], rows = rowsOf(f.entity);
+    if (limit) rows = rows.slice(0, limit);
+    if (!rows.length) return '<div class="empty">No activity in this sample.</div>';
+    return '<ol class="feed">' + rows.map(function (r) {
+      var who = r[f.kind] === 'human' ? 'human' : 'agent';
+      return '<li><time>' + esc(r[f.time]) + '</time><div>' + esc(r[f.text]) + '<div class="meta"><span class="who ' + (who === 'human' ? 'human' : '') + '">' + (who === 'human' ? 'Person' : 'Agent') + '</span>' + '<span>' + esc(r[f.actor]) + '</span>' + (f.link && r[f.link] ? show(f.entity, f.link, r) : '') + '</div></div></li>';
+    }).join('') + '</ol>';
+  }
+
+  var RENDER = {
+    home: function (s) {
+      var wide = '', narrow = '', top = '';
+      (s.blocks || []).forEach(function (b) {
+        if (b.type === 'counts') {
+          top += '<div class="tiles">' + b.items.map(function (it) {
+            var n = pick(it.entity, it.where).length;
+            return '<a class="tile ' + (it.tone === 'attention' && n ? 'att' : '') + '" href="#' + esc(it.to) + '"><span class="n">' + n + '</span><span><strong>' + esc(it.label) + '</strong>' + (it.hint ? '<span>' + esc(it.hint) + '</span>' : '') + '</span></a>';
+          }).join('') + '</div>';
+        } else if (b.type === 'queue') {
+          wide += queueCards(b.queue, b.limit || 1);
+        } else if (b.type === 'list') {
+          wide += '<section class="card"><div class="card-head"><h2>' + esc(b.title) + '</h2>' + (b.more ? '<a href="#' + esc(b.more) + '">See all</a>' : '') + '</div>' + table(b.entity, pick(b.entity, b.where).slice(0, b.limit || 5), b.columns || columnsOf(b.entity)) + '</section>';
+        } else if (b.type === 'feed') {
+          narrow += '<section class="card pad"><div class="card-head" style="padding:0;border:0"><h2>' + esc(b.title) + '</h2>' + '<a href="#' + esc(b.feed) + '">Full log</a></div>' + feedList(b.feed, b.limit || 6) + (b.note ? '<p class="note" style="border-top:1px solid var(--line);padding-top:12px">' + esc(b.note) + '</p>' : '') + '</section>';
+        }
+      });
+      return head(s, s.clock === false ? '' : '<span class="pill">' + esc(SPEC.app.clock || '') + '</span>') + top + '<div class="cols"><div class="wide">' + wide + '</div>' + (narrow ? '<div class="narrow">' + narrow + '</div>' : '') + '</div>';
+    },
+    list: function (s, sid) {
+      var rows = pick(s.entity, s.where), chips = '';
+      if (s.filter) {
+        var f = field(s.entity, s.filter), cur = FILTERS[sid] || '';
+        var vals = f.type === 'ref' ? rowsOf(f.ref).map(function (r) { return [r.id, title(f.ref, r)]; }) : Object.keys(rows.reduce(function (m, r) { m[r[s.filter]] = 1; return m; }, {})).map(function (v) { return [v, (f.labels || {})[v] || v]; });
+        chips = '<div class="chips" role="group" aria-label="Filter by ' + esc(f.label) + '"><button type="button" class="chip" data-filter="" aria-pressed="' + (cur === '' ? 'true' : 'false') + '">All</button>' + vals.map(function (v) { return '<button type="button" class="chip" data-filter="' + esc(v[0]) + '" aria-pressed="' + (cur === String(v[0]) ? 'true' : 'false') + '">' + esc(v[1]) + '</button>'; }).join('') + '</div>';
+        if (cur) rows = rows.filter(function (r) { return String(r[s.filter]) === cur; });
+      }
+      return head(s) + chips + '<section class="card">' + table(s.entity, rows, s.columns || columnsOf(s.entity)) + '</section>' + (s.note ? '<p class="note">' + esc(s.note) + '</p>' : '');
+    },
+    queue: function (s, sid) {
+      var done = rowsOf(s.entity).filter(function (r) { return !matches(r, s.pending); });
+      var cards = queueCards(sid);
+      return head(s) + (cards || '<section class="card"><div class="empty">Nothing is waiting on ' + esc(SPEC.app.persona.name) + '.</div></section>') +
+        '<section class="card"><div class="card-head"><h2>Decided</h2></div>' + table(s.entity, done, s.columns || columnsOf(s.entity)) + '</section>';
+    },
+    feed: function (s, sid) {
+      return head(s) + '<section class="card pad">' + feedList(sid) + '</section>';
+    },
+    roster: function (s) {
+      var auto = { acts_autonomously: ['Runs on its own', ''], acts_with_approval: ['Prepares, then a person releases it', 'human'], suggests: ['Drafts for a person', 'human'] };
+      var agents = (SPEC.agents || []).map(function (a) {
+        var m = auto[a.autonomy] || [a.autonomy, ''];
+        return '<div class="card agent"><div class="row"><h3>' + esc(a.name) + '</h3><span class="who ' + m[1] + '">' + (m[1] ? 'Agent + person' : 'Agent') + '</span></div><p>' + esc(a.purpose) + '</p><small>Starts when: ' + esc(a.trigger) + '</small><small>' + esc(m[0]) + (a.stops_when ? ' · stops and asks when: ' + esc(a.stops_when) : '') + '</small>' + (a.screen ? '<a href="#' + esc(a.screen) + '">See it in the demo</a>' : '') + '</div>';
+      }).join('');
+      var people = (SPEC.people || []).map(function (p) {
+        return '<div class="card agent"><div class="row"><h3>' + esc(p.role) + '</h3><span class="who human">Person</span></div><ul style="margin:0;padding-left:18px">' + (p.decides || []).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (p.screen ? '<a href="#' + esc(p.screen) + '">Where they do it</a>' : '') + '</div>';
+      }).join('');
+      return head(s) + '<div class="split"><div class="stack"><h2>Done by agents</h2>' + (agents || '<div class="card"><div class="empty">The plan names no agents.</div></div>') + '</div><div class="stack"><h2>Decided by people</h2>' + (people || '<div class="card"><div class="empty">The plan names no human decisions.</div></div>') + '</div></div>';
+    },
+    rules: function (s) {
+      var g = (SPEC.guardrails || []).map(function (x) {
+        return '<div class="card agent"><div class="row"><h3>' + esc(x.id) + '</h3><span class="pill strong">Must never happen</span></div><p>' + esc(x.statement) + '</p>' + (x.shown_as ? '<small>In this demo: ' + esc(x.shown_as) + '</small>' : '') + '</div>';
+      }).join('');
+      var sys = (SPEC.systems || []).map(function (n) { return '<div class="card agent"><div class="row"><h3>' + esc(n) + '</h3><span class="pill">Simulated</span></div><small>The real app connects here. This demo does not.</small></div>'; }).join('');
+      var src = SPEC.source || {};
+      var cov = (SPEC.coverage || []).map(function (c) {
+        return '<tr><td class="title">' + esc(c.story) + '</td><td>' + esc(c.title || '') + '</td><td>' + (c.screen ? '<a href="#' + esc(c.screen) + '">' + esc(c.label || 'Open') + '</a>' : '<span class="note">' + esc(c.note || 'Not shown') + '</span>') + '</td></tr>';
+      }).join('');
+      var coverage = cov ? '<section class="card"><div class="card-head"><h2>What this demo covers</h2><span class="note">One row per story in the plan</span></div><div class="scroll"><table><thead><tr><th scope="col">Story</th><th scope="col">What it builds</th><th scope="col">Where to see it</th></tr></thead><tbody>' + cov + '</tbody></table></div></section>' : '';
+      return head(s) + coverage + '<div class="split"><div class="stack"><h2>Guardrails</h2>' + (g || '<div class="card"><div class="empty">The plan has no guardrails.</div></div>') + '</div><div class="stack"><h2>Connections</h2>' + sys +
+        '<h2>About this demo</h2><div class="card agent"><p>Every person, time and number on these screens is made up. The screens, rules and agents come from the project plan.</p><dl class="facts"><dt>Project</dt><dd>' + esc(src.project) + '</dd><dt>Plan</dt><dd>version ' + esc(src.plan_version) + ' · ' + esc(String(src.plan_sha256 || '').slice(0, 12)) + '</dd><dt>Sample seed</dt><dd>' + esc(src.seed) + '</dd><dt>Built</dt><dd>' + esc(String(src.generated_at || '').slice(0, 10)) + '</dd></dl></div></div></div>';
+    }
+  };
+
+  /*
+   * The trust screen. Added as its own assignment rather than inside the
+   * RENDER literal above because `boot()` also synthesizes a screen of this
+   * type when a spec does not declare one: the standard asks for the timeline
+   * to be universal, so it cannot depend on each project's spec remembering
+   * to ask for it.
+   */
+  RENDER.trust = function (s) {
+    var n = (SPEC.events || []).length;
+    return head(s, '<span class="pill">' + n + (n === 1 ? ' action' : ' actions') + '</span>')
+      + '<section class="card pad">' + trustTimeline(s.limit) + '</section>'
+      + '<p class="note" style="margin-top:14px">Every line above is invented sample data. '
+      + 'The real system records the same fields for every action an agent takes, which is what '
+      + 'makes a line like this auditable rather than decorative.</p>';
+  };
+
+  function detail(ekey, row) {
+    var e = ent(ekey), listScreen = Object.keys(SPEC.screens).find(function (k) { var s = SPEC.screens[k]; return (s.type === 'list' || s.type === 'queue') && s.entity === ekey; });
+    var h = '<div class="crumbs">' + (listScreen ? '<a href="#' + listScreen + '">' + esc(SPEC.screens[listScreen].title) + '</a>' : '<span>' + esc(e.plural || e.label) + '</span>') + '<span aria-hidden="true">/</span><span>' + esc(title(ekey, row)) + '</span></div>';
+    var status = (e.fields || []).find(function (f) { return f.type === 'enum' && f.key === (e.status || 'status'); });
+    h += '<div class="head"><div><h1>' + esc(title(ekey, row)) + '</h1>' + (e.detail_subtitle ? '<p>' + esc(fill(e.detail_subtitle, ekey, row)) + '</p>' : '') + '</div><div class="actions">' + (status ? show(ekey, status.key, row) : '') + actionButtons(ekey, row, e.actions) + '</div></div>';
+    var facts = '<section class="card pad"><h2>' + esc(e.label) + '</h2><dl class="facts">' + (e.fields || []).map(function (f) { return '<dt>' + esc(f.label) + '</dt><dd>' + show(ekey, f.key, row) + '</dd>'; }).join('') + '</dl></section>';
+    var related = '';
+    Object.keys(SPEC.entities).forEach(function (ok) {
+      (ent(ok).fields || []).forEach(function (f) {
+        if (f.type !== 'ref' || f.ref !== ekey) return;
+        var rs = rowsOf(ok).filter(function (r) { return r[f.key] === row.id; });
+        if (!rs.length) return;
+        var L = SPEC.app.log;
+        if (L && L.entity === ok) {
+          var fs = Object.keys(SPEC.screens).find(function (k) { return SPEC.screens[k].type === 'feed' && SPEC.screens[k].entity === ok; });
+          var fd = SPEC.screens[fs];
+          related += '<section class="card pad"><h2>What happened</h2><ol class="feed">' + rs.map(function (r) { return '<li><time>' + esc(r[fd.time]) + '</time><div>' + esc(r[fd.text]) + '<div class="meta"><span class="who ' + (r[fd.kind] === 'human' ? 'human' : '') + '">' + (r[fd.kind] === 'human' ? 'Person' : 'Agent') + '</span>' + esc(r[fd.actor]) + '</div></div></li>'; }).join('') + '</ol></section>';
+        } else {
+          related += '<section class="card"><div class="card-head"><h2>' + esc(ent(ok).plural || ent(ok).label) + '</h2><span class="note">' + rs.length + '</span></div>' + table(ok, rs, columnsOf(ok, f.key)) + '</section>';
+        }
+      });
+    });
+    return h + '<div class="cols"><div class="wide">' + (related || '<section class="card"><div class="empty">Nothing else in this sample points at this record.</div></section>') + '</div><div class="narrow">' + facts + '</div></div>';
+  }
+
+  // ---- shell ----------------------------------------------------------------
+  // ---- the trust timeline ---------------------------------------------------
+  /*
+   * Renders SPEC.events: one row per action, in the order the spec lists them.
+   *
+   * Deliberately NOT re-sorted and deliberately NOT locale-formatted. The
+   * producer owns the order, and `toLocaleString` would make one spec render
+   * different bytes on a machine in another timezone, which breaks the
+   * determinism the rest of this pipeline is built on.
+   */
+  var APPROVAL = {
+    granted: ['ok', 'Approved by'],
+    pending: ['attention', 'Waiting on'],
+    denied: ['danger', 'Refused by'],
+    not_required: ['faded', 'No approval needed']
+  };
+
+  // Named environments only. An allow-list rather than an echo, so a
+  // hand-edited spec cannot get the word "production" onto a simulated screen,
+  // and so the fallback still says plainly that this is not live.
+  var ENVS = { demo: 'Demo data', sandbox: 'Sandbox', simulation: 'Simulation' };
+  function envOf(v) {
+    return Object.prototype.hasOwnProperty.call(ENVS, v) ? ENVS[v] : 'Not a live environment';
+  }
+
+  function trustEvent(e) {
+    var st = statusOf(e.status);
+    var a = e.actor || {};
+    var ap = e.approval || {};
+    var appr = Object.prototype.hasOwnProperty.call(APPROVAL, ap.status)
+      ? APPROVAL[ap.status]
+      : ['danger', 'Approval state unrecognized'];
+    var when = String(e.occurred_at || '');
+
+    var h = '<li>';
+    h += '<time datetime="' + esc(when) + '">' + esc(when.slice(11, 16)) + '<br>' + esc(when.slice(0, 10)) + '</time>';
+    h += '<div>';
+
+    // What was done, and the state it is ACTUALLY in.
+    h += '<div class="what"><b>' + esc(e.action) + '</b>'
+      + '<span class="pill ' + st.tone + '">' + esc(st.label) + '</span>'
+      + '<span class="pill' + (e.risk_level === 'high' ? ' attention' : '') + '">'
+      + esc(e.risk_level ? e.risk_level + ' risk' : 'risk not stated') + '</span>'
+      + '<span class="pill tier">' + esc(tierOf(e.autonomy_tier)) + '</span>'
+      + '<span class="pill faded">' + esc(envOf(e.environment)) + '</span></div>';
+
+    // Why. One line, and labelled as narrative rather than as the record.
+    h += '<p class="why">' + esc(e.reason_summary) + '</p>';
+
+    // Who acted, whether that identity was actually established, and which
+    // human is accountable either way.
+    h += '<div class="actor"><span>'
+      + (a.type === 'agent' ? 'Agent' : (a.type === 'human' ? 'Person' : 'System'))
+      + ' <b>' + esc(a.label) + '</b>' + (a.id ? ' <code>' + esc(a.id) + '</code>' : '') + '</span>'
+      + '<span>' + (a.verified
+        ? 'identity verified'
+        : '<span class="unverified">identity asserted, not verified</span>') + '</span>'
+      + '<span>accountable: <b>' + esc(e.human_owner_id) + '</b></span>'
+      + '<span class="pill ' + appr[0] + '">' + esc(appr[1])
+      + (ap.assigned_to ? ' ' + esc(ap.assigned_to) : '') + '</span></div>';
+
+    // What it touched, whether it can be undone, and what backs it up.
+    // An empty evidence list says so out loud: a blank space reads as "fine".
+    var evid = (e.evidence_refs || []).length
+      ? (e.evidence_refs || []).map(function (r) { return '<code>' + esc(r) + '</code>'; }).join('')
+      : '<span class="unverified">no evidence attached</span>';
+    h += '<div class="refs">'
+      + '<span class="pill ' + (e.reversible ? 'faded' : 'attention') + '">'
+      + (e.reversible ? 'Reversible' : 'Cannot be undone') + '</span>'
+      + (e.recovery_ref ? '<span>recovery <code>' + esc(e.recovery_ref) + '</code></span>' : '')
+      + ((e.side_effects || []).length
+        ? '<span>touched ' + (e.side_effects || []).map(esc).join(', ') + '</span>'
+        : '<span>no side effects</span>')
+      + '<span>evidence ' + evid + '</span>'
+      + ((e.policy_refs || []).length
+        ? '<span>policy ' + (e.policy_refs || []).map(function (r) { return '<code>' + esc(r) + '</code>'; }).join('') + '</span>'
+        : '')
+      + '<span>trace <code>' + esc(e.trace_id) + '</code></span>'
+      + '</div>';
+
+    return h + '</div></li>';
+  }
+
+  function trustTimeline(limit) {
+    var evs = SPEC.events || [];
+    if (limit) evs = evs.slice(0, limit);
+    if (!evs.length) return '<div class="empty">No actions have been recorded in this demo.</div>';
+    return '<ul class="tl">' + evs.map(trustEvent).join('') + '</ul>';
+  }
+
+  /*
+   * The permanent "this is not real" strip. ONE copy, rendered by both the
+   * working page and the error page.
+   *
+   * The error page used to render without it, so a viewer who hit a load
+   * failure saw a bare message with nothing on screen saying that what they
+   * were looking at was a simulation. Two copies of this markup could also
+   * drift into saying different things, which is the hazard the whole kit is
+   * organized against.
+   */
+  function strip(withControls) {
+    var a = (SPEC && SPEC.app) || {};
+    var src = (SPEC && SPEC.source) || {};
+    var right = '';
+    if (withControls) {
+      right = '<code>plan v' + esc(src.plan_version) + ' · ' + esc(String(src.plan_sha256 || '').slice(0, 7)) + '</code>'
+        + '<button type="button" id="reset">Reset demo</button>'
+        + (a.command_center_href ? '<a href="' + esc(a.command_center_href) + '">Command Center</a>' : '');
+    }
+    // "Sample data" in so many words: STORY-900's acceptance asks for a banner that says the data
+    // is sample data, and "simulated" alone left a student's agent ticking it on a near miss (v12).
+    return '<div class="demo-strip"><span><strong>DEMO</strong> · ' + esc(SIMULATED) + '.'
+      + ' Sample data only.'
+      + (a.name ? ' A preview of the finished ' + esc(a.name) + '.' : '')
+      + ' Nothing here was produced by the real system.</span>'
+      + '<span class="right">' + right + '</span></div>';
+  }
+
+  function nav(active) {
+    return (SPEC.nav || []).map(function (g) {
+      return '<div class="nav-group nav"><div class="nav-label">' + esc(g.group) + '</div>' + g.items.map(function (it) {
+        var extra = '';
+        if (it.badge) { var n = pick(it.badge.entity, it.badge.where).length; if (n) extra = '<span class="' + (it.badge.tone === 'attention' ? 'badge' : 'count') + '">' + n + (it.badge.suffix ? ' ' + esc(it.badge.suffix) : '') + '</span>'; }
+        return '<a href="#' + esc(it.screen) + '"' + (it.screen === active ? ' aria-current="page"' : '') + '>' + icon(it.icon) + '<span class="lbl">' + esc(it.label) + '</span>' + extra + '</a>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  function render() {
+    ACTIONS = [];
+    var name = (location.hash || '').replace(/^#/, ''), first = SPEC.nav[0].items[0].screen;
+    var body, active;
+    if (!SPEC.screens[name] && !ROUTES[name]) name = first;
+    CURRENT = name; active = name;
+    if (SPEC.screens[name]) body = RENDER[SPEC.screens[name].type](SPEC.screens[name], name);
+    else if (ROUTES[name]) {
+      var rt = ROUTES[name], row = find(rt.ekey, rt.id);
+      body = row ? detail(rt.ekey, row) : null;
+      active = Object.keys(SPEC.screens).find(function (k) { var s = SPEC.screens[k]; return (s.type === 'list' || s.type === 'queue') && s.entity === rt.ekey; }) || '';
+    }
+    if (!body) { active = first; body = RENDER[SPEC.screens[first].type](SPEC.screens[first], first); }
+    var a = SPEC.app;
+    // "(simulated)" and not just "demo": the tab title is the one piece of this page that
+    // survives into a screenshot, a screen share or a bookmark, where the banner does not.
+    // demoRender.ts sets the same words server-side for the moment before this runs.
+    document.title = a.name + ' demo (simulated)';
+    document.getElementById('app').innerHTML =
+      strip(true) +
+      '<div class="shell"><nav class="rail" aria-label="Main"><a class="brand" href="#' + esc(first) + '"><span class="mark">' + esc(a.name.charAt(0)) + '</span>' + esc(a.name) + '</a>' + nav(active) +
+      '<div class="rail-foot">' + ((SPEC.systems || []).length ? '<div class="conn"><b>Connections · simulated</b>' + SPEC.systems.map(function (n) { return '<div><i></i>' + esc(n) + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="persona"><span class="av">' + esc(a.persona.name.charAt(0)) + '</span><div><b>' + esc(a.persona.name) + '</b><span>' + esc(a.persona.role) + '</span></div></div></div></nav>' +
+      '<main><div class="page">' + body + '</div></main></div>';
+  }
+  function boot(spec) {
+    SPEC = spec;
+    if (!SPEC || !SPEC.screens || !SPEC.nav) throw new Error('demo-spec.json has no screens or nav.');
+    if (SPEC.app.accent) document.documentElement.style.setProperty('--accent', SPEC.app.accent);
+
+    /*
+     * The trust timeline is universal, so the ENGINE adds it when a spec does
+     * not declare one.
+     *
+     * The requirement is that every generated demo inherits the timeline.
+     * Leaving each project's spec responsible for asking would mean the one
+     * spec that forgets ships a demo with no accountability surface at all,
+     * and that is the demo that gets shown to the person who most needs it.
+     *
+     * Idempotent and additive: it never replaces a trust screen the spec
+     * declared, and it appends a nav group rather than editing one.
+     */
+    if ((SPEC.events || []).length) {
+      var declared = Object.keys(SPEC.screens).some(function (k) {
+        return SPEC.screens[k] && SPEC.screens[k].type === 'trust';
+      });
+      if (!declared) {
+        SPEC.screens[TRUST_SCREEN] = {
+          type: 'trust',
+          title: 'Trust and activity',
+          subtitle: 'Every action in this demo: who did it, which person is accountable, and what state it is actually in.'
+        };
+        SPEC.nav = SPEC.nav.concat([{
+          group: 'Accountability',
+          items: [{ label: 'Trust and activity', screen: TRUST_SCREEN, icon: 'shield' }]
+        }]);
+      }
+    }
+    var load = function () {
+      ROWS = {}; ROUTES = {};
+      Object.keys(SPEC.entities).forEach(function (k) {
+        ROWS[k] = JSON.parse(JSON.stringify(SPEC.entities[k].rows || []));
+        ROWS[k].forEach(function (r) { ROUTES[routeOf(k, r)] = { ekey: k, id: r.id }; });
+      });
+    };
+    load();
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      if (b.id === 'reset') { load(); FILTERS = {}; render(); toast('Demo reset to its starting sample.'); }
+      else if (b.dataset.act !== undefined) { var x = ACTIONS[Number(b.dataset.act)]; if (x) act(x.ekey, x.id, x.action); }
+      else if (b.dataset.filter !== undefined) { FILTERS[CURRENT] = b.dataset.filter; render(); }
+    });
+    window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+    render();
+  }
+  function fail(msg) {
+    // strip() first: a failure page with no label is a page that has quietly
+    // stopped saying this is a simulation.
+    document.getElementById('app').innerHTML = strip(false) + '<div class="err"><strong>The demo could not load.</strong><p>' + esc(msg) + '</p><p>If you opened this file with a double-click, the browser blocks it from reading demo-spec.json. Run <code>node tools/build-standalone.mjs</code> to make a single file that opens anywhere, or serve the folder over HTTP.</p></div>';
+  }
+
+  var inline = {};
+  try { inline = JSON.parse(document.getElementById('demo-spec').textContent || '{}'); } catch (e) { inline = {}; }
+  if (inline && inline.screens) { try { boot(inline); } catch (e) { fail(e.message); } }
+  else {
+    fetch('demo-spec.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('demo-spec.json returned HTTP ' + r.status); return r.json(); })
+      .then(boot)
+      .catch(function (e) { fail(e.message); });
+  }
+})();
+</script>
+</body>
+</html>

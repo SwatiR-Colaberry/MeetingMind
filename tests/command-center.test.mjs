@@ -89,6 +89,17 @@ test('sample mode is labelled as sample on every tab', () => {
   assert.doesNotMatch(html, /SAMPLE DATA/, 'real mode has no sample banner');
 });
 
+test('the overview links to the demo, and no tab reads the demo spec', async () => {
+  setMode('real');
+  go('#/overview');
+  assert.match(html, /<a href="demo\/index\.html" class="card demo-link">/, 'overview has the demo card');
+  assert.match(text(), /Preview the finished app/);
+  const dir = path.join(ROOT, 'command-center');
+  for (const f of ['app.js', 'data.js', 'util.js', 'tabs.js', 'project.js', 'agents.js', 'knowledge.js', 'datamodel.js']) {
+    assert.doesNotMatch(await readFile(path.join(dir, f), 'utf8'), /demo-spec/, `${f} never reads the demo spec`);
+  }
+});
+
 test('the project tab shows the real releases and due dates from plan.json', async () => {
   const plan = await read('.colaberry/plan.json');
   setMode('real');

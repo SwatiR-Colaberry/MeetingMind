@@ -140,9 +140,9 @@ For each one, the sample must contain a case where the guardrail visibly HOLDS, 
 - Commit and push. Then tell me in plain language which person and which moment you chose, and which stories are not shown and why.
 
 ## Done means
-- Given the demo, when demo/index.html is opened, then every screen in its navigation is reachable and every record opens one level down.
-- Given any demo screen, when it is shown, then a permanent banner says the data is sample data and names the plan version the demo was built from.
-- Given the demo, when any screen renders, then demo/demo-spec.json is committed in this repo and every screen, row and count comes from that file rather than from values typed into the page.
-- Given .colaberry/plan.json, when the demo is built, then every story with a workspace has a screen or a stated reason for having none, and every agent and every guardrail in the plan appears in the demo.
-- Given the Command Center, when it is opened, then it links to the demo and shows none of the demo's sample values as its own.
-- Trust — no sample row breaks a guardrail in the plan, and no restricted field holds a value.
+- [x] Given the demo, when demo/index.html is opened, then every screen in its navigation is reachable and every record opens one level down.
+- [x] Given any demo screen, when it is shown, then a permanent banner says the data is sample data and names the plan version the demo was built from.
+- [x] Given the demo, when any screen renders, then demo/demo-spec.json is committed in this repo and every screen, row and count comes from that file rather than from values typed into the page.
+- [x] Given .colaberry/plan.json, when the demo is built, then every story with a workspace has a screen or a stated reason for having none, and every agent and every guardrail in the plan appears in the demo.
+- [x] Given the Command Center, when it is opened, then it links to the demo and shows none of the demo's sample values as its own.
+- [x] Trust — no sample row breaks a guardrail in the plan, and no restricted field holds a value.

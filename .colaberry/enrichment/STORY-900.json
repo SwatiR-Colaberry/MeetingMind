@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-900",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-11-30T23:00:00Z",
+  "sourceCommitSha": "5884e57720b4ea1f7a8882379895e4083c58c55e",
+  "factProposals": [
+    {
+      "dimension": "users",
+      "value": "The demo is written for a user who is in meetings all day (a product lead); 55 of 60 stories are narrated \"As a user\". Is that the primary person the finished app is for?",
+      "evidence": "demo/demo-spec.json"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The demo is set at one moment: a live call paused because a late joiner has not agreed, waiting on the user; confirming resumes capture, turns the tray dot red and logs a line signed by the user.",
+      "rationale": "It makes the consent and indicator guardrails (REQ-018, REQ-019) visible in the one decision the demo asks for.",
+      "evidence": "demo/demo-spec.json"
+    },
+    {
+      "statement": "The sample tables were written into demo-spec.json from data-model.json by hand, not by the kit scaffold.",
+      "rationale": "The scaffold reads a \"tables\" list; this project's data model uses \"entities\", which the Command Center Data model tab reads. Reshaping it would break that tab.",
+      "evidence": "command-center/data-model.json"
+    },
+    {
+      "statement": "The Command Center links to the demo and never reads its spec; a test fails if any Command Center file mentions demo-spec.",
+      "rationale": "The Command Center shows only true values; the demo is entirely sample data.",
+      "evidence": "tests/command-center.test.mjs"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "The kit engine does not refuse a spec whose schema_version is not 2, though the kit contract says it does.",
+      "evidence": "demo/index.html"
+    },
+    {
+      "statement": "The demo is tested in Node with a DOM stand-in, not in a real browser.",
+      "evidence": "tests/demo.test.mjs"
+    },
+    {
+      "statement": "The sample shows no noise reduction, device adaptation, vocabulary tuning, architecture, resource use or long meetings (STORY-012, 014, 033, 056, 057, 058); coverage says why for each.",
+      "evidence": "demo/demo-spec.json"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/demo.test.mjs"
+    }
+  ],
+  "measurementEvents": []
+}
