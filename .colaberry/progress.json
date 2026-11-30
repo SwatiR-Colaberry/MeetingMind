@@ -55,13 +55,14 @@
         ".colaberry/progress.json",
         ".colaberry/manifest.json",
         ".colaberry/enrichment/STORY-000.json",
-        ".nojekyll"
+        ".nojekyll",
+        "tests/command-center.test.mjs"
       ],
       "tests_added": [
         "tests/command-center.test.mjs"
       ],
-      "notes": "Nine tabs, hash routes, sample/real switch. Agents tab uses story owners (plan has no agent roster). Data model is a proposal awaiting review. Run tests: node --test tests/command-center.test.mjs",
-      "updated_at": "2026-11-27T13:09:09Z",
+      "notes": "Nine tabs, hash routes, sample/real switch. Agents tab uses story owners (plan has no agent roster). Data model is a proposal awaiting review. Close-out review 2026-11-30: fetches now time out (10 s) and retry a network error once; a broken enrichment file is shown on Knowledge base > Decisions instead of dropped. Criteria re-checked by 12 tests. Run tests: node --test",
+      "updated_at": "2026-11-30T10:17:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

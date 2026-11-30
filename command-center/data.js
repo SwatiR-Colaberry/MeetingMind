@@ -8,12 +8,34 @@ const FILES = {
   manifest: './.colaberry/manifest.json',
 };
 
+// Every fetch gets a timeout and at most `attempts` tries (CLAUDE.md). Only a network error or a
+// timeout is retried; a 404 or broken JSON would fail the same way again. Exported for the tests.
+export const FETCH = { timeoutMs: 10000, attempts: 2, retryDelayMs: 300 };
+
+async function fetchWithRetry(path) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(FETCH.timeoutMs) });
+    } catch (e) {
+      const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+      if (attempt >= FETCH.attempts) {
+        throw timedOut
+          ? new Error(`${path} did not answer within ${FETCH.timeoutMs / 1000} s (${attempt} tries). Reload the page to try again.`)
+          : new Error(`Could not fetch ${path}. Open this page over http (GitHub Pages, or "python3 -m http.server" in the repo), not as a file.`);
+      }
+      console.warn(`Command Center: retrying ${path} (${timedOut ? 'timed out' : e?.message})`);
+      await new Promise((ok) => setTimeout(ok, FETCH.retryDelayMs));
+    }
+  }
+}
+
 async function getJson(path, required) {
   let res;
   try {
-    res = await fetch(path, { cache: 'no-store' });
+    res = await fetchWithRetry(path);
   } catch (e) {
-    if (required) throw new Error(`Could not fetch ${path}. Open this page over http (GitHub Pages, or "python3 -m http.server" in the repo), not as a file.`);
+    if (required) throw e;
+    console.warn(`Command Center: optional ${path} not loaded: ${e.message}`);
     return null;
   }
   if (!res.ok) {
@@ -40,11 +62,17 @@ export async function loadFiles() {
 }
 
 // What each story recorded when it finished: .colaberry/enrichment/<id>.json.
-// A missing file just means that story has not recorded anything yet.
+// A missing file just means that story has not recorded anything yet. A file that exists but
+// cannot be read is kept as { id, error } so the Knowledge base says so instead of dropping it.
 export async function loadEnrichment(plan) {
   const ids = ['STORY-000', ...(plan.stories || []).map((s) => s.id)];
-  const found = await Promise.all(ids.map((id) => getJson(`./.colaberry/enrichment/${id}.json`, false).catch(() => null)));
-  return ids.map((id, i) => ({ id, data: found[i] })).filter((e) => e.data);
+  const found = await Promise.all(ids.map((id) => getJson(`./.colaberry/enrichment/${id}.json`, false)
+    .then((data) => ({ id, data }))
+    .catch((err) => {
+      console.warn(`Command Center: enrichment for ${id} could not be read: ${err.message}`);
+      return { id, data: null, error: err.message };
+    })));
+  return found.filter((e) => e.data || e.error);
 }
 
 // ---------------------------------------------------------------------------

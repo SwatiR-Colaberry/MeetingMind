@@ -420,7 +420,13 @@ loadFiles().then((f) => {
   files = f;
   render();
   // Enrichment files are many small optional fetches; load them after first paint.
-  loadEnrichment(f.plan).then((enrichment) => { files.enrichment = enrichment; render(); });
+  loadEnrichment(f.plan)
+    .then((enrichment) => { files.enrichment = enrichment; render(); })
+    .catch((err) => {
+      console.error('Command Center: enrichment files could not be loaded', err);
+      files.enrichment = [{ id: 'All stories', data: null, error: err.message }];
+      render();
+    });
 }).catch((err) => {
   document.getElementById('app').innerHTML = `<div class="error-box" role="alert"><h2>The Command Center could not load its data</h2><p>${esc(err.message)}</p></div>`;
 });

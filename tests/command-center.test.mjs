@@ -1,4 +1,4 @@
-// Command Center tests. Run with: node --test tests/
+// Command Center tests. Run with: node --test   (on Node 24, "node --test tests/" runs nothing)
 // No dependencies: the page is rendered against the real .colaberry files with a
 // stubbed DOM, so these check what a visitor would actually be shown.
 import { test } from 'node:test';
@@ -22,11 +22,19 @@ globalThis.document = {
   addEventListener: (e, f) => { handlers[e] = f; },
 };
 globalThis.setInterval = () => 0;
-globalThis.fetch = async (p) => {
+// override values: an object (served as JSON), 404, 'hang' (never answers until aborted),
+// 'badjson' (served but not JSON), or { netFail: n, then: value } (n network errors first).
+globalThis.fetch = async (p, opts = {}) => {
   const rel = p.replace(/^\.\//, '');
   if (rel in override) {
     const v = override[rel];
-    return v === 404 ? { ok: false, status: 404 } : { ok: true, json: async () => structuredClone(v) };
+    if (v === 'hang') {
+      return new Promise((_, reject) => opts.signal?.addEventListener('abort', () => reject(opts.signal.reason)));
+    }
+    if (v === 'badjson') return { ok: true, json: async () => { throw new SyntaxError('Unexpected token'); } };
+    if (v && v.netFail > 0) { v.netFail -= 1; throw new TypeError('Failed to fetch'); }
+    const body = v && typeof v === 'object' && 'then' in v ? v.then : v;
+    return body === 404 ? { ok: false, status: 404 } : { ok: true, json: async () => structuredClone(body) };
   }
   try {
     const text = await readFile(path.join(ROOT, rel), 'utf8');
@@ -117,6 +125,45 @@ test('a missing plan.json is reported, not rendered as an empty page', async () 
   override = { '.colaberry/plan.json': 404 };
   await assert.rejects(loadFiles(), /plan\.json is missing/);
   override = {};
+});
+
+test('a request that never answers is stopped by the timeout and reported', async () => {
+  const { FETCH } = await import('../command-center/data.js');
+  const saved = FETCH.timeoutMs;
+  FETCH.timeoutMs = 30;
+  override = { '.colaberry/plan.json': 'hang' };
+  try {
+    await assert.rejects(loadFiles(), /plan\.json did not answer within/);
+  } finally {
+    override = {};
+    FETCH.timeoutMs = saved;
+  }
+});
+
+test('a single network error is retried, and a second one is reported', async () => {
+  const plan = JSON.parse(await readFile(path.join(ROOT, '.colaberry/plan.json'), 'utf8'));
+  override = { '.colaberry/plan.json': { netFail: 1, then: plan } };
+  const f = await loadFiles();
+  assert.equal(f.plan.stories.length, plan.stories.length, 'one failure, then the retry worked');
+  override = { '.colaberry/plan.json': { netFail: 5, then: plan } };
+  await assert.rejects(loadFiles(), /Could not fetch \.\/\.colaberry\/plan\.json/);
+  assert.equal(override['.colaberry/plan.json'].netFail, 3, 'exactly 2 attempts, no more');
+  override = {};
+});
+
+test('a broken enrichment file is reported on the Knowledge base, not dropped', async () => {
+  const { loadEnrichment } = await import('../command-center/data.js');
+  const plan = JSON.parse(await readFile(path.join(ROOT, '.colaberry/plan.json'), 'utf8'));
+  override = { '.colaberry/enrichment/STORY-000.json': 'badjson' };
+  const enrichment = await loadEnrichment(plan);
+  override = {};
+  const broken = enrichment.find((e) => e.id === 'STORY-000');
+  assert.ok(broken && broken.error, 'the broken file is kept with its error');
+  const { viewKnowledge } = await import('../command-center/knowledge.js');
+  const files = await loadFiles();
+  const model = buildModel({ ...files, enrichment }, 'real');
+  const page = viewKnowledge(model, 'decisions', null, {}).replace(/<[^>]+>/g, ' ');
+  assert.match(page, /STORY-000.*could not be read/);
 });
 
 test('data older than a week is shown as a warning', () => {

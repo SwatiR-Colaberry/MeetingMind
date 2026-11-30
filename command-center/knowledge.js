@@ -60,7 +60,7 @@ export function renderSearch(m, q) {
 
 // ---------------------------------------------------------------- view
 function decisionsOf(m) {
-  return (m.enrichment || []).flatMap((e) => [
+  return (m.enrichment || []).filter((e) => e.data).flatMap((e) => [
     ...(e.data.decisions || []).map((d) => ({ story: e.id, kind: 'decision', text: d.statement, why: d.rationale, evidence: d.evidence })),
     ...(e.data.limitations || []).map((d) => ({ story: e.id, kind: 'limit', text: d.statement, evidence: d.evidence })),
   ]);
@@ -88,8 +88,10 @@ export function viewKnowledge(m, sub, id, ui) {
   }
   if (sub === 'decisions') {
     const ds = decisionsOf(m);
+    const broken = (m.enrichment || []).filter((e) => e.error);
     return `${crumbs(['#/knowledge', 'Knowledge base'], [null, 'Decisions and limits'])}<h2>Decisions and limits</h2>
       <p class="muted">From <code>.colaberry/enrichment/&lt;story&gt;.json</code>, written as each story finishes.</p>
+      ${broken.length ? `<div class="error-box" role="alert">${broken.map((e) => `<p><strong>${esc(e.id)}</strong>: its enrichment file could not be read, so its decisions and limits are missing here. ${esc(e.error)}</p>`).join('')}</div>` : ''}
       ${ds.length ? `<ul class="clean card">${ds.map((d) => `<li><span class="tag ${d.kind === 'limit' ? 'grey' : 'accent'}">${d.kind}</span> <a href="#/story/${esc(d.story)}">${esc(d.story)}</a> — ${esc(d.text)}${d.why ? `<br><span class="small muted">Why: ${esc(d.why)}</span>` : ''}${d.evidence ? `<br><span class="small muted">Evidence: ${esc(d.evidence)}</span>` : ''}</li>`).join('')}</ul>`
         : '<div class="not-built"><p>No decisions recorded yet. They appear as stories finish and write their enrichment file.</p></div>'}`;
   }

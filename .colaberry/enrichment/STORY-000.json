@@ -3,7 +3,7 @@
   "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
   "storyId": "STORY-000",
   "projectTruthBaseRevision": 1,
-  "observedAt": "2026-11-27T19:30:00Z",
+  "observedAt": "2026-11-30T10:17:00Z",
   "sourceCommitSha": "d1d2a3686b4ece8acd8aeaac8096bed2839649e6",
   "factProposals": [
     {
@@ -42,6 +42,11 @@
       "statement": "All data loads through one module, so pointing the page at the running system later changes one file.",
       "rationale": "Brief: the data comes from one place.",
       "evidence": "command-center/data.js"
+    },
+    {
+      "statement": "Every Command Center fetch has a 10 s timeout and at most 2 tries; only a network error or timeout is retried, never a 404 or broken JSON.",
+      "rationale": "CLAUDE.md: every external call gets an explicit timeout and capped retries; a hung request left the page on Loading forever.",
+      "evidence": "command-center/data.js"
     }
   ],
   "limitations": [
@@ -52,6 +57,10 @@
     {
       "statement": ".colaberry/plan.json was committed from the downloaded plan.seed.json; its SHA-256 does not match manifest.plan_sha256, so the platform may treat it as hand-edited and stop refreshing it.",
       "evidence": ".colaberry/plan.json"
+    },
+    {
+      "statement": "An enrichment file that cannot be read is shown as an error on Knowledge base > Decisions and limits; its decisions are missing until the file is fixed.",
+      "evidence": "command-center/knowledge.js"
     }
   ],
   "demonstrationEvidence": [
