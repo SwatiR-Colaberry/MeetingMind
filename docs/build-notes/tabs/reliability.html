@@ -48,7 +48,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+    <div class="group-head" id="reliability-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -57,7 +57,19 @@
           <div class="bc-label">Fails when</div><div class="bc-value">The detector cannot read the process list; capture will not start, or starts but records nothing; an OS permission is missing; pause or stop does not take; the recorder dies mid-call.</div>
           <div class="bc-label">Retries</div><div class="bc-value">Process list: 3 tries, 2&nbsp;s timeout each. Capture start: 3 attempts across ticks, one consent record. Stop or pause: 3 attempts, and a pause that will not take becomes a stop. Lost capture: 3 restarts. A missing permission is never retried around.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">A failed detector leaves running calls alone and logs once until it recovers. Each failure has an <code class="path">error</code> or <code class="path">blocked</code> line and, where the user must act, a private alert. A stop that fails is retried every tick until it takes. After a restart, each call's state is rebuilt from the trail.</div>
-          <div class="bc-label">Not handled</div><div class="bc-value">There is no real recorder and nothing runs the engine on a timer yet. The capture interface has no timeout of its own; a real adapter must bound each call. Only Zoom's in-call state is detected for real. Two calls at once (D1), browser calls (D2), breakout rooms (D5), webinars (C5) and calls the user does not own (C6) are open scenarios.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">At this first close-out there was no real recorder and nothing ran the engine on a timer; both came in the second close-out below, with a timeout on every capture call. Only Zoom's in-call state is detected for real. Two calls at once (D1), browser calls (D2), breakout rooms (D5), webinars (C5) and calls the user does not own (C6) are open scenarios.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Second close-out: real capture on a Mac</h3><span class="story-id">STORY-001</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">A permission is missing; the helper will not start, records nothing, crashes, hangs or is killed; the Keychain refuses or nobody answers its prompt; the disk fills; MeetingMind is quit mid-call; a Mac older than macOS 13.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">Permission check: 3 tries, 5&nbsp;s each. Start: 10&nbsp;s for audio to flow, then the engine's 3 attempts. Pause and stop: 5&nbsp;s, then terminate, then kill. Keychain: one try, 120&nbsp;s. Lost capture: the engine's 3 restarts.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">A dead helper shows as stopped, with its reason, and becomes a crash gap. A quit is a <code class="path">quit</code> gap that resumes in the same call, with an alert. A crash loses at most one second of audio; a file without its end record reads as truncated. A failed tick is logged and audited once, and the loop carries on.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Calls in a browser (any browser), Discord, Teams, Webex, Skype and WhatsApp are not detected (next step). Windows and Linux have no capture yet. A hard kill writes no quit gap. Firefox and Chrome audio are untested live. Two copies of MeetingMind starting at once on a first run could make two keys.</div>
         </div>
       </div>
     </div>

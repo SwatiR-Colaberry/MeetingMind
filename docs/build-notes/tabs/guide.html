@@ -13,6 +13,9 @@
       <div class="filerow"><div class="fpath">node --test</div><div class="fdesc">Runs the JavaScript tests in <code class="path">tests/*.test.mjs</code>.</div></div>
       <div class="filerow"><div class="fpath">python3 -m unittest</div><div class="fdesc">Runs the Python tests in <code class="path">tests/test_*.py</code>.</div></div>
       <div class="filerow"><div class="fpath">scripts/scan_secrets.py</div><div class="fdesc">Must print &ldquo;clean&rdquo; before any commit.</div></div>
+      <div class="filerow"><div class="fpath">python3 -m meetingmind run</div><div class="fdesc">Runs MeetingMind on a Mac: watches for calls every 2&nbsp;s and records them, encrypted. Ctrl+C quits. Also <code class="path">permissions --request</code> and <code class="path">export-wav</code> (STORY-001).</div></div>
+      <div class="filerow"><div class="fpath">scripts/build_mmcapture.sh</div><div class="fdesc">Builds the Swift capture helper into <code class="path">build/mmcapture</code>; run it once after cloning and after changing the helper.</div></div>
+      <div class="filerow"><div class="fpath">scripts/check_mac_capture.py</div><div class="fdesc">Records a few seconds through the real helper and reports each track&rsquo;s length and level: the quick live check.</div></div>
     </div>
 
     <h3>Part 2 &middot; Explain it</h3>

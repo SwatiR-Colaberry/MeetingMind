@@ -101,7 +101,7 @@
           <div class="fields">
             <div class="field-label">Answer</div><div class="field-value">A log line says something happened; a gap row says what is missing from <em>this</em> transcript, from when to when, and why. The transcript, the summary and the post-call reminder all read the same row, so a hole is never shown as a complete record.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">Two records per pause (gap plus audit lines) that must agree. Worth it: the audit trail answers &ldquo;who did what&rdquo;, the gap answers &ldquo;what can I trust in this meeting&rdquo;.</div>
-            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Every way capture can stop (user, consent, device, permission, crash, sleep, disk) must open one; a test per cause in the stories that own them.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Every way capture can stop (user, consent, device, permission, crash, sleep, disk, quit) must open one; a test per cause in the stories that own them.</div>
           </div>
         </div>
       </details>
@@ -164,7 +164,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -175,7 +175,7 @@
         <div class="item-body">
           <div class="fields">
             <div class="field-label">Answer</div><div class="field-value">Detection and capture are OS-specific and hard to test (you cannot start a Zoom call in a unit test). Behind small interfaces, the rules that matter (consent, the end of a call, gaps) are tested in milliseconds against fakes, and a real adapter can be swapped in per platform.</div>
-            <div class="field-label">The tradeoff</div><div class="field-value muted">A fake can be wrong about how the real thing behaves. That is why two criteria stay unclaimed until a real recorder runs.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A fake can be wrong about how the real thing behaves. That is why two criteria stayed unclaimed until a real recorder ran; one is claimed since the second close-out (2026-12-01).</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Each real adapter needs its own contract tests against the interface, run on the OS it is for.</div>
           </div>
         </div>
@@ -203,6 +203,108 @@
             <div class="field-label">Answer</div><div class="field-value">Either signal alone is wrong sometimes: people go quiet in a call, and a meeting window stays open after it. Both gone for 60&nbsp;s is the agreed rule (D4).</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">Up to 60&nbsp;s of after-call audio can be recorded. The transcript can trim it, but it was captured.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Apps with no in-call signal (all but Zoom today) rely on call audio alone, so a long silence there will need a different rule.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <p class="explain"><strong>Second close-out, 2026-12-01:</strong> the user's own questions while real capture was built, from <code class="path">docs/decisions/STORY-001-mac-capture.md</code>.</p>
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">16</span>
+          <span class="item-title">Does ScreenCaptureKit have to be installed on every Mac?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No. It is part of macOS. It captures audio from macOS 13, so that is the minimum. Users grant one permission (&ldquo;Screen &amp; System Audio Recording&rdquo;) and get the helper already built and signed; nobody needs Xcode.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Core Audio process taps (macOS 14.2+) ask for an audio-only permission and can record just the call app, but drop macOS 13.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Asked by the user. Kept ScreenCaptureKit for r0; process taps can come later behind the same adapter.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The permission goes to whichever app starts the helper (VS Code during development), and needs a restart of that app.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">17</span>
+          <span class="item-title">What about Windows, Linux and other systems?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Every desktop OS can record call audio with something built in: Windows with WASAPI loopback, Linux with a PulseAudio or PipeWire monitor, ChromeOS only through a browser extension. iOS and Android block recording other apps' calls.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">One adapter per OS behind the shared interface (REQ-501), or a meeting bot that joins the call, which is the only route on phones.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: Mac first, then the others. The requirements already asked for all three desktops, so they did not change.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Windows can tell which app uses the mic, so it may end up with the best call detection.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">18</span>
+          <span class="item-title">Why encrypt audio now, and why did it look like half a day?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">REQ-016 is a hard rule, and these are recordings of other people. FileVault protects only a switched-off laptop. The encryption itself is a few lines; the time goes on the key store, a crash-safe format, reading back and failure tests.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Encrypt now; plain files in a private folder until STORY-009; or keep no audio on disk.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user chose: encrypt now.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Nothing written before encryption exists that would need converting later.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">19</span>
+          <span class="item-title">Will that work take half a day on every laptop?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No, it is built once; each laptop makes its own key on first run. The question showed a flaw in the plan: encrypting inside the Swift helper would have meant writing it three times, once per OS. So the helper only streams, and the shared Python layer encrypts.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The first outside Python packages (<code class="path">cryptography</code>, <code class="path">keyring</code>) against three copies of the encryption code.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user approved the shared design.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Windows and Linux now need only a small capture part each.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">20</span>
+          <span class="item-title">Why do we need mmcapture.swift at all?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Python cannot reach ScreenCaptureKit, and the microphone permission belongs to a native program. A small separate helper also means a crash there kills only the helper, and the engine records a gap and restarts it.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">PyObjC bridging (fragile with ScreenCaptureKit's callbacks); a virtual audio driver such as BlackHole (every user installs and configures it).</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Asked by the user; the helper stayed, at about 400 lines that only capture and stream.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">It is the one piece unit tests cannot reach; <code class="path">scripts/check_mac_capture.py</code> is its live check.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">21</span>
+          <span class="item-title">Is there something already installed that could replace the helper?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No. Checked on the development Mac: <code class="path">screencapture -g</code> records only the microphone inside a screen video; <code class="path">ffmpeg</code> (from Homebrew) needs a loopback driver for the other people's voices; PyObjC is not installed. The Swift compiler is already there from Apple's command-line tools, and users never need it.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Any of the three would add something for users to install or lose the other side of the call.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Asked by the user; the Swift helper stays.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Shipping it needs a Developer ID and notarization, not yet set up.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">22</span>
+          <span class="item-title">Should criterion 1 count as passed when only the Zoom app is detected?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No. The user joins Google Meet and sometimes Zoom from a browser, uses Discord, and colleagues use Chrome, Firefox and others. The next step is to detect calls by microphone use: macOS 14+ reports which app is using the mic, which covers every browser, Discord, Teams and the rest with no per-app code. A browser's window title names the platform.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Build that detection before closing, or close now with criterion 1 left false and build it next.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: close now with criterion 1 false; build detection by microphone use next, and add Discord to REQ-001.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Microphone use is a strong call signal, not proof: a voice memo app uses the mic too, so &ldquo;Not a meeting&rdquo; (D3) matters more.</div>
           </div>
         </div>
       </details>

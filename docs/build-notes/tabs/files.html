@@ -69,7 +69,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -82,6 +82,29 @@
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-059.json</div><div class="fdesc">One limit replaced: pending late joiners now survive a restart.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-001: criterion 3 claimed, criteria 1 and 2 left false with the reason in the notes.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-001.md</div><div class="fdesc">The trust box ticked; the other two left open.</div></div>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Second close-out: real capture on a Mac</h3><span class="story-id">STORY-001</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">native/macos/mmcapture.swift</div><div class="fdesc">The Swift helper: captures the microphone (AVAudioEngine) and the call's audio (ScreenCaptureKit, app filter refreshed every 10&nbsp;s) and streams them as frames; never writes audio. <code class="path">MMCAPTURE_DEBUG=1</code> logs raw levels.</div></div>
+        <div class="filerow"><div class="fpath">native/macos/Info.plist</div><div class="fdesc">Embedded in the helper: its identifier and the microphone usage text macOS shows.</div></div>
+        <div class="filerow"><div class="fpath">scripts/build_mmcapture.sh</div><div class="fdesc">Builds <code class="path">build/mmcapture</code> for macOS 13+, ad-hoc signed (a release is Developer ID signed and notarized).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/mac_capture.py</div><div class="fdesc"><code class="path">MacCapture</code>: the real capture adapter. One helper per meeting, every wait bounded, state() honest, audio handed to the encrypted writer.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/audio_store.py</div><div class="fdesc">Encrypted audio files for every OS: AES-256-GCM in 1-second records with an end record; the key in the OS secure store via <code class="path">keyring</code>, with a timeout; reading back and WAV export.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py, meetingmind/__main__.py</div><div class="fdesc"><code class="path">python3 -m meetingmind run | permissions | export-wav</code>: ticks the engine every 2&nbsp;s, records a quit gap on Ctrl+C, prints when capture starts and stops.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/adapters.py</div><div class="fdesc"><code class="path">ProcessDetector</code> reads process ids too: each Zoom meeting is named by its in-call process, kept for the whole call.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/engine.py, meetingmind/store.py</div><div class="fdesc"><code class="path">Engine.shutdown()</code> and the <code class="path">quit</code> gap cause; quit gaps resume like crash gaps, with an alert.</div></div>
+        <div class="filerow"><div class="fpath">requirements.txt</div><div class="fdesc">The first outside Python packages: <code class="path">cryptography</code> and <code class="path">keyring</code>, pinned.</div></div>
+        <div class="filerow"><div class="fpath">scripts/check_mac_capture.py</div><div class="fdesc">Live check for a person: records a few seconds through the real helper, then decrypts and reports length and level per track.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_mac_capture.py, tests/test_runner.py, tests/fake_mmcapture.py</div><div class="fdesc">36 + 6 tests, and a fake helper speaking the real protocol (normal, silent, crash, hang, refusal, dying on pause, stuck paused).</div></div>
+        <div class="filerow"><div class="fpath">tests/test_detection_engine.py</div><div class="fdesc">7 more tests: separate call ids, quit and restart, review findings (44 in all).</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-001-mac-capture.md</div><div class="fdesc">The user's seven questions during the build, with answers, options and decisions, and every bug the live tests found.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc"><code class="path">CaptureGap.cause</code> gains <code class="path">quit</code>.</div></div>
+        <div class="filerow"><div class="fpath">.claude/skills/close-story/SKILL.md</div><div class="fdesc">Close-out now carries the user's build questions from <code class="path">docs/decisions/</code> into Architecture.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json, .colaberry/enrichment/STORY-001.json, docs/stories/STORY-001.md</div><div class="fdesc">Criterion 2 claimed and ticked, criterion 1 left false with the reason; 7 decisions, 2 facts and 5 limits added, 2 outdated limits removed.</div></div>
+        <div class="filerow"><div class="fpath">.gitignore</div><div class="fdesc"><code class="path">build/</code>: the compiled helper is built, never committed.</div></div>
       </div>
     </div>
 

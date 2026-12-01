@@ -167,7 +167,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+    <div class="group-head" id="errors-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -196,6 +196,169 @@
               <div class="field-label err-label">What happened</div><div class="field-value">If the recorder stopped on its own (a crash, a restart, a device gone), the meeting still said &ldquo;capturing&rdquo;. No gap opened, no alert showed, and nothing tried to restart it. Shown by a script and by three tests that failed first.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Rule 1 of the scenarios: never lose a recording silently. The user would find a hole in the transcript after the call with no explanation.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each tick checks that a live call marked capturing is really recording. If not, a crash gap opens, the private alert says so, and capture restarts up to 3 times (consent gaps are never restarted this way). The gap closes on restart or at the call's end. Tests: <em>capture lost after a restart is a gap and restarts</em>; <em>capture that dies mid call is never silent</em>; <em>capture that dies and comes back closes its gap</em>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Second close-out: real capture on a Mac</h3><span class="story-id">STORY-001</span></div>
+      <p class="explain">Six bugs found while building and in four live Zoom runs, then nine from the close-out review. Every one is fixed; the review fixes each have a test written with the fix.</p>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Browser audio was recorded as silence</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The first helper captured the call's audio with a display filter. macOS sounds came through, but a YouTube video in Safari recorded as pure silence (peak 0 for 10&nbsp;s) while the microphone could hear it. Safari plays web audio from a background process (<code class="path">com.apple.WebKit.GPU</code>), which the display filter left out. Found live with the helper's debug log, which showed macOS was already handing over silence. (First written up as Firefox, which was also open; the user corrected it.)</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Meet and Zoom in a browser are how this user joins calls: the other people's voices would have been missing, with no error.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">An application filter built from the running apps, refreshed every 10&nbsp;s so an app opened mid-call is added. Raw level 0.01 &rarr; 0.73; a 12&nbsp;s check peaked at 32313 of 32767. Proof is the live check, as ScreenCaptureKit cannot run in a unit test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Two separate calls were merged into one meeting</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Every Zoom call had the same id (<code class="path">zoom-active</code>), and quitting MeetingMind wrote nothing. After a quit mid-call, the next call was attached to the old meeting: one 645&nbsp;s meeting with a 1-second gap, when capture had really been off for about 8 minutes. Found in the user's second live Zoom run.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The audit trail is the product's promise. Here it said something untrue about what was recorded.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each Zoom meeting is named by its in-call process id; <code class="path">Engine.shutdown()</code> opens a <code class="path">quit</code> gap at the moment of quitting. Tests: <em>each zoom meeting gets its own call id</em>, <em>a new call after a quit is a new meeting and the old one ends honestly</em>, and 3 more. The merged meeting stays in the local test database as written: the trail is append-only.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Ctrl+C killed the helper before MeetingMind could pause it</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Every quit logged <code class="path">capture.halt_error: did not pause within 5.0s: dead</code>. Ctrl+C in a terminal signals the whole foreground process group, so the helper died first. Found in the third live run.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Each quit looked like a failure in the trail, and the quit gap began late.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The helper starts in its own session, so only MeetingMind gets Ctrl+C and stops it cleanly; it still stops if MeetingMind dies (its input closes). The message now says &ldquo;the helper exited&rdquo;. Tests: <em>helper runs in its own process group</em>; <em>a helper dying mid pause is reported as exited, not a timeout</em>. The fourth live run showed a clean quit.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The helper reported &ldquo;stopped&rdquo; twice</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">A <code class="path">stop</code> command was followed by the input closing, which ran stop again. Seen on the first real run of the helper.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A second event after the end is harmless today, but a protocol that says things twice invites double handling later.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Stop runs once. Checked on the real helper.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The helper's pipes were never closed</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Tests showed ResourceWarnings: every capture leaked two file handles.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A long day of calls would run out of file handles.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The reader closes both pipes when the helper exits, whatever happens.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The top audio folder was readable by other users</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value"><code class="path">os.makedirs(mode=0o700)</code> sets the mode only on the last folder it creates, so <code class="path">audio/</code> itself was 755. Its parent was private, so nothing was exposed in practice. Seen on the first live Zoom run.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Privacy should not depend on a folder above staying private.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Every start makes the audio folder 700. Test: <em>audio root folder is private</em>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Review: a Zoom reconnect could split one call into two meetings</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The call id came from the in-call process id, so if Zoom restarted that process mid-call, the id would change.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">One call would show as two meetings, with a second consent record.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The id is kept for as long as the call lasts. Test: <em>zoom restarting its call process mid call keeps one meeting</em>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Review: a failing audit trail stopped MeetingMind</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">When a tick failed, writing that failure to the audit trail was not guarded. If the store itself was failing (disk full), the loop ended and every capture stopped.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A full disk would quit MeetingMind mid-call instead of carrying on.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The audit write has its own guard and the loop carries on. Test: <em>a failing audit trail does not stop the loop</em>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Review: resuming after a quit was silent</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">A quit gap resumed automatically and silently, though the stuck-capture alert tells users to quit MeetingMind to stop recording.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Recording that restarts without a word is close to secret recording (REQ-020).</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Resuming after a quit shows an alert. Test: <em>resuming after a quit is never silent</em>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Review: cutting whole seconds off a recording went unnoticed</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Records were tied to their position but there was no end marker, so a file cut on a record boundary read as complete.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The format claimed tampering is always detected; this was the exception.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A closed file ends with an authenticated end record; without it the file reads as truncated. Tests: <em>cutting whole seconds off the end is reported</em>; <em>a closed file reads as complete</em>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Review: the Keychain could wait forever</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The key store called the Keychain with no timeout, and its first use can show an &ldquo;allow access&rdquo; prompt. In the middle of starting a capture, that would freeze the engine.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Breaks the CLAUDE.md rule: no unbounded waits.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each Keychain call times out (120&nbsp;s, enough to answer a prompt), and the runner reads the key once at startup. Tests: <em>an unanswered keychain prompt times out</em>; <em>prepare reads the key up front</em>; <em>the key is read from the store once per run</em>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Review: smaller fixes</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Closing audio files caught only one kind of error, so a different one left the session hanging; shutdown stopped at the first meeting that failed; a resume that timed out invented a &ldquo;stopped&rdquo; state and named the wrong timeout; two comments were out of date.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Each could lose the last second of audio, skip a quit gap, or mislead the next reader.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Every writer is closed whatever one raises; shutdown handles each meeting on its own; a stuck resume stays &ldquo;paused&rdquo; and names the right timeout; comments corrected. Tests: <em>a writer failing to close still ends the session</em>; <em>shutdown records every meeting even if one fails</em>; <em>a resume that never confirms stays paused</em>.</div>
             </div>
           </div>
         </details>

@@ -20,9 +20,9 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">100 / 100 passing</span>
+        <span class="pill">149 / 149 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-001 close-out (2026-11-30, commit d123d6b): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>72 passed</strong> (23 audit trail, 37 detection engine, 12 close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the second STORY-001 close-out (2026-12-01, commit 92bf776): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>121 passed</strong> (23 audit trail, 44 detection engine, 36 Mac capture, 6 runner, 12 close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump new" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
@@ -312,7 +312,7 @@ verify(): no problems</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed 2026-11-30 &middot; 1/3 claimed</span></div>
+    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -414,6 +414,113 @@ Zoom joins a meeting (CptHost appears)   meeting: capturing   capture: recording
 Meeting over, window left open: +55 s    meeting: capturing   capture: recording
 +5 s more (60 s with no call)            meeting: processing  capture: stopped
 verify(): no problems</div>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Second close-out: real capture on a Mac</h3><span class="story-id">STORY-001</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  K["&lt;b&gt;Runner&lt;/b&gt;&lt;br/&gt;python3 -m meetingmind run&lt;br/&gt;&lt;i&gt;Engine.tick() every 2 s&lt;/i&gt;"]
+  D["&lt;b&gt;Zoom in a call&lt;/b&gt;&lt;br/&gt;its in-call process id names the call&lt;br/&gt;&lt;i&gt;e.g. zoom-call-56708&lt;/i&gt;"]
+  H["&lt;b&gt;Swift helper mmcapture&lt;/b&gt;&lt;br/&gt;ScreenCaptureKit (call audio) + AVAudioEngine (mic)&lt;br/&gt;&lt;i&gt;16 kHz mono frames over a pipe&lt;/i&gt;"]
+  E["&lt;b&gt;Encrypted audio files&lt;/b&gt;&lt;br/&gt;AES-256-GCM, 1 s records + an end record&lt;br/&gt;&lt;i&gt;key in the macOS Keychain&lt;/i&gt;"]
+  Q["&lt;b&gt;Quit: a quit gap&lt;/b&gt;&lt;br/&gt;restart in the same call resumes, with an alert"]
+  S["&lt;b&gt;Call over 60 s: stop&lt;/b&gt;&lt;br/&gt;capture.stopped, meeting.ended"]
+  K --&gt; D
+  D --&gt; H
+  H --&gt; E
+  K -.-&gt;|Ctrl+C| Q
+  D --&gt;|left the call| S
+  class E good
+  class Q bad
+  class S accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="The runner ticks the engine every 2 seconds. A Zoom call is detected and named by its in-call process. The Swift helper captures the microphone and the call audio and streams them to Python, which encrypts them into files with the key in the Keychain. Quitting records a quit gap; leaving the call stops capture 60 seconds later.">
+          <defs>
+            <marker id="arrow-s001b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Runner: tick every 2 s</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">python3 -m meetingmind run</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="32" font-size="11">Zoom in a call</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">e.g. zoom-call-56708</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">Swift helper</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">mic + call audio, streamed</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" class="diagram-good"></rect>
+          <text x="560" y="32" font-size="11" class="diagram-good-text">Encrypted files</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">AES-256, key in Keychain</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001b)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001b)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001b)"></line>
+          <line x1="90" y1="70" x2="150" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s001b)"></line>
+          <line x1="270" y1="70" x2="440" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001b)"></line>
+          <rect x="40" y="170" width="280" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="50" y="192" font-size="11" class="diagram-bad-text">Ctrl+C: quit gap from that moment</text>
+          <text x="50" y="210" font-size="9.5" class="diagram-eg">restart in the same call resumes, with an alert</text>
+          <rect x="380" y="170" width="300" height="56" rx="4" class="diagram-accent"></rect>
+          <text x="390" y="192" font-size="11" class="diagram-accent-text">Left the call 60 s ago: stop</text>
+          <text x="390" y="210" font-size="9.5" class="diagram-eg">capture.stopped, meeting.ended</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">python3 -m meetingmind run</code> reads the audio key first (macOS may ask once to allow Keychain access; the wait is capped at 120&nbsp;s), checks permissions, then calls <code class="path">Engine.tick()</code> every 2&nbsp;s.</li>
+        <li>Zoom starts a new <code class="path">CptHost</code> process for each meeting, so its process id names the call (<code class="path">zoom-call-&lt;pid&gt;</code>), and the name is kept for the whole call. Two calls are never merged into one meeting.</li>
+        <li>To record, <code class="path">MacCapture</code> starts the Swift helper <code class="path">build/mmcapture</code> in its own process group. The helper captures the call's audio with ScreenCaptureKit, using a filter of running apps refreshed every 10&nbsp;s, and the microphone with AVAudioEngine. It sends 16&nbsp;kHz mono frames over a pipe, and says &ldquo;recording&rdquo; only once audio really flows. If MeetingMind dies, the helper's input closes and it stops: it never records on its own.</li>
+        <li>Python encrypts each second of each track with AES-256-GCM and writes it to <code class="path">~/Library/Application Support/MeetingMind/audio/&lt;meeting&gt;/</code> (folders 700, files 600). Each record is tied to its position, and a closed file ends with an end record, so a changed, reordered, swapped or shortened file is detected. A crash loses at most one second.</li>
+        <li>Pause, resume and stop are commands to the helper, each with a timeout. A helper that will not stop is terminated, then killed. If it dies mid-call, the engine's lost-capture rule (gap, alert, up to 3 restarts) takes over.</li>
+        <li>Ctrl+C opens a <code class="path">quit</code> gap for every meeting still recording, then stops the helpers. Started again during the same call, MeetingMind resumes it and says so; otherwise the gap stays open until the meeting ends.</li>
+        <li>60&nbsp;s after the call is over, capture stops and the meeting ends, as at the first close-out. <code class="path">python3 -m meetingmind export-wav</code> turns a recording back into plain audio to check it.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">2 of 3 criteria &middot; 49 new tests &middot; 4 live Zoom runs</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_mac_capture tests.test_runner tests.test_detection_engine -v</code> at the second close-out, 2026-12-01: the Python side against a fake helper that speaks the real protocol, a selection:</p>
+        <div class="log"><span class="k">✔</span> round trip and no plain audio on disk
+<span class="k">✔</span> changed byte / reordered records / wrong key are refused
+<span class="k">✔</span> cutting whole seconds off the end is reported
+<span class="k">✔</span> an unanswered keychain prompt times out
+<span class="k">✔</span> start records both sources encrypted and stop finishes files
+<span class="k">✔</span> start without audio fails and kills the helper
+<span class="k">✔</span> a crash shows as stopped with the reason
+<span class="k">✔</span> a helper that ignores stop is killed
+<span class="k">✔</span> helper runs in its own process group
+<span class="k">✔</span> each zoom meeting gets its own call id
+<span class="k">✔</span> zoom restarting its call process mid call keeps one meeting
+<span class="k">✔</span> a new call after a quit is a new meeting and the old one ends honestly
+<span class="k">✔</span> resuming after a quit is never silent
+<span class="k">✔</span> a failing audit trail does not stop the loop
+<span class="k">✔</span> call starts capture and its end stops it (engine + MacCapture)
+<span class="k">✔</span> &hellip; and 34 more
+Ran 86 tests · OK</div>
+        <p class="explain"><code class="path">python3 scripts/check_mac_capture.py 12</code> on the development Mac, real helper, a YouTube video playing in Safari (after the browser-audio fix):</p>
+        <div class="log">permissions: {'microphone': 'granted', 'system_audio': 'granted'}
+recording microphone, system_audio for 12 s ...
+stopped: True | helper error: None
+microphone   12.1 s, peak 1710 of 32767, encrypted file 387646 bytes
+system_audio 12.4 s, peak 32313 of 32767, encrypted file 396156 bytes</div>
+        <p class="explain">Live Zoom runs by the user, with a phone joined as the second participant (no transcripts kept; levels only): the audit trail of one call shows the whole path, criterion 2 included.</p>
+        <div class="log">meeting.detected   zoom-call-57275
+consent.verified   os_permission=granted
+capture.started    mic + system_audio
+capture.paused     cause=quit            (Ctrl+C mid-call, no halt_error)
+capture.resumed    capture restarted     (run again in the same call; true gap 18 s)
+capture.stopped    reason=call ended     (60 s after Leave Meeting)
+meeting.ended      no call audio and no in-call state for 60s
+verify(): no problems   Zoom track peak 16823 (the phone's voice), mic 105.8 s</div>
       </div>
     </div>
 
