@@ -1,6 +1,8 @@
 """The process that runs MeetingMind: builds the real parts and calls Engine.tick() on a timer.
 
     python3 -m meetingmind run                 detect calls and capture them (Ctrl+C stops)
+    python3 -m meetingmind record [--label X] [--platform discord] [--mic-only]
+                                               record now, everyone has agreed (Ctrl+C stops)
     python3 -m meetingmind permissions [--request]
     python3 -m meetingmind export-wav FILE.mma OUT.wav    plain audio to listen to (NOT encrypted)
 
@@ -16,12 +18,13 @@ import threading
 import traceback
 from typing import Optional
 
-from .adapters import LogAlerts, ProcessDetector
+from .adapters import CaptureError, LogAlerts, ProcessDetector
 from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
 from .mac_capture import MacCapture
-from .store import Store
+from . import manual_record
+from .store import PLATFORMS, Store
 
 
 def default_data_dir() -> str:
@@ -104,6 +107,29 @@ def cmd_run(a) -> int:
     return 0
 
 
+def cmd_record(a) -> int:
+    os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
+    capture = _capture(a.data_dir, a.helper)
+    print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
+          file=sys.stderr)
+    capture.prepare()
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    try:
+        ended = manual_record.record(store, capture, stop,
+                                     sources=manual_record.sources_for(a.mic_only),
+                                     platform=a.platform, label=a.label)
+    except CaptureError as e:
+        print("[MeetingMind] NOT RECORDING: %s" % e, file=sys.stderr)
+        return 1
+    finally:
+        store.close()
+    print("audio: %s" % os.path.join(a.data_dir, "audio", ended["id"]))
+    return 0
+
+
 def cmd_permissions(a) -> int:
     capture = _capture(a.data_dir, a.helper)
     perms = capture.request_permissions() if a.request else capture.permissions()
@@ -128,6 +154,11 @@ def main(argv=None) -> int:
     r = sub.add_parser("run")
     r.add_argument("--interval", type=float, default=2.0)
     r.set_defaults(func=cmd_run)
+    m = sub.add_parser("record", help="record now; only when everyone on the call agreed")
+    m.add_argument("--label", default=None, help="a name for this recording")
+    m.add_argument("--platform", default="discord", choices=PLATFORMS)
+    m.add_argument("--mic-only", action="store_true", help="record only your microphone")
+    m.set_defaults(func=cmd_record)
     q = sub.add_parser("permissions")
     q.add_argument("--request", action="store_true", help="show the macOS prompts")
     q.set_defaults(func=cmd_permissions)

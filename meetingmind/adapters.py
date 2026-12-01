@@ -29,7 +29,7 @@ class CaptureError(Exception):
 
 @dataclass(frozen=True)
 class CallSignal:
-    platform: str               # zoom | meet | teams | webex | skype | whatsapp | other
+    platform: str               # zoom | meet | teams | webex | skype | whatsapp | discord | other
     call_id: str                # stable for the life of one call
     app: str                    # the process or app name, matched against excluded apps
     in_call: bool               # the platform says it is in a call

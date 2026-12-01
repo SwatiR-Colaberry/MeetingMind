@@ -209,6 +209,8 @@ class MacCapture:
                 if current.status == "paused":
                     raise CaptureError("capture is paused; resume it instead of starting")
                 self._stop_session(current)       # a half-started helper: replace it
+            elif current is not None:
+                self._stop_session(current)       # a dead helper: reap it before replacing it
             try:
                 self.keystore.get_or_create()     # no key, no recording
             except KeyStoreError as e:

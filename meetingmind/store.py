@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Tuple
 MEETING_STATUSES = ("detected", "capturing", "paused", "processing", "done")
 GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk", "quit")
 AUDIT_STATUSES = ("ok", "error", "blocked")
-PLATFORMS = ("zoom", "meet", "teams", "webex", "skype", "whatsapp", "other")
+PLATFORMS = ("zoom", "meet", "teams", "webex", "skype", "whatsapp", "discord", "other")
 
 # A clock earlier than this has not been set (a dead RTC battery, a fresh VM).
 EARLIEST_PLAUSIBLE = datetime(2020, 1, 1, tzinfo=timezone.utc)
