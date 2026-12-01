@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 MEETING_STATUSES = ("detected", "capturing", "paused", "processing", "done")
-GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk")
+GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk", "quit")
 AUDIT_STATUSES = ("ok", "error", "blocked")
 PLATFORMS = ("zoom", "meet", "teams", "webex", "skype", "whatsapp", "other")
 

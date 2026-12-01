@@ -428,3 +428,103 @@ class PlatformRecordingTests(EngineCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SeparateCallsAndQuitTests(EngineCase):
+    """Found on a live Zoom test, 2026-12-01: a second call after a quit was merged into the
+    first meeting, and the 8 minutes without capture showed as a 1-second gap."""
+
+    ZOOM_APP = "  612 /Applications/zoom.us.app/Contents/MacOS/zoom.us\n"
+
+    def in_call(self, pid):
+        return self.ZOOM_APP + ("  %d /Applications/zoom.us.app/Contents/Frameworks/cpthost.app"
+                                "/Contents/MacOS/CptHost\n" % pid)
+
+    def test_each_zoom_meeting_gets_its_own_call_id(self):
+        first = ProcessDetector(lambda t: self.in_call(901)).poll()[0]
+        second = ProcessDetector(lambda t: self.in_call(1244)).poll()[0]
+        self.assertEqual((first.call_id, second.call_id), ("zoom-call-901", "zoom-call-1244"))
+        self.assertTrue(first.in_call)
+        idle = ProcessDetector(lambda t: self.ZOOM_APP).poll()[0]
+        self.assertEqual((idle.call_id, idle.in_call), ("zoom-active", False))
+
+    def restart(self):
+        self.capture = type(self.capture)()               # a new process: nothing recording
+        self.engine = Engine(self.store, self.detector, self.capture, self.alerts, Settings())
+
+    def test_quit_opens_a_gap_at_the_moment_of_quitting(self):
+        meeting = self.start_call()
+        self.clock.advance(30)
+        self.assertEqual(self.engine.shutdown(), [meeting["id"]])
+        gap = self.store.gaps(meeting["id"], open_only=True)[0]
+        self.assertEqual(gap["cause"], "quit")
+        self.assertEqual(gap["started_at"], self.store._now())
+        self.assertEqual(self.capture.state(meeting["id"]), PAUSED)
+
+    def test_restart_during_the_same_call_resumes_it(self):
+        meeting = self.start_call()
+        self.engine.shutdown()
+        self.clock.advance(20)
+        self.restart()
+        self.engine.tick()
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+        self.assertEqual(self.store.meeting(meeting["id"])["status"], "capturing")
+        self.assertEqual(self.store.gaps(meeting["id"], open_only=True), [])
+
+    def test_a_new_call_after_a_quit_is_a_new_meeting_and_the_old_one_ends_honestly(self):
+        old = self.start_call(CallSignal("zoom", "zoom-call-901", "zoom.us", in_call=True))
+        self.clock.advance(30)
+        self.engine.shutdown()
+        quit_at = self.store._now()
+        self.clock.advance(480)                            # 8 minutes with MeetingMind off
+        self.restart()
+        new = self.start_call(CallSignal("zoom", "zoom-call-1244", "zoom.us", in_call=True))
+        self.assertNotEqual(new["id"], old["id"])
+        self.assertEqual(self.capture.state(new["id"]), RECORDING)
+        self.assertEqual(self.capture.state(old["id"]), STOPPED)   # never restarted
+        self.run_for(70)
+        self.assertIsNotNone(self.store.meeting(old["id"])["ended_at"])
+        gap = self.store.gaps(old["id"])[0]
+        self.assertEqual((gap["cause"], gap["started_at"]), ("quit", quit_at))
+        self.assertIsNotNone(gap["ended_at"])
+        self.assertIsNone(self.store.meeting(new["id"])["ended_at"])
+
+
+class ReviewFindingsTests(EngineCase):
+    """Close-out review of STORY-001, 2026-12-01."""
+
+    def cpthost(self, pid):
+        return ("  612 /Applications/zoom.us.app/Contents/MacOS/zoom.us\n  %d /Applications/zoom.us.app"
+                "/Contents/Frameworks/cpthost.app/Contents/MacOS/CptHost\n" % pid)
+
+    def test_zoom_restarting_its_call_process_mid_call_keeps_one_meeting(self):
+        outputs = [self.cpthost(500), self.cpthost(812), "  612 /x/zoom.us\n", self.cpthost(900)]
+        detector = ProcessDetector(lambda t: outputs.pop(0))
+        ids = [detector.poll()[0].call_id for _ in range(4)]
+        self.assertEqual(ids, ["zoom-call-500", "zoom-call-500", "zoom-active", "zoom-call-900"])
+
+    def test_resuming_after_a_quit_is_never_silent(self):
+        meeting = self.start_call()
+        self.engine.shutdown()
+        self.capture = FakeCapture()
+        self.engine = Engine(self.store, self.detector, self.capture, self.alerts, Settings())
+        self.engine.tick()
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+        self.assertIn("capture_resumed", self.alerts.kinds())
+
+    def test_shutdown_records_every_meeting_even_if_one_fails(self):
+        a = self.start_call(CallSignal("zoom", "zoom-call-1", "zoom.us", in_call=True))
+        self.detector.signals = [CallSignal("zoom", "zoom-call-1", "zoom.us", in_call=True),
+                                 CallSignal("teams", "teams-call-2", "msteams", in_call=True)]
+        self.engine.tick()
+        b = self.store.open_meeting("teams", "teams-call-2")
+        real_pause = self.engine.pause
+
+        def pause(meeting_id, cause, caused_by):
+            if meeting_id == a["id"]:
+                raise RuntimeError("store busy")
+            return real_pause(meeting_id, cause, caused_by)
+        self.engine.pause = pause
+        with self.assertRaises(RuntimeError):
+            self.engine.shutdown()
+        self.assertEqual(self.store.gaps(b["id"], open_only=True)[0]["cause"], "quit")

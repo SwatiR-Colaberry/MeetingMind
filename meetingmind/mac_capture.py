@@ -1,0 +1,324 @@
+"""MacCapture: the real AudioCapture adapter for macOS (STORY-001).
+
+It drives the native helper build/mmcapture (native/macos/mmcapture.swift), one helper process
+per meeting, and writes what it streams to encrypted files through audio_store. The helper's
+frame protocol is described at the top of mmcapture.swift.
+
+Honesty rules, so the engine's checks mean something:
+- state() says RECORDING only after the helper reports that audio is really flowing, and
+  STOPPED as soon as the helper process is gone, whatever the last event said.
+- Every wait has a timeout. A helper that will not stop is terminated, then killed.
+- A failure is raised as CaptureError or left visible in state(); nothing is dropped silently.
+"""
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import threading
+import time
+from typing import Callable, Dict, List, Optional, Sequence
+
+from .adapters import (CaptureError, DENIED, GRANTED, PAUSED, RECORDING, STOPPED,
+                       UNSUPPORTED)
+from .audio_store import (EncryptedAudioWriter, KeyStoreError, next_segment, segment_path)
+
+FRAME_EVENT, FRAME_MIC, FRAME_SYSTEM = b"E", b"M", b"S"
+FRAME_SOURCES = {FRAME_MIC: "microphone", FRAME_SYSTEM: "system_audio"}
+PERMISSION_VALUES = {"granted": GRANTED, "denied": DENIED, "not_determined": DENIED,
+                     "unsupported": UNSUPPORTED}
+
+
+def default_helper() -> str:
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(here, "build", "mmcapture")
+
+
+def _spawn(args: List[str]):
+    # Its own process group: Ctrl+C in the terminal reaches only MeetingMind, which then
+    # pauses and stops the helper cleanly. Before this, Ctrl+C killed the helper first and
+    # every quit logged capture.halt_error (live test, 2026-12-01). If MeetingMind dies, the
+    # helper still stops: its stdin closes.
+    return subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=sys.stderr, bufsize=0, start_new_session=True)
+
+
+class _Session:
+    def __init__(self, meeting_id: str, proc, segment: int):
+        self.meeting_id = meeting_id
+        self.proc = proc
+        self.segment = segment
+        self.status = "starting"          # starting | recording | paused | stopped | dead
+        self.error: Optional[str] = None
+        self.writers: Dict[str, EncryptedAudioWriter] = {}
+        self.cond = threading.Condition()
+        self.reader: Optional[threading.Thread] = None
+
+    def alive(self) -> bool:
+        return self.status != "dead" and self.proc.poll() is None
+
+
+class MacCapture:
+    def __init__(self, audio_dir: str, keystore, helper: Optional[str] = None,
+                 start_timeout_s: float = 10.0, command_timeout_s: float = 5.0,
+                 permission_timeout_s: float = 5.0, permission_retries: int = 2,
+                 spawn: Callable = _spawn, run: Callable = subprocess.run):
+        self.audio_dir = audio_dir
+        self.keystore = keystore
+        self.helper = helper or default_helper()
+        self.start_timeout_s = start_timeout_s
+        self.command_timeout_s = command_timeout_s
+        self.permission_timeout_s = permission_timeout_s
+        self.permission_retries = permission_retries
+        self._spawn = spawn
+        self._run = run
+        self._sessions: Dict[str, _Session] = {}
+        self._lock = threading.Lock()
+
+    def prepare(self) -> None:
+        """Fetch the audio key before watching for calls. The first read of the Keychain can
+        show an "allow access" prompt with no timeout; done here, it never blocks a tick in
+        the middle of starting a capture. Later reads come from the key store's cache."""
+        try:
+            self.keystore.get_or_create()
+        except KeyStoreError as e:
+            raise CaptureError(str(e))
+
+    # ---- permissions -------------------------------------------------------------------
+
+    def _helper_json(self, command: str, timeout_s: float, retries: int) -> Dict[str, str]:
+        last_error = None
+        for _ in range(1 + retries):
+            try:
+                result = self._run([self.helper, command], capture_output=True, text=True,
+                                   timeout=timeout_s, check=True)
+                return json.loads(result.stdout.strip().splitlines()[-1])
+            except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError,
+                    ValueError, IndexError) as e:
+                last_error = e
+        raise CaptureError("capture helper '%s %s' failed after %d attempts: %s"
+                           % (os.path.basename(self.helper), command, 1 + retries, last_error))
+
+    def permissions(self) -> Dict[str, str]:
+        raw = self._helper_json("permissions", self.permission_timeout_s, self.permission_retries)
+        return {name: PERMISSION_VALUES.get(raw.get(name), DENIED)
+                for name in ("microphone", "system_audio")}
+
+    def request_permissions(self, timeout_s: float = 150.0) -> Dict[str, str]:
+        """Shows the macOS prompts once. Not retried: the user is answering a dialog."""
+        raw = self._helper_json("request-permissions", timeout_s, 0)
+        return {name: PERMISSION_VALUES.get(raw.get(name), DENIED)
+                for name in ("microphone", "system_audio")}
+
+    # ---- the helper's output -------------------------------------------------------------
+
+    def _read_frames(self, s: _Session) -> None:
+        out = s.proc.stdout
+        try:
+            while True:
+                head = _read_exact(out, 5)
+                if head is None:
+                    break
+                kind, (length,) = head[:1], struct.unpack(">I", head[1:])
+                payload = _read_exact(out, length) if length else b""
+                if payload is None:
+                    break
+                if kind == FRAME_EVENT:
+                    self._on_event(s, json.loads(payload.decode("utf-8")))
+                elif kind in FRAME_SOURCES:
+                    self._on_audio(s, FRAME_SOURCES[kind], payload)
+                else:
+                    raise ValueError("unknown frame type %r" % kind)
+        except Exception as e:
+            # Garbled output or a write failure (disk full, key gone): stop this capture so
+            # state() reports it and the engine's lost-capture rule takes over.
+            with s.cond:
+                s.error = s.error or "capture output failed: %s" % e
+            print("[MeetingMind capture] %s" % s.error, file=sys.stderr)
+            _terminate(s.proc, 2.0)
+        finally:
+            write_errors = []
+            try:
+                for pipe in (s.proc.stdout, s.proc.stdin):
+                    try:
+                        pipe.close()
+                    except Exception as e:
+                        print("[MeetingMind capture] closing helper pipe: %s" % e,
+                              file=sys.stderr)
+                for w in s.writers.values():
+                    try:
+                        w.close()           # every writer is closed, whatever one raises
+                    except Exception as e:
+                        write_errors.append("%s: %s" % (type(e).__name__, e))
+            finally:
+                with s.cond:
+                    if write_errors and not s.error:
+                        s.error = "could not finish the audio file: %s" % "; ".join(write_errors)
+                    s.status = "dead"
+                    s.cond.notify_all()
+
+    def _on_event(self, s: _Session, ev: Dict) -> None:
+        name = ev.get("event")
+        with s.cond:
+            if name in ("recording", "resumed"):
+                s.status = "recording"
+            elif name == "paused":
+                s.status = "paused"
+            elif name == "stopped":
+                s.status = "stopped"
+            elif name == "error":
+                s.error = ev.get("message", "capture helper error")
+                print("[MeetingMind capture] %s" % s.error, file=sys.stderr)
+            s.cond.notify_all()
+
+    def _on_audio(self, s: _Session, source: str, pcm: bytes) -> None:
+        w = s.writers.get(source)
+        if w is None:
+            path = segment_path(self.audio_dir, s.meeting_id, source, s.segment)
+            w = EncryptedAudioWriter(path, self.keystore.get_or_create(), s.meeting_id,
+                                     source, s.segment)
+            s.writers[source] = w
+        w.write(pcm)
+
+    def _wait_for(self, s: _Session, statuses: Sequence[str], timeout_s: float) -> bool:
+        deadline = time.monotonic() + timeout_s
+        with s.cond:
+            while s.status not in statuses and s.status != "dead":
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    return False
+                s.cond.wait(left)
+            return s.status in statuses
+
+    def _send(self, s: _Session, command: str) -> None:
+        try:
+            s.proc.stdin.write((command + "\n").encode("ascii"))
+            s.proc.stdin.flush()
+        except (BrokenPipeError, OSError, ValueError) as e:
+            raise CaptureError("capture helper is gone (%s): %s" % (command, s.error or e))
+
+    # ---- AudioCapture ------------------------------------------------------------------
+
+    def start(self, meeting_id: str, sources: Sequence[str]) -> None:
+        with self._lock:
+            current = self._sessions.get(meeting_id)
+            if current is not None and current.alive():
+                if current.status == "recording":
+                    return                        # idempotent: already recording
+                if current.status == "paused":
+                    raise CaptureError("capture is paused; resume it instead of starting")
+                self._stop_session(current)       # a half-started helper: replace it
+            try:
+                self.keystore.get_or_create()     # no key, no recording
+            except KeyStoreError as e:
+                raise CaptureError(str(e))
+            # Private even if the folder above it is not (only this user can list meetings).
+            os.makedirs(self.audio_dir, mode=0o700, exist_ok=True)
+            os.chmod(self.audio_dir, 0o700)
+            segment = next_segment(self.audio_dir, meeting_id)
+            try:
+                proc = self._spawn([self.helper, "record", "--sources", ",".join(sources)])
+            except OSError as e:
+                raise CaptureError("cannot run the capture helper %s: %s" % (self.helper, e))
+            s = _Session(meeting_id, proc, segment)
+            s.reader = threading.Thread(target=self._read_frames, args=(s,), daemon=True,
+                                        name="mmcapture-%s" % meeting_id)
+            s.reader.start()
+            self._sessions[meeting_id] = s
+        if not self._wait_for(s, ("recording",), self.start_timeout_s):
+            reason = s.error or ("helper exited" if s.status == "dead" else
+                                 "no audio within %ss" % self.start_timeout_s)
+            self._stop_session(s)
+            raise CaptureError("capture did not start: %s" % reason)
+
+    def pause(self, meeting_id: str) -> None:
+        s = self._live(meeting_id)
+        if s is None or s.status == "paused":
+            return
+        self._send(s, "pause")
+        if not self._wait_for(s, ("paused",), self.command_timeout_s):
+            raise CaptureError(self._why_not(s, "pause", self.command_timeout_s))
+
+    def resume(self, meeting_id: str) -> None:
+        s = self._live(meeting_id)
+        if s is None:
+            raise CaptureError("no capture to resume for %s" % meeting_id)
+        if s.status == "recording":
+            return
+        self._send(s, "resume")
+        if not self._wait_for(s, ("recording",), self.start_timeout_s):
+            # Status is left as the helper last reported it (still paused), never invented.
+            raise CaptureError(self._why_not(s, "resume", self.start_timeout_s))
+
+    def _why_not(self, s: _Session, action: str, timeout_s: float) -> str:
+        if s.status == "dead":
+            return "capture did not %s: the helper exited (%s)" % (
+                action, s.error or "exit code %s" % s.proc.poll())
+        return "capture did not %s within %ss (helper status: %s)" % (
+            action, timeout_s, s.status)
+
+    def stop(self, meeting_id: str) -> None:
+        s = self._sessions.get(meeting_id)
+        if s is not None:
+            self._stop_session(s)
+
+    def _stop_session(self, s: _Session) -> None:
+        if s.alive():
+            try:
+                self._send(s, "stop")
+            except CaptureError as e:
+                # Already exiting. Keep the reason; the wait below confirms it is gone.
+                with s.cond:
+                    s.error = s.error or str(e)
+            if not self._wait_for(s, ("dead",), self.command_timeout_s):
+                _terminate(s.proc, 2.0)
+        _terminate(s.proc, 2.0)                   # no-op when it has exited
+        if s.reader is not None:
+            s.reader.join(self.command_timeout_s)
+
+    def discard(self, meeting_id: str) -> None:
+        """Not a meeting: stop and delete everything recorded for it."""
+        self.stop(meeting_id)
+        segment_path(self.audio_dir, meeting_id, "microphone", 1)   # validates the id
+        folder = os.path.join(self.audio_dir, meeting_id)
+        if os.path.isdir(folder):
+            shutil.rmtree(folder)
+
+    def state(self, meeting_id: str) -> str:
+        s = self._sessions.get(meeting_id)
+        if s is None or not s.alive():
+            return STOPPED
+        return {"recording": RECORDING, "paused": PAUSED}.get(s.status, STOPPED)
+
+    def active(self) -> List[str]:
+        return [m for m in list(self._sessions) if self.state(m) != STOPPED]
+
+    def last_error(self, meeting_id: str) -> Optional[str]:
+        s = self._sessions.get(meeting_id)
+        return s.error if s else None
+
+    def _live(self, meeting_id: str) -> Optional[_Session]:
+        s = self._sessions.get(meeting_id)
+        return s if s is not None and s.alive() else None
+
+
+def _read_exact(stream, n: int) -> Optional[bytes]:
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = stream.read(n - len(buf))
+        if not chunk:
+            return None
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def _terminate(proc, grace_s: float) -> None:
+    if proc.poll() is not None:
+        return
+    proc.terminate()
+    try:
+        proc.wait(grace_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(grace_s)

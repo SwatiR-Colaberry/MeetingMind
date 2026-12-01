@@ -42,7 +42,7 @@ step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
 - [ ] Given a supported platform is in use, when a meeting starts, then the system detects it and begins audio capture.
-- [ ] Given a meeting ends, when the system detects this, then it stops capturing audio.
+- [x] Given a meeting ends, when the system detects this, then it stops capturing audio.
 - [x] Trust: When audio capture starts, an entry is logged indicating the meeting start and consent verification.
 
 When every box above is ticked, stop and show the demo.

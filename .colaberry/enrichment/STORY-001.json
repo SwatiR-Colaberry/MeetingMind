@@ -3,8 +3,8 @@
   "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
   "storyId": "STORY-001",
   "projectTruthBaseRevision": 1,
-  "observedAt": "2026-11-30T17:00:00Z",
-  "sourceCommitSha": "a1f08b3",
+  "observedAt": "2026-12-01T12:00:00Z",
+  "sourceCommitSha": "20aafc4",
   "factProposals": [
     {
       "dimension": "systems",
@@ -15,6 +15,16 @@
       "dimension": "unknowns",
       "value": "No real audio-capture adapter exists. Recording microphone and system audio on macOS needs native code (ScreenCaptureKit); which language and packaging to use is not decided.",
       "evidence": "meetingmind/adapters.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "Real macOS capture: build/mmcapture (built by scripts/build_mmcapture.sh) records mic and system audio, 16 kHz mono, streamed to MacCapture, which writes encrypted .mma files under ~/Library/Application Support/MeetingMind/audio/<meeting>/ (folders 700, files 600).",
+      "evidence": "meetingmind/mac_capture.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "Run with: python3 -m meetingmind run (ticks every 2 s); python3 -m meetingmind permissions --request; python3 -m meetingmind export-wav FILE OUT (plain audio, for checking).",
+      "evidence": "meetingmind/runner.py"
     }
   ],
   "decisions": [
@@ -42,20 +52,67 @@
       "statement": "A call the trail says is capturing but that is not recording opens a crash gap, alerts the user and is restarted up to three times; consent gaps are never restarted this way.",
       "rationale": "SCENARIOS rule 1: never lose a recording silently.",
       "evidence": "meetingmind/engine.py"
+    },
+    {
+      "statement": "macOS system audio is captured with ScreenCaptureKit (built into macOS 13+) through a small Swift helper the Python engine drives; users install nothing extra and grant one permission.",
+      "rationale": "User Q1, Q5, Q6: Python cannot reach ScreenCaptureKit; screencapture records only the mic, ffmpeg needs a loopback driver, PyObjC is fragile.",
+      "evidence": "docs/decisions/STORY-001-mac-capture.md"
+    },
+    {
+      "statement": "Build macOS first, then Windows and Linux, each as its own capture adapter behind the shared AudioCapture interface.",
+      "rationale": "User Q2; REQ-179 and REQ-501 already require all three with per-OS capture.",
+      "evidence": "docs/decisions/STORY-001-mac-capture.md"
+    },
+    {
+      "statement": "Audio is encrypted from the first recording (AES-256-GCM, 1-second authenticated records, an end record), not deferred to STORY-009.",
+      "rationale": "User Q3: REQ-016 is a hard rule; recordings of other people must not sit on disk as playable files.",
+      "evidence": "meetingmind/audio_store.py"
+    },
+    {
+      "statement": "Encryption, file format and key handling live in the shared Python layer (cryptography + keyring); the Swift helper only streams PCM and never writes audio.",
+      "rationale": "User Q4: encryption inside the helper would be rebuilt for every OS.",
+      "evidence": "docs/decisions/STORY-001-mac-capture.md"
+    },
+    {
+      "statement": "System audio is captured with an application filter refreshed every 10 s, not a display filter.",
+      "rationale": "Live test: a display filter recorded Safari's YouTube audio as silence because Safari plays from com.apple.WebKit.GPU.",
+      "evidence": "native/macos/mmcapture.swift"
+    },
+    {
+      "statement": "Each Zoom meeting is identified by the pid of its in-call process, kept for the length of the call; quitting MeetingMind records a 'quit' gap, and a restart in the same call resumes with an alert.",
+      "rationale": "Live test: two calls were merged into one meeting and 8 minutes off showed as a 1-second gap.",
+      "evidence": "meetingmind/adapters.py"
+    },
+    {
+      "statement": "Criterion 1 stays false until calls in any browser and in Discord are detected; detection by microphone use is the next step.",
+      "rationale": "User Q7: the user joins Meet and Zoom from browsers (Chrome, Firefox, Safari and others) and uses Discord.",
+      "evidence": "docs/decisions/STORY-001-mac-capture.md"
     }
   ],
   "limitations": [
     {
-      "statement": "Acceptance criteria 1 and 2 are proven only against the fake audio capture; there is no real capture adapter and no process that runs the engine on a timer yet.",
-      "evidence": "scripts/demo_detection.py"
-    },
-    {
-      "statement": "The audio-capture interface has no timeout of its own; a real adapter must bound start, pause and stop.",
-      "evidence": "meetingmind/adapters.py"
-    },
-    {
       "statement": "Two calls at once (D1), calls in a browser tab (D2), breakout rooms (D5), webinars (C5) and calls the user does not own (C6) are open scenarios and not handled.",
       "evidence": "docs/SCENARIOS.md"
+    },
+    {
+      "statement": "Criterion 1 is not met: only the Zoom desktop app is detected on a real call. Google Meet and Zoom in a browser (any browser), Discord, Teams, Webex, Skype and WhatsApp calls are not detected yet; the planned fix detects calls by microphone use (macOS 14+).",
+      "evidence": "docs/decisions/STORY-001-mac-capture.md"
+    },
+    {
+      "statement": "Real capture exists for macOS only (13+). Windows and Linux need their own capture adapters; encryption and storage are already shared.",
+      "evidence": "meetingmind/mac_capture.py"
+    },
+    {
+      "statement": "A hard kill (power loss, kill -9) writes no quit gap, so that gap starts when the restart notices it, not when capture stopped.",
+      "evidence": "meetingmind/engine.py"
+    },
+    {
+      "statement": "Browser audio is proven live in Safari only; Firefox and Chrome use background audio processes the same way but are untested. The system-audio path cannot be unit-tested (it needs real ScreenCaptureKit); scripts/check_mac_capture.py is the live check.",
+      "evidence": "scripts/check_mac_capture.py"
+    },
+    {
+      "statement": "Two MeetingMind processes starting at the same moment on a machine's first run could each create an audio key; the later one wins and the other's recordings would not decrypt.",
+      "evidence": "meetingmind/audio_store.py"
     }
   ],
   "demonstrationEvidence": [
@@ -66,6 +123,18 @@
     {
       "kind": "demo",
       "ref": "scripts/demo_detection.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_mac_capture.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_runner.py"
+    },
+    {
+      "kind": "demo",
+      "ref": "scripts/check_mac_capture.py"
     }
   ],
   "measurementEvents": []

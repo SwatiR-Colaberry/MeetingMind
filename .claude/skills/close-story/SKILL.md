@@ -79,6 +79,10 @@ source is `docs/build-notes/`. Follow `docs/build-notes-map.md` ("Close-out step
      how it was fixed). If none, say the review found none.
    - **Reliability**: fails when / retries / recovery / not handled.
    - **Architecture**: new design questions, numbered after the last number in the outline.
+     Every question in `docs/decisions/$ARGUMENTS*.md` (the user's own questions during the
+     build) becomes one design question here, with its full answer, the options weighed and
+     the user's decision. Also add each decision to the enrichment `decisions`, and stage the
+     decisions file in the step 4 commit.
    - **Project guide**: only if a tool or a headline fact changed.
 5. Header in `index.html`: acceptance and test tiles, phase, a tile for this story, the
    "Newest" banner (the previous entry becomes "Earlier, ..."), footer commit and date. The

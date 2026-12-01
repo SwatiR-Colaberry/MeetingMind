@@ -57,7 +57,7 @@
       "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["step", "transcribe | summarise | answer"], ["location", "local | cloud"], ["destination", "text — service it was sent to"], ["at", "timestamp"]],
       "requirements": ["REQ-015", "REQ-067", "REQ-073", "REQ-076", "REQ-083"] },
     { "name": "CaptureGap", "at": [0, 4], "description": "A stretch of a call that was not recorded, and why. Never silent: shown in the transcript and the summary.",
-      "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["started_at", "timestamp"], ["ended_at", "timestamp — null while open"], ["cause", "consent | user | device | permission | crash | sleep | disk"], ["caused_by", "text — person or component"], ["notice_relied_on", "text — when a meeting notice covered a late joiner"]],
+      "fields": [["id", "uuid", "pk"], ["meeting_id", "uuid", "fk"], ["started_at", "timestamp"], ["ended_at", "timestamp — null while open"], ["cause", "consent | user | device | permission | crash | sleep | disk | quit"], ["caused_by", "text — person or component"], ["notice_relied_on", "text — when a meeting notice covered a late joiner"]],
       "requirements": ["REQ-006", "REQ-018", "REQ-019", "REQ-020", "REQ-073"] }
   ],
   "relationships": [

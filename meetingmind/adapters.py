@@ -67,9 +67,18 @@ APP_PROCESSES = {
 
 
 def _run_ps(timeout_s: float) -> str:
-    result = subprocess.run(["ps", "-axo", "comm="], capture_output=True, text=True,
+    result = subprocess.run(["ps", "-axo", "pid=,comm="], capture_output=True, text=True,
                             timeout=timeout_s, check=True)
     return result.stdout
+
+
+def _parse_ps_line(line: str):
+    """'  646 /path/to/App' -> (646, 'app'); a line without a pid -> (None, 'app')."""
+    line = line.strip()
+    parts = line.split(None, 1)
+    if len(parts) == 2 and parts[0].isdigit():
+        return int(parts[0]), os.path.basename(parts[1].strip()).lower()
+    return None, os.path.basename(line).lower()
 
 
 class ProcessDetector:
@@ -81,27 +90,44 @@ class ProcessDetector:
         self.runner = runner
         self.timeout_s = timeout_s
         self.retries = retries
+        self._call_ids: Dict[str, str] = {}   # platform -> id of the call still in progress
 
-    def _process_names(self) -> List[str]:
+    def _processes(self) -> List[tuple]:
         last_error = None
         for _ in range(1 + self.retries):
             try:
                 out = self.runner(self.timeout_s)
-                return [os.path.basename(line.strip()).lower()
-                        for line in out.splitlines() if line.strip()]
+                return [_parse_ps_line(line) for line in out.splitlines() if line.strip()]
             except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError) as e:
                 last_error = e
         raise DetectorError("could not read the process list after %d attempts: %s"
                             % (1 + self.retries, last_error))
 
     def poll(self) -> List[CallSignal]:
-        names = set(self._process_names())
+        procs = self._processes()
+        names = {name for _, name in procs}
         signals = []
         for platform, app_names in APP_PROCESSES.items():
             running = sorted(names.intersection(app_names))
+            call_pids = sorted(pid for pid, name in procs
+                               if name in IN_CALL_PROCESSES.get(platform, ()) and pid is not None)
             in_call = bool(names.intersection(IN_CALL_PROCESSES.get(platform, ())))
             if running or in_call:
-                signals.append(CallSignal(platform=platform, call_id="%s-active" % platform,
+                # Each meeting gets a new in-call process, so its pid tells one call from the
+                # next: two calls are never merged into one meeting (found 2026-12-01).
+                # The id is kept while the call lasts: if Zoom restarts its in-call process
+                # mid-call (a reconnect), the pid changes but it is still the same meeting.
+                if in_call and platform in self._call_ids:
+                    call_id = self._call_ids[platform]
+                elif call_pids:
+                    call_id = "%s-call-%d" % (platform, call_pids[0])
+                else:
+                    call_id = "%s-active" % platform
+                if in_call:
+                    self._call_ids[platform] = call_id
+                else:
+                    self._call_ids.pop(platform, None)
+                signals.append(CallSignal(platform=platform, call_id=call_id,
                                           app=(running or [platform])[0], in_call=in_call))
         return signals
 

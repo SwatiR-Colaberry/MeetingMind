@@ -20,6 +20,9 @@ from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED,
                        RECORDING, STOPPED, UNSUPPORTED)
 
 LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
+# Gaps the engine closes by itself when the call is still live: capture died, or MeetingMind
+# was quit and started again during the same call. Consent gaps never are.
+RECOVERABLE_GAPS = ("crash", "quit")
 
 
 class ConsentPending(Exception):
@@ -357,7 +360,8 @@ class Engine:
     def _check_capture(self, meeting_id: str, state: _CallState) -> None:
         """A live call the trail says is capturing must really be recording. If capture died
         (a crash, a restart, a device gone), open a gap, tell the user and restart it, up to
-        max_start_attempts. Never past a consent pause: only crash gaps are retried here."""
+        max_start_attempts. Never past a consent pause: only crash and quit gaps
+        (RECOVERABLE_GAPS) are retried here, and resuming after a quit shows an alert."""
         if self.store.meeting(meeting_id)["status"] == "capturing" \
                 and self.capture.state(meeting_id) != RECORDING:
             self.store.open_gap(meeting_id, "crash", "audio capture stopped unexpectedly")
@@ -367,17 +371,38 @@ class Engine:
         if self.store.meeting(meeting_id)["status"] != "paused":
             return
         open_gaps = self.store.gaps(meeting_id, open_only=True)
-        if not open_gaps or any(g["cause"] != "crash" for g in open_gaps) \
+        if not open_gaps or any(g["cause"] not in RECOVERABLE_GAPS for g in open_gaps) \
                 or state.recover_attempts >= self.settings.max_start_attempts:
             return
         state.recover_attempts += 1
         try:
             self.resume(open_gaps[0]["id"], "capture restarted")
+            if any(g["cause"] == "quit" for g in open_gaps):
+                # Never silent: the user may have quit MeetingMind to stop recording.
+                self.alerts.show(meeting_id, "capture_resumed",
+                                 "MeetingMind was started again during this call and is "
+                                 "recording it again.")
         except CaptureError:
             # resume() has written capture.resume_failed; the gap stays open and visible.
             if state.recover_attempts >= self.settings.max_start_attempts:
                 self.alerts.show(meeting_id, "capture_failed",
                                  "MeetingMind could not restart recording this call.")
+
+    def shutdown(self) -> List[str]:
+        """MeetingMind is quitting: every meeting still capturing gets a "quit" gap starting
+        now, so the trail shows when capture really stopped. Returns those meeting ids."""
+        quit_ids, errors = [], []
+        for meeting in self.store.open_meetings():
+            if meeting["status"] != "capturing":
+                continue
+            try:
+                self.pause(meeting["id"], "quit", "MeetingMind was quit")
+                quit_ids.append(meeting["id"])
+            except Exception as e:     # one meeting failing must not skip the others
+                errors.append("%s: %s" % (meeting["id"], e))
+        if errors:
+            raise RuntimeError("could not record the quit for %s" % "; ".join(errors))
+        return quit_ids
 
     def _open(self, meeting_id: str) -> Dict:
         meeting = self.store.meeting(meeting_id)
