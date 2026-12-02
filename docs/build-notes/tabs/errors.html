@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump new" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump new" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -167,7 +167,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="errors-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state">Closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -391,6 +391,79 @@
               <div class="field-label err-label">What happened</div><div class="field-value">The detector checked that the helper printed a JSON list, but not that each entry was an object. A list like <code class="path">[1, 2]</code> raised an <code class="path">AttributeError</code>, which is not a detector error.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">An unexpected exception is not retried and not recorded as detection failing; the tick dies instead of failing loudly and recoverably.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each entry must be an object, or the output counts as garbled: it is retried, then reported as a <code class="path">DetectorError</code> like any other helper failure. Test: <code class="path">test_a_list_of_non_objects_is_a_detector_error</code>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">At logout the app quit without stopping the watcher first</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the live restart test. At logout macOS asks apps to quit with a quit request, not the SIGTERM the app handled, so the app closed at once. The watcher only stopped because its parent-pid check noticed the app was gone (&ldquo;parent gone&rdquo;). A test that sends a real quit request failed the same way.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The guardrail held, but only through the backup path, and the watcher's quit gap was written as &ldquo;parent gone&rdquo; rather than a clean quit.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The app now answers macOS's quit request (<code class="path">applicationShouldTerminate</code>) with the same steps as the Quit menu item: SIGTERM to the watcher, wait, then exit. Test: <code class="path">test_a_macos_quit_request_stops_the_watcher_first</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The message window held up the whole app until OK was clicked</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, from the live log: the permission answer arrived 21&nbsp;s after launch, the moment the one-time message was dismissed. The window ran inside a main-queue block, and while it was open no other main-queue work ran: status updates, watcher restarts, and the quit handler. A test opened the message and sent SIGTERM; the app did not quit within 5&nbsp;s.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A logout or a stopped watcher during that window would have waited on a click, and the menu could show a stale state.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Every window (the one-time message, the hidden-icon window, the already-running window, the permission notes) now opens from a run-loop callback that does not hold the queue. Test: <code class="path">test_the_app_still_works_while_the_menu_bar_message_is_open</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The menu said &ldquo;Watching for calls&rdquo; before it knew it could record</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while building step 6a, by a test that failed first. For the moment before the first permission check answered, the menu showed &ldquo;Watching for calls&rdquo;, even with both permissions missing.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It is a small lie, but exactly the kind this status exists to stop: it implies MeetingMind can record.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Until the check answers the menu says &ldquo;Watching for calls; checking permissions&hellip;&rdquo;, and if the check fails, &ldquo;permissions unknown (see log)&rdquo;. Tests: <code class="path">test_missing_permissions_are_shown_not_hidden</code>, <code class="path">test_a_failed_check_is_logged_and_never_reported_as_granted</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A permission check that hung would have ignored its timeout</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Caught while writing it, before it ran: the helper that runs <code class="path">meetingmind permissions</code> read the output to the end before checking the timeout, so a hung check would block that read forever.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Every external call must have a timeout that really fires (CLAUDE.md).</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">It now waits for the process with the timeout first and reads after; the answer is one short line, far below the pipe's buffer.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Three quiet failures in <code class="path">autostart</code></span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, each shown by a test that failed first. A cleanup step had a bare <code class="path">except OSError: pass</code>. An unreadable LaunchAgent was replaced with no trace in the audit line. <code class="path">autostart status</code> crashed with a traceback on a corrupt LaunchAgent.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A silent catch breaks the project rules, an unrecorded repair hides a change, and a traceback tells the user nothing about how to fix it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Only &ldquo;file not found&rdquo; is ignored in the cleanup; any other error is added to the message. The audit line says <code class="path">replaced: unreadable LaunchAgent (&hellip;)</code>. <code class="path">status</code> exits 1 and says to run <code class="path">autostart on</code> or <code class="path">off</code>. Tests: <code class="path">test_a_leftover_temp_file_that_cannot_be_removed_is_reported</code>, <code class="path">test_a_corrupt_launchagent_is_replaced_by_on</code>, <code class="path">test_status_of_a_corrupt_launchagent_is_an_error_not_a_crash</code>.</div>
             </div>
           </div>
         </details>

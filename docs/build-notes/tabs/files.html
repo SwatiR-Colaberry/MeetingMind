@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump new" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump new" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -69,7 +69,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state">Closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -122,6 +122,27 @@
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-001: all three criteria claimed; files, the new test file and notes updated (what is live-tested and what is not).</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-001.json</div><div class="fdesc">1 fact, 5 decisions and 2 limits added; the "criterion 1 is not met" limit removed; the demo and test added as evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-001.md</div><div class="fdesc">Criterion 1 ticked: all three boxes now ticked.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">native/macos/menubar.swift</div><div class="fdesc">The menu-bar app: icon and menu, one copy at a time, the watcher as a child with restarts, the icon-visible check, Start at login, the permission status and <em>Grant permissions&hellip;</em>, the one-time message, and one quit path for the menu, macOS quit requests and SIGTERM.</div></div>
+        <div class="filerow"><div class="fpath">native/macos/MenuBar-Info.plist</div><div class="fdesc">The app's bundle settings: a menu-bar app with no Dock icon (<code class="path">LSUIElement</code>), and why it uses the microphone.</div></div>
+        <div class="filerow"><div class="fpath">scripts/build_menubar.sh</div><div class="fdesc">Builds <code class="path">build/MeetingMind.app</code> with <code class="path">swiftc</code>, writes this repo's path and python into it, and signs it ad hoc.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/autostart.py</div><div class="fdesc">Start at login: writes or deletes the one LaunchAgent file, reports problems (the app it starts is missing), and logs each real change.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">New <code class="path">--startup</code> and <code class="path">--parent-pid</code> on <code class="path">run</code>, the <code class="path">app.started</code> line, the parent-gone stop, the <code class="path">autostart</code> command, and <code class="path">permissions --json</code>.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_menubar.py</div><div class="fdesc">22 tests that build and run the real app against a stand-in watcher: icon, modes, one copy, quit paths, restarts, permissions, the one-time message.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_autostart.py</div><div class="fdesc">12 tests: on, off, twice, a missing app, a corrupt or unwritable LaunchAgent, and the command's exit codes.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_runner.py</div><div class="fdesc">8 new tests: the startup mode line, the parent check, and <code class="path">permissions --json</code>.</div></div>
+        <div class="filerow"><div class="fpath">docs/REQUIREMENTS.md</div><div class="fdesc">REQ-025 now says &ldquo;when the user logs in&rdquo;, with the reason.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-002-menu-bar.md</div><div class="fdesc">The five decisions: Swift app, LaunchAgent, &ldquo;at login&rdquo;, the logout quit request, and the honest permission status.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-002: all three criteria claimed; files, tests and notes (what was seen live and what was not).</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-002.json</div><div class="fdesc">4 facts, 5 decisions and 3 limits, each with a committed file as evidence.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-002.md</div><div class="fdesc">All three boxes ticked.</div></div>
       </div>
     </div>
 

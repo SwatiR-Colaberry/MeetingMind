@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump new" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump new" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -133,7 +133,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="business-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state">Closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span><span class="verify-badge">Repo claim 1/3 &middot; closed 2026-11-30 &middot; portal not checked yet</span></div>
@@ -167,6 +167,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">Until now MeetingMind could only tell that the Zoom app was in a call. For Teams, Webex, WhatsApp, Skype and every browser it could see only that the app was open. Now it notices a call the moment a call app or browser starts using the microphone.</div>
           <div class="bc-label">For</div><div class="bc-value">The user on macOS 14 or later, who joins calls from desktop apps and from browsers; and people who sit in always-on Discord voice rooms, who must never be recorded just for being in the room.</div>
           <div class="bc-label">So that</div><div class="bc-value">Joining a call starts recording within about a second, muting for a moment does not split the meeting, and restarting MeetingMind mid-call carries on the same meeting. A live solo Zoom meeting was detected and captured, and capture stopped by itself 60&nbsp;s after it ended. <strong>By the user's decision</strong> Discord is manual-only (record it with <code>record</code>), because a muted Discord room keeps the microphone in use all day. <strong>Not yet proven live:</strong> a call in a browser (a Google Meet test is planned once most features exist). (System audio with another speaker on Zoom was already proven live on 2026-12-01.)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-02 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">A call assistant you have to remember to start each morning misses the call you forgot it for. And a watcher running out of sight, with no sign it is there or whether it can record, is one nobody can trust (REQ-025, REQ-026).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user on a Mac, who wants calls caught without thinking about it, and who needs to see at a glance that MeetingMind is running and able to record.</div>
+          <div class="bc-label">So that</div><div class="bc-value">With <em>Start at login</em> on, MeetingMind starts by itself after a login and sits in the menu bar as a small waveform icon, with no window and no Dock icon. Its menu says what it is doing, and says plainly &ldquo;Not recording: permissions missing&rdquo; when macOS has not allowed the microphone or system audio, with a <em>Grant permissions&hellip;</em> item. Every launch is logged as manual or automatic. <strong>Proven live on the user's Mac:</strong> after a restart macOS started it, the icon was confirmed on screen, and the audit trail says <code class="path">app.started {'startup': 'automatic'}</code>. <strong>By the user's decision</strong> REQ-025 now says &ldquo;at login&rdquo;, not &ldquo;at boot&rdquo;: no menu-bar app can run before someone logs in. <strong>Not yet seen live:</strong> the clean quit at logout with the newest build (tested with a real quit request). macOS only.</div>
         </div>
       </div>
     </div>

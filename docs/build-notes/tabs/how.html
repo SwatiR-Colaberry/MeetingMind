@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">187 / 187 passing</span>
+        <span class="pill">229 / 229 passing</span>
       </div>
-      <p class="explain">Latest run, at the third STORY-001 close-out (2026-12-02, commit 3f813cf): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>159 passed</strong> (14 mic detection, 23 audit trail, 12 close-out tools, 10 delete, 44 detection engine, 36 Mac capture, 6 manual record, 6 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-002 close-out (2026-12-02, commit 306d6c5): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>201 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 10 delete, 44 detection engine, 36 Mac capture, 6 manual record, 22 menu bar, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump new" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump new" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -312,7 +312,7 @@ verify(): no problems</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state">Closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -625,6 +625,114 @@ meetings: 1   verify(): no problems</div>
 11:56:05.922  capture.stopped    call ended
 11:56:05.981  meeting.ended      no call audio and no in-call state for 60s
 verify(): no problems   microphone 4.5 MB, system_audio 4.5 MB, 0 gaps</div>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  L["&lt;b&gt;Login: LaunchAgent&lt;/b&gt;&lt;br/&gt;only if Start at login is on&lt;br/&gt;&lt;i&gt;--startup automatic&lt;/i&gt;"]
+  H["&lt;b&gt;Opened by hand&lt;/b&gt;&lt;br/&gt;&lt;i&gt;--startup manual&lt;/i&gt;"]
+  A["&lt;b&gt;MeetingMind.app&lt;/b&gt;&lt;br/&gt;menu-bar icon, no Dock icon&lt;br/&gt;&lt;i&gt;one copy at a time&lt;/i&gt;"]
+  W["&lt;b&gt;Watcher: meetingmind run&lt;/b&gt;&lt;br/&gt;app.started manual or automatic&lt;br/&gt;&lt;i&gt;stops if the app is gone&lt;/i&gt;"]
+  P["&lt;b&gt;Permission check&lt;/b&gt;&lt;br/&gt;at launch, menu open, every 60 s"]
+  OK["&lt;b&gt;Watching for calls&lt;/b&gt;"]
+  NO["&lt;b&gt;Not recording: permissions missing&lt;/b&gt;&lt;br/&gt;Grant permissions&amp;hellip;"]
+  Q["&lt;b&gt;Quit, logout or restart&lt;/b&gt;&lt;br/&gt;watcher stopped first"]
+  L --&gt; A
+  H --&gt; A
+  A --&gt; W
+  A --&gt; P
+  P --&gt;|granted| OK
+  P --&gt;|missing| NO
+  A --&gt; Q
+  class OK good
+  class NO bad
+  class Q accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="At login the LaunchAgent starts MeetingMind.app, or the user opens it. The app shows its menu-bar icon and starts the watcher, which logs the startup mode. A permission check decides whether the menu says Watching for calls or Not recording: permissions missing. Quitting, logging out or restarting stops the watcher first.">
+          <defs>
+            <marker id="arrow-s002" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Login agent or by hand</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">automatic / manual</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="32" font-size="11">MeetingMind.app</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">icon in the menu bar</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">Watcher</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">logs app.started + mode</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" class="diagram-accent"></rect>
+          <text x="560" y="32" font-size="11" class="diagram-accent-text">Quit / logout</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">watcher stopped first</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s002)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s002)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s002)"></line>
+          <line x1="240" y1="70" x2="180" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s002)"></line>
+          <line x1="300" y1="70" x2="460" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s002)"></line>
+          <rect x="40" y="170" width="280" height="56" rx="4" class="diagram-good"></rect>
+          <text x="50" y="192" font-size="11" class="diagram-good-text">Permissions granted</text>
+          <text x="50" y="210" font-size="9.5" class="diagram-eg">menu: Watching for calls</text>
+          <rect x="380" y="170" width="300" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="390" y="192" font-size="11" class="diagram-bad-text">Not recording: permissions missing</text>
+          <text x="390" y="210" font-size="9.5" class="diagram-eg">warning icon, Grant permissions&#8230;</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">python3 -m meetingmind autostart on</code>, or <em>Start at login</em> in the menu, writes one file: <code class="path">~/Library/LaunchAgents/com.meetingmind.agent.plist</code>. At the next login macOS starts the app with <code class="path">--startup automatic</code>. <em>Off</em> deletes the file; each real change writes a <code class="path">settings.changed</code> audit line.</li>
+        <li><code class="path">MeetingMind.app</code> (Swift, <code class="path">native/macos/menubar.swift</code>, built by <code class="path">scripts/build_menubar.sh</code>) shows a waveform icon and no Dock icon. A lock file keeps it to one copy, so the login agent plus a double-click never start two watchers.</li>
+        <li>It starts the watcher, <code class="path">python3 -m meetingmind run --startup &lt;mode&gt; --parent-pid &lt;app&gt;</code>. The watcher's first act is one <code class="path">app.started</code> audit line with the mode. If the app dies, the watcher sees its parent is gone and stops: no watching without the icon.</li>
+        <li>Two seconds after launch the app checks the icon is really on screen (a full menu bar hides icons silently). If it is hidden, the log says so and one small window explains. The first time it is visible, one window says MeetingMind runs in the menu bar.</li>
+        <li>The app asks <code class="path">meetingmind permissions --json</code> at launch, when the menu opens and every 60&nbsp;s. Until it answers, the menu says &ldquo;checking permissions&hellip;&rdquo;. If the microphone or Screen &amp; System Audio Recording is not allowed, the icon turns to a warning and the menu reads &ldquo;Not recording: permissions missing&rdquo;. <em>Grant permissions&hellip;</em> shows the macOS prompts, then opens System Settings for anything macOS will not ask again.</li>
+        <li>If the watcher stops on its own it is restarted after 2, 4 and 8&nbsp;s, at most 3 times in 10 minutes; then the icon shows a warning and <em>Restart watcher</em> appears.</li>
+        <li>Quit from the menu, a macOS quit request (logout, restart) or SIGTERM all take one path: SIGTERM to the watcher so it records its quit gap, up to 5&nbsp;s to stop, then the app exits.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 of 3 criteria &middot; 42 new tests &middot; 1 live restart</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m pytest tests/test_menubar.py tests/test_autostart.py</code> at the close-out, 2026-12-02 (the menu-bar tests build and run the real app with a stand-in watcher; nothing records):</p>
+        <div class="log"><span class="k">✔</span> bundle is a menu-bar app
+<span class="k">✔</span> shows icon and starts the watcher in automatic mode
+<span class="k">✔</span> opened by hand is manual
+<span class="k">✔</span> a second copy exits and starts no second watcher
+<span class="k">✔</span> reports whether the icon is visible &middot; a hidden icon is reported
+<span class="k">✔</span> quit stops the watcher first &middot; a macOS quit request stops the watcher first
+<span class="k">✔</span> watcher stops by itself when the app is killed
+<span class="k">✔</span> a watcher that keeps stopping is restarted three times then flagged
+<span class="k">✔</span> missing permissions are shown not hidden &middot; a permission granted later is noticed
+<span class="k">✔</span> grant permissions asks macOS &middot; opens Settings for what macOS will not ask again
+<span class="k">✔</span> a failed check is logged and never reported as granted
+<span class="k">✔</span> the menu bar message is shown once &middot; the app still works while it is open (review fix)
+<span class="k">✔</span> on writes a LaunchAgent that starts the app in automatic mode &middot; on twice is one file
+<span class="k">✔</span> off removes it, and off again changes nothing &middot; off that cannot delete fails loudly
+<span class="k">✔</span> status of a corrupt LaunchAgent is an error, not a crash (review fix)
+34 tests · OK   (plus 8 new runner tests: startup mode, parent check, permissions --json)</div>
+        <p class="explain">Live, on the user's Mac on 2026-12-02 (UTC times from <code class="path">logs/meetingmind.log</code>), Start at login turned on, then the Mac restarted:</p>
+        <div class="log">14:18:57  Start at login is now on
+14:37:51  menu bar icon shown (startup automatic)        &larr; after the restart, nobody opened it
+14:37:51  [MeetingMind] started (automatic)              audit: app.started {'startup': 'automatic'}
+14:37:53  menu bar icon is visible                       frame x=1146, occlusion visible
+17:42:52  status: Watching for calls; checking permissions&hellip;   &larr; the 6a build, opened by hand
+17:42:54  showing the one-time menu bar message
+17:43:13  status: Not recording: permissions missing (microphone, system audio)
+$ python3 -m meetingmind autostart status
+start at login: on</div>
+        <p class="explain">The last line is honest, not a fault: each ad-hoc rebuild is a new signature, so macOS forgot the earlier permissions, and the watcher said the same. The 21&nbsp;s before it is the review's bug below: the message window held up the answer until OK was clicked.</p>
       </div>
     </div>
 

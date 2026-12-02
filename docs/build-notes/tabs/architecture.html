@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump new" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump new" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -164,7 +164,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state">Closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -333,6 +333,81 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Label from the window title (sometimes wrong), label every browser call &ldquo;meet&rdquo; (wrong for Zoom, Teams and Webex on the web), or <code class="path">other</code> (always true, less informative).</div>
             <div class="field-label">Decision</div><div class="field-value muted"><code class="path">other</code> for now. The user plans a live Google Meet test once most features are built; naming the service (a browser extension or accessibility access) is decided then.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Any page that uses the microphone (dictation, a voice search) is detected as a call; the private &ldquo;Not a meeting?&rdquo; alert is the remedy, and it has no button until STORY-003/004.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">25</span>
+          <span class="item-title">Should the menu-bar icon come from a small Swift app or from Python?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A small Swift app, <code class="path">MeetingMind.app</code>, built with <code class="path">swiftc</code> like the <code class="path">mmcapture</code> helper. It shows the icon, has no Dock icon, and runs <code class="path">python3 -m meetingmind run</code> as a child process.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Swift: no new package, all native code in <code class="path">native/macos/</code>, but a second language in the app. Python with rumps or PyObjC: one language, but a third-party package to install, and neither is installed here.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision (asked first, because the story said &ldquo;OS-specific APIs&rdquo; without naming one): the Swift app. STORY-004's capture indicator can later change the same icon.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The app and the watcher are two processes, so each has to notice when the other stops; that is why the watcher takes <code class="path">--parent-pid</code>.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">26</span>
+          <span class="item-title">How should Start at login be registered: a LaunchAgent or Apple's <code class="path">SMAppService</code>?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A per-user LaunchAgent, <code class="path">~/Library/LaunchAgents/com.meetingmind.agent.plist</code>, written by <code class="path">autostart on</code> and deleted by <code class="path">autostart off</code> or the menu item.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted"><code class="path">SMAppService</code> is Apple's modern login-item API, but needs a properly bundled and signed app and is harder to undo from the command line. A LaunchAgent needs no signing, is one file to test, and macOS still lists it under Login Items.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: the LaunchAgent. Turning it off is always one deleted file, which covers the failure path &ldquo;user cannot disable auto-start&rdquo;.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A signed, notarized release would likely move to <code class="path">SMAppService</code>; the menu item would not change.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">27</span>
+          <span class="item-title">REQ-025 says &ldquo;when the laptop boots&rdquo;. Can that be met?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Not by a menu-bar app: macOS shows the menu bar only after someone logs in, and nothing can be put in it before. A reboot still passes in practice, because the user logs in afterwards and the app starts then.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Keep the wording and run a background service at boot (no icon, and no user to ask about permissions), or reword the requirement to what a menu-bar app can promise.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: REQ-025 now reads &ldquo;start automatically when the user logs in, if enabled by the user&rdquo;, with the reason written beside it.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The portal's copy of the requirement still says &ldquo;boots&rdquo; until the plan is updated there.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">28</span>
+          <span class="item-title">The live restart showed macOS quits apps at logout with a quit request, not SIGTERM. How should the app handle it?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Exactly like the Quit menu item. The app answers AppKit's standard quit callback: it logs &ldquo;macOS asked MeetingMind to quit&rdquo;, sends the watcher SIGTERM so it records its quit gap, waits up to 5&nbsp;s, then exits.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Rely on the parent-pid safety net, which already stopped the watcher (but through the backup path), or handle the request directly. Testing it needed a real quit request: sent by process id, so it reaches only the test build and needs no Accessibility access, which the user had turned down.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: handle it directly (step 6c), and keep the safety net for crashes.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Seen in tests with a real quit request; the first logout with the new build will confirm it on the user's Mac.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">29</span>
+          <span class="item-title">Should the menu say when MeetingMind cannot record, and offer to fix it?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes. The watcher already refused to record without permission, but the menu said &ldquo;Watching for calls&rdquo; regardless. Now the app checks permissions at launch, when the menu opens and every 60&nbsp;s; a missing one shows a warning icon, &ldquo;Not recording: permissions missing&rdquo; and <em>Grant permissions&hellip;</em>. A one-time window says the app lives in the menu bar.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Check on a timer (a python start every 60&nbsp;s) or only when the menu opens (cheaper, but the icon could stay wrong for hours). Open System Settings straight away, or show the macOS prompts first (macOS asks only once, so the prompts help only the first time).</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision (step 6a): timer plus menu open; prompts first, then System Settings for whatever is still missing; the message once, and only once the icon is confirmed visible.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">&ldquo;Watching&rdquo; while unable to record would be found out only after a meeting went unrecorded. The check is the same one the watcher makes, so the two cannot disagree.</div>
           </div>
         </div>
       </details>
