@@ -104,7 +104,10 @@ Fulfilled by: STORY-012
 
 ### REQ-025 — Functional · must
 
-The system must start automatically when the laptop boots, if enabled by the user.
+The system must start automatically when the user logs in, if enabled by the user.
+
+(Was "when the laptop boots". macOS has no menu bar before login, so a menu-bar app cannot
+start earlier. See docs/decisions/STORY-002-menu-bar.md, D3.)
 
 Fulfilled by: STORY-002
 

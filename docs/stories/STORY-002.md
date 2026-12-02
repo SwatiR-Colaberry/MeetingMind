@@ -32,8 +32,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given the user has enabled auto-start, when the laptop boots, then the application starts automatically and runs in the system tray.
-- [ ] Given the application is running, when the user checks the system tray, then the application is visible there.
-- [ ] Trust: When the application starts, an entry is logged indicating the startup mode (manual/automatic).
+- [x] Given the user has enabled auto-start, when the laptop boots, then the application starts automatically and runs in the system tray.
+- [x] Given the application is running, when the user checks the system tray, then the application is visible there.
+- [x] Trust: When the application starts, an entry is logged indicating the startup mode (manual/automatic).
 
 When every box above is ticked, stop and show the demo.

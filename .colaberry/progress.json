@@ -34,7 +34,7 @@
           "passed": true
         },
         {
-          "text": "Trust — no tab shows a number, a connection or a result the project has not actually produced.",
+          "text": "Trust \u2014 no tab shows a number, a connection or a result the project has not actually produced.",
           "passed": true
         }
       ],
@@ -149,21 +149,39 @@
       "criteria": [
         {
           "text": "Given the user has enabled auto-start, when the laptop boots, then the application starts automatically and runs in the system tray.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given the application is running, when the user checks the system tray, then the application is visible there.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: When the application starts, an entry is logged indicating the startup mode (manual/automatic).",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "native/macos/menubar.swift",
+        "native/macos/MenuBar-Info.plist",
+        "scripts/build_menubar.sh",
+        "meetingmind/autostart.py",
+        "meetingmind/runner.py",
+        "docs/REQUIREMENTS.md",
+        "docs/decisions/STORY-002-menu-bar.md",
+        "tests/test_menubar.py",
+        "tests/test_autostart.py",
+        "tests/test_runner.py",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-002.json",
+        "docs/stories/STORY-002.md"
+      ],
+      "tests_added": [
+        "tests/test_menubar.py",
+        "tests/test_autostart.py",
+        "tests/test_runner.py"
+      ],
+      "notes": "macOS menu-bar app (native/macos/menubar.swift, built by scripts/build_menubar.sh) runs the watcher as a child with --parent-pid; per-user LaunchAgent for start at login (meetingmind/autostart.py, menu toggle and CLI). All 3 criteria checked live on the user's Mac 2026-12-02: after a restart macOS started the app itself (log 'menu bar icon shown (startup automatic)', audit app.started {'startup': 'automatic'}); the icon was confirmed visible on screen (occlusion check, log x=1146) and used; manual opens log 'manual'. REQ-025 reworded from 'boots' to 'logs in' (decision D3): a menu-bar app cannot run before login. Also: macOS quit request at logout now stops the watcher cleanly (D4); menu says 'Not recording: permissions missing' with 'Grant permissions...' (D5); one-time menu-bar message. Close-out review fixed: message window blocked the main queue (quit waited for OK), silent except in autostart tidy-up, unrecorded repair of an unreadable LaunchAgent, 'autostart status' traceback on a corrupt plist. Not yet seen live: the clean quit at logout with the new build (tested with a real quit request), and 'Grant permissions...' on a real denial (tested with a fake helper). Windows/Linux tray not built (macOS only).",
+      "updated_at": "2026-12-02T17:48:05Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,
@@ -2187,7 +2205,7 @@
           "passed": true
         },
         {
-          "text": "Trust — no sample row breaks a guardrail in the plan, and no restricted field holds a value.",
+          "text": "Trust \u2014 no sample row breaks a guardrail in the plan, and no restricted field holds a value.",
           "passed": true
         }
       ],

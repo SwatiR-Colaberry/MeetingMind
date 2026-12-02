@@ -3,10 +3,11 @@
     python3 -m meetingmind run                 detect calls and capture them (Ctrl+C stops)
     python3 -m meetingmind record [--label X] [--platform discord] [--mic-only]
                                                record now, everyone has agreed (Ctrl+C stops)
-    python3 -m meetingmind permissions [--request]
+    python3 -m meetingmind permissions [--request] [--json]
     python3 -m meetingmind export-wav FILE.mma OUT.wav    plain audio to listen to (NOT encrypted)
     python3 -m meetingmind delete MEETING-ID [--yes]       remove a meeting's recordings for good
     python3 -m meetingmind transcription-setup [--model auto|large-v3-turbo|small|base]
+    python3 -m meetingmind autostart on|off|status [--app PATH]   start in the menu bar at login
 
 On quit, every meeting still capturing gets a "quit" gap starting at that moment
 (Engine.shutdown), then every running capture is stopped. Started again during the same call,
@@ -14,12 +15,13 @@ MeetingMind resumes it and says so; otherwise the gap stays open until the meeti
 """
 import argparse
 import getpass
+import json
 import os
 import signal
 import sys
 import threading
 import traceback
-from typing import Optional
+from typing import Callable, Optional
 
 from .adapters import (AudioActivityDetector, CaptureError, DetectorError, LogAlerts,
                        ProcessDetector)
@@ -27,7 +29,7 @@ from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
 from .mac_capture import MacCapture
-from . import delete_meeting, manual_record, transcription_settings
+from . import autostart, delete_meeting, manual_record, transcription_settings
 from .store import PLATFORMS, Store
 
 
@@ -36,12 +38,27 @@ def default_data_dir() -> str:
 
 
 def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
-             max_ticks: Optional[int] = None, log=sys.stderr) -> int:
+             max_ticks: Optional[int] = None, log=sys.stderr,
+             parent_alive: Optional[Callable[[], bool]] = None) -> int:
     """Ticks until stop is set. A failing tick is logged and written to the audit trail once
-    per distinct error (not every few seconds), and the loop carries on."""
+    per distinct error (not every few seconds), and the loop carries on.
+
+    parent_alive, when given, is checked before every tick. Once it says False the loop
+    stops exactly as on Ctrl+C. The menu-bar app uses it (run --parent-pid): if the app dies,
+    its icon is gone, and the watcher must not go on detecting and recording unseen."""
     ticks, last_error, recording = 0, None, set()
     try:
         while not stop.is_set() and (max_ticks is None or ticks < max_ticks):
+            if parent_alive is not None and not parent_alive():
+                print("[MeetingMind] parent gone: the menu-bar app is no longer running; "
+                      "stopping", file=log)
+                try:
+                    store.audit("app.parent_gone", "error",
+                                detail={"reason": "menu-bar app no longer running"})
+                except Exception as audit_error:
+                    print("[MeetingMind] could not write parent_gone to the audit trail: %s"
+                          % audit_error, file=log)
+                break
             ticks += 1
             try:
                 engine.tick()
@@ -104,25 +121,49 @@ def choose_detector(helper: str, log=sys.stderr, open_calls=None):
     return mic
 
 
+STARTUP_MODES = ("manual", "automatic")
+
+
+def parent_check(parent_pid: Optional[int], getppid=os.getppid) -> Optional[Callable[[], bool]]:
+    """True while the process that started us is still our parent. When a parent dies, macOS
+    hands its children to launchd, so getppid() changes; that is the signal to stop."""
+    if parent_pid is None:
+        return None
+    return lambda: getppid() == parent_pid
+
+
+def log_startup(store, mode: str, log=None) -> None:
+    """One app.started line per launch, saying how it was started (STORY-002 trust criterion).
+    "automatic" only comes from the login LaunchAgent (autostart.py); anything else is manual.
+    Every launch is a real event, so this is deliberately not deduplicated."""
+    if mode not in STARTUP_MODES:
+        raise ValueError("startup mode must be one of %s" % ", ".join(STARTUP_MODES))
+    store.audit("app.started", "ok", None, {"startup": mode, "pid": os.getpid()})
+    print("[MeetingMind] started (%s)" % mode, file=log or sys.stderr)
+
+
 def cmd_run(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
-    capture = _capture(a.data_dir, a.helper)
-    print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
-          file=sys.stderr)
-    capture.prepare()
-    perms = capture.permissions()
-    print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
     store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
-    open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()}
-    engine = Engine(store, choose_detector(capture.helper, open_calls=open_calls), capture,
-                    LogAlerts())
-    stop = threading.Event()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: stop.set())
-    print("[MeetingMind] watching for calls every %ss; Ctrl+C to quit" % a.interval,
-          file=sys.stderr)
     try:
-        run_loop(engine, capture, store, a.interval, stop)
+        # First, so a start that fails later (Keychain, permissions) is still on record.
+        log_startup(store, a.startup)
+        capture = _capture(a.data_dir, a.helper)
+        print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
+              file=sys.stderr)
+        capture.prepare()
+        perms = capture.permissions()
+        print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
+        open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()}
+        engine = Engine(store, choose_detector(capture.helper, open_calls=open_calls), capture,
+                        LogAlerts())
+        stop = threading.Event()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, lambda *_: stop.set())
+        print("[MeetingMind] watching for calls every %ss; Ctrl+C to quit" % a.interval,
+              file=sys.stderr)
+        run_loop(engine, capture, store, a.interval, stop,
+                 parent_alive=parent_check(a.parent_pid))
     finally:
         store.close()
     return 0
@@ -152,9 +193,16 @@ def cmd_record(a) -> int:
 
 
 def cmd_permissions(a) -> int:
+    """--json: one line, {"microphone": ..., "system_audio": ...} with granted, denied or
+    unsupported. The menu-bar app reads it. If the helper cannot answer, exit 1 and print
+    nothing on stdout, so no caller mistakes silence for "granted"."""
     capture = _capture(a.data_dir, a.helper)
-    perms = capture.request_permissions() if a.request else capture.permissions()
-    print(perms)
+    try:
+        perms = capture.request_permissions() if a.request else capture.permissions()
+    except CaptureError as e:
+        print("[MeetingMind] cannot check permissions: %s" % e, file=sys.stderr)
+        return 1
+    print(json.dumps(perms, sort_keys=True) if a.json else perms)
     return 0
 
 
@@ -218,6 +266,33 @@ def cmd_transcription_setup(a) -> int:
     return 0
 
 
+def cmd_autostart(a, home=None) -> int:
+    if a.action != "status":
+        os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
+        store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+        try:
+            if a.action == "on":
+                changed = autostart.enable(a.app or autostart.default_app_path(), a.data_dir,
+                                           store, home)
+            else:
+                changed = autostart.disable(store, home)
+        except autostart.AutostartError as e:
+            print("[MeetingMind] %s" % e, file=sys.stderr)
+            return 1
+        finally:
+            store.close()
+        print("auto-start turned %s" % a.action if changed else "auto-start already %s" % a.action)
+    try:
+        text = autostart.report(home)
+        enabled, problems = autostart.status(home)
+    except autostart.AutostartError as e:
+        print("[MeetingMind] %s; run 'autostart on' to replace it, or 'autostart off' to "
+              "remove it" % e, file=sys.stderr)
+        return 1
+    print(text)
+    return 1 if problems else 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m meetingmind")
     p.add_argument("--data-dir", default=default_data_dir())
@@ -225,6 +300,10 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run")
     r.add_argument("--interval", type=float, default=2.0)
+    r.add_argument("--startup", default="manual", choices=STARTUP_MODES,
+                   help="how this launch began; the login LaunchAgent passes automatic")
+    r.add_argument("--parent-pid", type=int, default=None,
+                   help="stop when this process (the menu-bar app) is gone")
     r.set_defaults(func=cmd_run)
     m = sub.add_parser("record", help="record now; only when everyone on the call agreed")
     m.add_argument("--label", default=None, help="a name for this recording")
@@ -233,6 +312,7 @@ def main(argv=None) -> int:
     m.set_defaults(func=cmd_record)
     q = sub.add_parser("permissions")
     q.add_argument("--request", action="store_true", help="show the macOS prompts")
+    q.add_argument("--json", action="store_true", help="one JSON line (for the menu-bar app)")
     q.set_defaults(func=cmd_permissions)
     x = sub.add_parser("export-wav")
     x.add_argument("file")
@@ -246,5 +326,9 @@ def main(argv=None) -> int:
     t.add_argument("--model", default=None,
                    choices=[transcription_settings.AUTO] + transcription_settings.MODEL_NAMES)
     t.set_defaults(func=cmd_transcription_setup)
+    s = sub.add_parser("autostart", help="start MeetingMind in the menu bar at login, or not")
+    s.add_argument("action", choices=["on", "off", "status"])
+    s.add_argument("--app", default=None, help="path to MeetingMind.app (default build/)")
+    s.set_defaults(func=cmd_autostart)
     a = p.parse_args(argv)
     return a.func(a)

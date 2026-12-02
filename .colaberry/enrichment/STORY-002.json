@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-002",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-02T18:00:00Z",
+  "sourceCommitSha": "8277da4",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "MeetingMind runs as a macOS menu-bar app (MeetingMind.app, Swift, no Dock icon) that starts the Python watcher as a child process with --parent-pid; if the app dies, the watcher stops by itself, so it never watches without the icon on screen.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "dimension": "systems",
+      "value": "Start at login is one per-user LaunchAgent file, ~/Library/LaunchAgents/com.meetingmind.agent.plist, written or deleted by 'python3 -m meetingmind autostart on|off' or the menu's 'Start at login' item; it starts the app with --startup automatic.",
+      "evidence": "meetingmind/autostart.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "Every launch writes one app.started audit line with startup manual or automatic, before anything else that could fail.",
+      "evidence": "meetingmind/runner.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "The menu shows 'Not recording: permissions missing' when the microphone or Screen & System Audio Recording permission is missing, and offers 'Grant permissions\u2026'.",
+      "evidence": "native/macos/menubar.swift"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The menu-bar icon is a small Swift app built with swiftc, not a Python tray library.",
+      "rationale": "Swift is already in the toolchain for mmcapture; no new third-party dependency (D1).",
+      "evidence": "docs/decisions/STORY-002-menu-bar.md"
+    },
+    {
+      "statement": "Start at login uses a per-user LaunchAgent, not SMAppService.",
+      "rationale": "Needs no code signing and is undone by deleting one file (D2).",
+      "evidence": "docs/decisions/STORY-002-menu-bar.md"
+    },
+    {
+      "statement": "REQ-025 reads 'when the user logs in', not 'when the laptop boots'.",
+      "rationale": "A menu-bar app cannot run before a user logs in (D3).",
+      "evidence": "docs/REQUIREMENTS.md"
+    },
+    {
+      "statement": "A macOS quit request (logout, restart) is handled like the Quit menu item: stop the watcher with SIGTERM first.",
+      "rationale": "Found in the live restart test: logout sent a quit request, and only the parent-pid safety net stopped the watcher (D4).",
+      "evidence": "tests/test_menubar.py"
+    },
+    {
+      "statement": "The menu never shows 'Watching for calls' without a confirmed permission answer; missing permissions are shown and can be granted from the menu.",
+      "rationale": "Watching while unable to record is a quiet lie the user discovers only after a lost meeting (D5).",
+      "evidence": "docs/decisions/STORY-002-menu-bar.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "macOS only: no Windows or Linux tray or auto-start.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "statement": "The app is ad-hoc signed; each rebuild is a new signature, so macOS asks for microphone and system-audio permission again.",
+      "evidence": "scripts/build_menubar.sh"
+    },
+    {
+      "statement": "The app runs the watcher from the repo with this machine's python3; moving the repo needs a rebuild.",
+      "evidence": "scripts/build_menubar.sh"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_menubar.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_autostart.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_runner.py"
+    }
+  ],
+  "measurementEvents": []
+}
