@@ -6,6 +6,7 @@
     python3 -m meetingmind permissions [--request]
     python3 -m meetingmind export-wav FILE.mma OUT.wav    plain audio to listen to (NOT encrypted)
     python3 -m meetingmind delete MEETING-ID [--yes]       remove a meeting's recordings for good
+    python3 -m meetingmind transcription-setup [--model auto|large-v3-turbo|small|base]
 
 On quit, every meeting still capturing gets a "quit" gap starting at that moment
 (Engine.shutdown), then every running capture is stopped. Started again during the same call,
@@ -25,7 +26,7 @@ from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
 from .mac_capture import MacCapture
-from . import delete_meeting, manual_record
+from . import delete_meeting, manual_record, transcription_settings
 from .store import PLATFORMS, Store
 
 
@@ -186,6 +187,19 @@ def cmd_delete(a, ask=input) -> int:
     return 0
 
 
+def cmd_transcription_setup(a) -> int:
+    os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
+    if a.model is not None:
+        store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+        try:
+            _, changed = transcription_settings.save_model(a.data_dir, a.model, store)
+        finally:
+            store.close()
+        print("model set to %s" % a.model if changed else "model already %s" % a.model)
+    print(transcription_settings.report(a.data_dir))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m meetingmind")
     p.add_argument("--data-dir", default=default_data_dir())
@@ -210,5 +224,9 @@ def main(argv=None) -> int:
     d.add_argument("meeting_id")
     d.add_argument("--yes", action="store_true", help="do not ask to confirm")
     d.set_defaults(func=cmd_delete)
+    t = sub.add_parser("transcription-setup", help="show or set the on-device Whisper model")
+    t.add_argument("--model", default=None,
+                   choices=[transcription_settings.AUTO] + transcription_settings.MODEL_NAMES)
+    t.set_defaults(func=cmd_transcription_setup)
     a = p.parse_args(argv)
     return a.func(a)

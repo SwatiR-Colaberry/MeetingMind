@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -49,6 +50,19 @@ class ManualRecordCase(unittest.TestCase):
 
     def run_for(self, seconds, **kw):
         threading.Timer(seconds, self.stop.set).start()
+        kw.setdefault("poll_s", 0.05)
+        return manual_record.record(self.store, self.capture, self.stop, log=self.log, **kw)
+
+    def run_until(self, text, timeout=10.0, **kw):
+        """Record until `text` shows in the log (capped), not for a fixed time: under load the
+        helper takes longer to start, and a fixed window misses the crash it waits for."""
+        def watch():
+            deadline = time.monotonic() + timeout
+            while text not in self.log.getvalue() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            time.sleep(0.1)                       # let the loop write what follows the line
+            self.stop.set()
+        threading.Thread(target=watch, daemon=True).start()
         kw.setdefault("poll_s", 0.05)
         return manual_record.record(self.store, self.capture, self.stop, log=self.log, **kw)
 
@@ -116,7 +130,7 @@ class ManualRecordCrashTest(ManualRecordCase):
     mode = "crash"                                # helper dies ~0.3 s after each start
 
     def test_helper_death_is_a_gap_and_capture_restarts(self):
-        ended = self.run_for(1.0)
+        ended = self.run_until("recording again")
         mid = ended["id"]
         gaps = self.store.gaps(mid)
         self.assertGreaterEqual(len(gaps), 1)
@@ -137,7 +151,7 @@ class ManualRecordCrashTest(ManualRecordCase):
             real_start(mid, sources)
 
         self.capture.start = start
-        ended = self.run_for(1.0, max_restarts=2)
+        ended = self.run_until("NOT RECORDING", max_restarts=2)
         mid = ended["id"]
         self.assertEqual(len(calls), 3)                            # first start + 2 restarts
         self.assertEqual(len(self.store.entries(mid, "capture.restart_failed")), 2)
