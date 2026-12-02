@@ -6,6 +6,8 @@
 //   mmcapture permissions            one JSON line: {"microphone": ..., "system_audio": ...}
 //   mmcapture request-permissions    asks macOS for both, then prints the same JSON line
 //   mmcapture record --sources microphone,system_audio
+//   mmcapture audio-activity         one JSON line: every process doing audio I/O now,
+//                                    [{"pid", "bundle", "input", "output"}] (macOS 14+)
 //
 // record writes frames to stdout: 1 type byte, a 4-byte big-endian length, the payload.
 //   'E' a JSON event: recording | paused | resumed | stopped | error
@@ -13,10 +15,12 @@
 // It reads one command per line on stdin: pause | resume | stop. End of stdin means the
 // parent is gone, so it stops: a helper never records on its own.
 //
-// Exit codes: 0 stopped, 2 bad usage or permission missing, 3 capture failed, 4 parent gone.
+// Exit codes: 0 stopped, 2 bad usage or permission missing, 3 capture failed, 4 parent gone,
+// 5 audio-activity unsupported (macOS before 14), 6 audio-activity could not be read.
 // Built for macOS 13+ (ScreenCaptureKit captures audio from 13). See scripts/build_mmcapture.sh.
 
 import AVFoundation
+import CoreAudio
 import CoreGraphics
 import CoreMedia
 import Foundation
@@ -492,12 +496,67 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 // ---- main -------------------------------------------------------------------------------
 
+// ---- audio activity (call detection) -----------------------------------------------------
+//
+// Core Audio keeps one "process object" per process that uses audio. Whether its input is
+// running says the process is using a microphone now: a call app doing that is in a call.
+// Reading these needs no permission, and no audio is read.
+
+func audioProperty<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
+                      _ initial: T) -> T? {
+    var address = AudioObjectPropertyAddress(mSelector: selector,
+                                             mScope: kAudioObjectPropertyScopeGlobal,
+                                             mElement: kAudioObjectPropertyElementMain)
+    var value = initial
+    var size = UInt32(MemoryLayout<T>.size)
+    let status = withUnsafeMutablePointer(to: &value) {
+        AudioObjectGetPropertyData(object, &address, 0, nil, &size, $0)
+    }
+    return status == noErr ? value : nil
+}
+
+@available(macOS 14.0, *)
+func printAudioActivity() {
+    let system = AudioObjectID(kAudioObjectSystemObject)
+    var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList,
+                                             mScope: kAudioObjectPropertyScopeGlobal,
+                                             mElement: kAudioObjectPropertyElementMain)
+    var size: UInt32 = 0
+    var status = AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size)
+    guard status == noErr else {
+        FileHandle.standardError.write("mmcapture: process list size: \(status)\n".data(using: .utf8)!)
+        exit(6)
+    }
+    var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+    status = AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids)
+    guard status == noErr else {
+        FileHandle.standardError.write("mmcapture: process list: \(status)\n".data(using: .utf8)!)
+        exit(6)
+    }
+    var rows: [[String: Any]] = []
+    for id in ids {
+        // A process can go away between the list and these reads: skip it, it is not in a call.
+        guard let pid = audioProperty(id, kAudioProcessPropertyPID, pid_t(0)),
+              let input = audioProperty(id, kAudioProcessPropertyIsRunningInput, UInt32(0)),
+              let output = audioProperty(id, kAudioProcessPropertyIsRunningOutput, UInt32(0))
+        else { continue }
+        var bundle = ""
+        if let cf = audioProperty(id, kAudioProcessPropertyBundleID, Unmanaged<CFString>?.none),
+           let ref = cf {
+            bundle = ref.takeRetainedValue() as String
+        }
+        rows.append(["pid": Int(pid), "bundle": bundle, "input": input != 0, "output": output != 0])
+    }
+    let data = try! JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys])
+    print(String(data: data, encoding: .utf8)!)
+}
+
 signal(SIGPIPE, SIG_IGN)
 let args = Array(CommandLine.arguments.dropFirst())
 
 func usage() -> Never {
     FileHandle.standardError.write(
-        "usage: mmcapture permissions | request-permissions | record --sources microphone,system_audio\n"
+        "usage: mmcapture permissions | request-permissions | audio-activity | record --sources microphone,system_audio\n"
             .data(using: .utf8)!)
     exit(2)
 }
@@ -509,6 +568,13 @@ case "permissions":
 case "request-permissions":
     requestPermissions()
     exit(0)
+case "audio-activity":
+    if #available(macOS 14.0, *) {
+        printAudioActivity()
+        exit(0)
+    }
+    FileHandle.standardError.write("mmcapture: audio-activity needs macOS 14\n".data(using: .utf8)!)
+    exit(5)
 case "record":
     guard args.count == 3, args[1] == "--sources" else { usage() }
     let sources = Set(args[2].split(separator: ",").map(String.init))

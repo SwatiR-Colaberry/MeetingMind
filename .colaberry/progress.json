@@ -82,7 +82,7 @@
       "criteria": [
         {
           "text": "Given a supported platform is in use, when a meeting starts, then the system detects it and begins audio capture.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given a meeting ends, when the system detects this, then it stops capturing audio.",
@@ -117,15 +117,19 @@
         ".claude/skills/close-story/SKILL.md",
         "tests/test_mac_capture.py",
         "tests/test_runner.py",
-        "tests/fake_mmcapture.py"
+        "tests/fake_mmcapture.py",
+        "tests/test_audio_activity_detector.py",
+        "scripts/demo_mic_detection.py",
+        "docs/decisions/STORY-001-mic-detection.md"
       ],
       "tests_added": [
         "tests/test_detection_engine.py",
         "tests/test_mac_capture.py",
-        "tests/test_runner.py"
+        "tests/test_runner.py",
+        "tests/test_audio_activity_detector.py"
       ],
-      "notes": "Real macOS capture added 2026-12-01: Swift helper native/macos/mmcapture.swift (ScreenCaptureKit system audio + AVAudioEngine mic, macOS 13+) streams PCM to Python; meetingmind/audio_store.py encrypts it (AES-256-GCM, 1 s records, end record, key in the Keychain via keyring); meetingmind/mac_capture.py drives it; meetingmind/runner.py ticks the engine every 2 s. Criterion 2 passes: on a real Zoom call with a phone participant, capture.stopped (call ended) and meeting.ended were written 60 s after Leave Meeting; both tracks recorded both sides (mic peak ~12000, Zoom audio ~16800). Criterion 3 passes (consent.verified + capture.started on every live start). Criterion 1 stays false by the user's decision (docs/decisions Q7): only the Zoom desktop app is detected live; Meet and Zoom in a browser, Discord, Teams, Webex, Skype and WhatsApp calls are not detected yet. Next: detect calls by microphone use (macOS 14+), any browser, Discord added to REQ-001. Live tests found 5 bugs (browser audio silent with a display filter, two calls merged into one meeting, quit not recorded, Ctrl+C killing the helper, double stopped event) and the close-out review 9 more; all fixed with tests. 121 Python + 28 Node tests, scan clean. Not proven: Firefox/Chrome audio, macOS 13/14 machines, a hard kill (no quit gap).",
-      "updated_at": "2026-12-01T12:00:00Z",
+      "notes": "Real macOS capture added 2026-12-01: Swift helper native/macos/mmcapture.swift (ScreenCaptureKit system audio + AVAudioEngine mic, macOS 13+) streams PCM to Python; meetingmind/audio_store.py encrypts it (AES-256-GCM, 1 s records, end record, key in the Keychain via keyring); meetingmind/mac_capture.py drives it; meetingmind/runner.py ticks the engine every 2 s. Criterion 2 passes: on a real Zoom call with a phone participant, capture.stopped (call ended) and meeting.ended were written 60 s after Leave Meeting; both tracks recorded both sides (mic peak ~12000, Zoom audio ~16800). Criterion 3 passes (consent.verified + capture.started on every live start). Criterion 1 stays false by the user's decision (docs/decisions Q7): only the Zoom desktop app is detected live; Meet and Zoom in a browser, Discord, Teams, Webex, Skype and WhatsApp calls are not detected yet. Next: detect calls by microphone use (macOS 14+), any browser, Discord added to REQ-001. Live tests found 5 bugs (browser audio silent with a display filter, two calls merged into one meeting, quit not recorded, Ctrl+C killing the helper, double stopped event) and the close-out review 9 more; all fixed with tests. 121 Python + 28 Node tests, scan clean. Not proven: Firefox/Chrome audio, macOS 13/14 machines, a hard kill (no quit gap). | 2026-12-02 criterion 1: calls detected by microphone use (mmcapture audio-activity, Core Audio process objects, macOS 14+; AudioActivityDetector) for Zoom, Teams, Webex, Skype, WhatsApp and browsers (platform 'other'); Zoom's CptHost kept as a second sign; process list fallback before macOS 14. Live: a solo Zoom meeting was detected, capture started 1.3 s later, stopped 60 s after the call ended, verify() ok. Discord is manual-only by user decision (always-on muted voice room holds the mic). Not yet live-tested: browser calls (Meet test planned once most features exist) and system audio in Zoom with another speaker. Review fixed: restart mid-call split one call into two meetings; non-object rows in helper output crashed a tick.",
+      "updated_at": "2026-12-02T12:30:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

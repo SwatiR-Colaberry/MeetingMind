@@ -21,7 +21,8 @@ import threading
 import traceback
 from typing import Optional
 
-from .adapters import CaptureError, LogAlerts, ProcessDetector
+from .adapters import (AudioActivityDetector, CaptureError, DetectorError, LogAlerts,
+                       ProcessDetector)
 from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
@@ -88,6 +89,21 @@ def _capture(data_dir: str, helper: Optional[str]) -> MacCapture:
     return MacCapture(os.path.join(data_dir, "audio"), KeyringKeyStore(), helper=helper)
 
 
+def choose_detector(helper: str, log=sys.stderr, open_calls=None):
+    """Microphone-use detection where the helper supports it (macOS 14+), with Zoom's in-call
+    process as a second sign; otherwise the process list alone, which cannot see a call start
+    in Discord, Teams or a browser. Says which one it picked."""
+    mic = AudioActivityDetector(helper, processes=ProcessDetector(), open_calls=open_calls)
+    try:
+        mic.poll()
+    except DetectorError as e:
+        print("[MeetingMind] call detection by microphone use unavailable (%s); using the"
+              " process list, which sees only Zoom calls start" % e, file=log)
+        return ProcessDetector()
+    print("[MeetingMind] call detection: microphone use by call apps and browsers", file=log)
+    return mic
+
+
 def cmd_run(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     capture = _capture(a.data_dir, a.helper)
@@ -97,7 +113,9 @@ def cmd_run(a) -> int:
     perms = capture.permissions()
     print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
     store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
-    engine = Engine(store, ProcessDetector(), capture, LogAlerts())
+    open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()}
+    engine = Engine(store, choose_detector(capture.helper, open_calls=open_calls), capture,
+                    LogAlerts())
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())

@@ -213,3 +213,10 @@ browser. A browser in a call with an unknown title is still detected, as platfor
 **Decision (user, 2026-12-01): close STORY-001 now with criterion 1 left false** (criteria 2
 and 3 pass), and build call detection by microphone use, for every browser and Discord, as
 the next step in a fresh session. Discord is to be added to REQ-001.
+
+**Outcome, 2026-12-02.** Built as `mmcapture audio-activity` (see
+`docs/decisions/STORY-001-mic-detection.md`). Two changes from the proposal: browser calls are
+labelled `other`, not from the window title (the front tab is not always the call's tab, so the
+title could name the wrong service); naming Meet is left for the planned live Meet test. And
+Discord is manual-only by the user's decision (an always-on muted voice room holds the mic).
+A solo Zoom meeting was detected and captured live; criterion 1 is recorded as passed.

@@ -32,7 +32,10 @@ class ConsentPending(Exception):
 @dataclass
 class Settings:
     late_joiner: str = "pause_and_alert"
-    excluded_apps: Tuple[str, ...] = ()
+    # Discord is manual-only (`record`): people sit in voice rooms all day, muted, and the
+    # microphone stays in use, so "in the room" cannot be told from "in a meeting"
+    # (docs/decisions/STORY-001-mic-detection.md, Q1). Matched against platform or app name.
+    excluded_apps: Tuple[str, ...] = ("discord",)
     end_silence_s: float = 60.0
     max_start_attempts: int = 3
     max_stop_attempts: int = 3

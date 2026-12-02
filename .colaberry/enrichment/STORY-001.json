@@ -3,7 +3,7 @@
   "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
   "storyId": "STORY-001",
   "projectTruthBaseRevision": 1,
-  "observedAt": "2026-12-01T12:00:00Z",
+  "observedAt": "2026-12-02T12:30:00Z",
   "sourceCommitSha": "20aafc4",
   "factProposals": [
     {
@@ -25,6 +25,11 @@
       "dimension": "systems",
       "value": "Run with: python3 -m meetingmind run (ticks every 2 s); python3 -m meetingmind permissions --request; python3 -m meetingmind export-wav FILE OUT (plain audio, for checking).",
       "evidence": "meetingmind/runner.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "Calls are detected by microphone use: `mmcapture audio-activity` lists Core Audio process objects (pid, bundle id, input/output running) on macOS 14+; a call app or browser with its input running is in a call. `run` falls back to the process list before macOS 14 and says so.",
+      "evidence": "meetingmind/adapters.py"
     }
   ],
   "decisions": [
@@ -87,16 +92,37 @@
       "statement": "Criterion 1 stays false until calls in any browser and in Discord are detected; detection by microphone use is the next step.",
       "rationale": "User Q7: the user joins Meet and Zoom from browsers (Chrome, Firefox, Safari and others) and uses Discord.",
       "evidence": "docs/decisions/STORY-001-mac-capture.md"
+    },
+    {
+      "statement": "A call is detected when a call app or browser has its microphone input running; helper processes map to their app by bundle-id prefix.",
+      "rationale": "The process list cannot tell 'app open' from 'in a call' for Discord, Teams, WhatsApp, Webex, Skype or browsers; mic use can, needs no permission and reads no audio.",
+      "evidence": "docs/decisions/STORY-001-mic-detection.md"
+    },
+    {
+      "statement": "A browser call is recorded as platform 'other' with the browser's name.",
+      "rationale": "The tab using the mic cannot be seen; Meet, Zoom web and Teams web all run in browsers, so 'meet' would often be wrong.",
+      "evidence": "docs/decisions/STORY-001-mic-detection.md"
+    },
+    {
+      "statement": "Discord is manual-only: excluded_apps defaults to ('discord',); Discord meetings use `record`.",
+      "rationale": "User Q1 (2026-12-02): the user sits in a Discord voice room all day, muted; Discord keeps the mic input running, so the whole day would be one meeting.",
+      "evidence": "docs/decisions/STORY-001-mic-detection.md"
+    },
+    {
+      "statement": "A call keeps its id for 60 s after the mic stops, and a restart seeds the detector with the open meetings' call ids.",
+      "rationale": "Muting can stop the input; a restart mid-call must continue the same meeting (found in the close-out review).",
+      "evidence": "meetingmind/adapters.py"
+    },
+    {
+      "statement": "Criterion 1 is met: Zoom live-tested; browser detection built and unit-tested; Discord manual by user decision. A live Google Meet test is planned once most features exist.",
+      "rationale": "Supersedes the Q7 condition (browsers and Discord detected) after the user's 2026-12-02 decisions.",
+      "evidence": "docs/decisions/STORY-001-mic-detection.md"
     }
   ],
   "limitations": [
     {
       "statement": "Two calls at once (D1), calls in a browser tab (D2), breakout rooms (D5), webinars (C5) and calls the user does not own (C6) are open scenarios and not handled.",
       "evidence": "docs/SCENARIOS.md"
-    },
-    {
-      "statement": "Criterion 1 is not met: only the Zoom desktop app is detected on a real call. Google Meet and Zoom in a browser (any browser), Discord, Teams, Webex, Skype and WhatsApp calls are not detected yet; the planned fix detects calls by microphone use (macOS 14+).",
-      "evidence": "docs/decisions/STORY-001-mac-capture.md"
     },
     {
       "statement": "Real capture exists for macOS only (13+). Windows and Linux need their own capture adapters; encryption and storage are already shared.",
@@ -113,6 +139,18 @@
     {
       "statement": "Two MeetingMind processes starting at the same moment on a machine's first run could each create an audio key; the later one wins and the other's recordings would not decrypt.",
       "evidence": "meetingmind/audio_store.py"
+    },
+    {
+      "statement": "Browser calls are not live-tested yet and are labelled 'other', not by service; apps not on the list (FaceTime, Slack huddles) are not detected.",
+      "evidence": "docs/decisions/STORY-001-mic-detection.md"
+    },
+    {
+      "statement": "The live Zoom test was solo: system audio was silent, so system audio capture with Zoom is not yet proven with another speaker.",
+      "evidence": "docs/decisions/STORY-001-mic-detection.md"
+    },
+    {
+      "statement": "Another app that holds its mic open outside calls (like Discord) would be detected as a call; the remedy is excluded_apps.",
+      "evidence": "meetingmind/engine.py"
     }
   ],
   "demonstrationEvidence": [
@@ -135,6 +173,14 @@
     {
       "kind": "demo",
       "ref": "scripts/check_mac_capture.py"
+    },
+    {
+      "kind": "demo",
+      "ref": "scripts/demo_mic_detection.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_audio_activity_detector.py"
     }
   ],
   "measurementEvents": []

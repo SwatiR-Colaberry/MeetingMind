@@ -9,11 +9,12 @@
 Fakes for tests sit next to each interface. ProcessDetector is the first real detector: it
 reads the process list with a timeout and capped retries.
 """
+import json
 import os
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Set
 
 GRANTED, DENIED, UNSUPPORTED = "granted", "denied", "unsupported"
 RECORDING, PAUSED, STOPPED = "recording", "paused", "stopped"
@@ -129,6 +130,136 @@ class ProcessDetector:
                     self._call_ids.pop(platform, None)
                 signals.append(CallSignal(platform=platform, call_id=call_id,
                                           app=(running or [platform])[0], in_call=in_call))
+        return signals
+
+
+# Bundle ids (macOS) of apps whose microphone use means a call. A helper process carries its
+# parent's id plus a suffix (com.hnc.Discord.helper.Renderer), so matching is by prefix.
+# Browsers host Meet, and also Zoom/Teams on the web; which tab is using the mic cannot be
+# seen from here, so a browser call is platform "other" (docs/decisions/STORY-001-mic-detection.md).
+CALL_APP_BUNDLES = [
+    ("zoom", "us.zoom.xos"),
+    ("teams", "com.microsoft.teams2"),
+    ("teams", "com.microsoft.teams"),
+    ("webex", "Cisco-Systems.Spark"),
+    ("webex", "com.webex.meetingmanager"),
+    ("skype", "com.skype.skype"),
+    ("whatsapp", "net.whatsapp.WhatsApp"),
+    ("whatsapp", "desktop.WhatsApp"),
+    ("discord", "com.hnc.Discord"),
+]
+BROWSER_BUNDLES = [
+    ("Google Chrome", "com.google.Chrome"),
+    ("Microsoft Edge", "com.microsoft.edgemac"),
+    ("Brave", "com.brave.Browser"),
+    ("Arc", "company.thebrowser.Browser"),
+    ("Firefox", "org.mozilla.firefox"),
+    ("Safari", "com.apple.Safari"),
+    ("Safari", "com.apple.WebKit.GPU"),       # Safari's audio runs in a shared WebKit process
+]
+
+
+def _bundle_matches(bundle: str, prefix: str) -> bool:
+    return bundle == prefix or bundle.startswith(prefix + ".")
+
+
+def platform_for_bundle(bundle: str) -> Optional[tuple]:
+    """(platform, app) for a call app or browser, else None (music players, the system)."""
+    for platform, prefix in CALL_APP_BUNDLES:
+        if _bundle_matches(bundle, prefix):
+            return platform, prefix
+    for name, prefix in BROWSER_BUNDLES:
+        if _bundle_matches(bundle, prefix):
+            return "other", name
+    return None
+
+
+def _run_audio_activity(helper: str, timeout_s: float) -> str:
+    result = subprocess.run([helper, "audio-activity"], capture_output=True, text=True,
+                            timeout=timeout_s, check=True)
+    return result.stdout
+
+
+class AudioActivityDetector:
+    """Detects calls by microphone use (macOS 14+, via `mmcapture audio-activity`): a call app
+    or browser whose audio input is running is in a call. Works for every platform, Meet in a
+    browser and Discord included, which the process list cannot tell apart from "app open".
+
+    One call keeps one call id while it lasts, and for grace_s after its microphone stops
+    (muting can stop the input), so a mute never splits a meeting in two. After that the next
+    microphone use is a new call. A ProcessDetector, when given, adds Zoom's in-call process
+    as a second sign of a Zoom call.
+
+    open_calls ({platform: call_id} of the meetings still open in the store) makes a restart
+    mid-call continue the same meeting instead of starting a second one."""
+
+    def __init__(self, helper: str, runner: Callable[[str, float], str] = _run_audio_activity,
+                 timeout_s: float = 3.0, retries: int = 2, grace_s: float = 60.0,
+                 processes: Optional["ProcessDetector"] = None,
+                 monotonic: Callable[[], float] = None, wall: Callable[[], float] = None,
+                 open_calls: Optional[Dict[str, str]] = None):
+        import time
+        self.helper = helper
+        self.runner = runner
+        self.timeout_s = timeout_s
+        self.retries = retries
+        self.grace_s = grace_s
+        self.processes = processes
+        self.monotonic = monotonic or time.monotonic
+        self.wall = wall or time.time
+        self._calls: Dict[str, dict] = {}   # platform -> {"id", "app", "last_input"}
+        for platform, call_id in (open_calls or {}).items():
+            # Counted as just heard: if the call is really over, the grace period ends it.
+            self._calls[platform] = {"id": call_id, "app": platform,
+                                     "last_input": self.monotonic()}
+
+    def _activity(self) -> List[dict]:
+        last_error = None
+        for _ in range(1 + self.retries):
+            try:
+                rows = json.loads(self.runner(self.helper, self.timeout_s))
+                if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                    raise ValueError("expected a list of objects, got %.80r" % (rows,))
+                return rows
+            except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError,
+                    ValueError) as e:
+                last_error = e
+        raise DetectorError("could not read audio activity after %d attempts: %s"
+                            % (1 + self.retries, last_error))
+
+    def poll(self) -> List[CallSignal]:
+        now = self.monotonic()
+        mic: Dict[str, str] = {}            # platform -> app, microphone running now
+        sound: Set[str] = set()             # platforms with any audio running now
+        for row in self._activity():
+            hit = platform_for_bundle(str(row.get("bundle") or ""))
+            if hit is None:
+                continue
+            platform, app = hit
+            if row.get("input"):
+                mic.setdefault(platform, app)
+            if row.get("input") or row.get("output"):
+                sound.add(platform)
+        if self.processes is not None:
+            for s in self.processes.poll():
+                if s.in_call:               # Zoom's CptHost: in a call even if muted
+                    mic.setdefault(s.platform, s.app)
+                    sound.add(s.platform)
+        for platform, app in mic.items():
+            call = self._calls.get(platform)
+            if call is None:
+                call = {"id": "%s-%d" % (platform, int(self.wall() * 1000)), "app": app}
+                self._calls[platform] = call
+            call["last_input"] = now
+        signals = []
+        for platform in sorted(self._calls):
+            call = self._calls[platform]
+            if platform not in mic and now - call["last_input"] >= self.grace_s:
+                del self._calls[platform]   # the call is over; the next one gets a new id
+                continue
+            signals.append(CallSignal(platform=platform, call_id=call["id"], app=call["app"],
+                                      in_call=platform in mic,
+                                      call_audio=platform in sound))
         return signals
 
 
