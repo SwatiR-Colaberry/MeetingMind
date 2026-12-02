@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
-MEETING_STATUSES = ("detected", "capturing", "paused", "processing", "done")
+MEETING_STATUSES = ("detected", "capturing", "paused", "processing", "done", "deleted")
 GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk", "quit")
 AUDIT_STATUSES = ("ok", "error", "blocked")
 PLATFORMS = ("zoom", "meet", "teams", "webex", "skype", "whatsapp", "discord", "other")
@@ -355,6 +355,30 @@ class Store:
                               "%s:ended" % meeting_id, ts)
         return self.meeting(meeting_id), True
 
+    # ---- deletion (REQ-049) ------------------------------------------------------------
+
+    def delete_meeting(self, meeting_id: str, deleted_by: str,
+                       detail: Optional[Dict] = None) -> Tuple[Dict, bool]:
+        """Mark an ended meeting deleted after its recordings are gone. The row stays as a
+        tombstone (status 'deleted', title wiped) so the audit trail keeps pointing at
+        something; one "meeting.deleted" line names who did it. Deleting a deleted meeting
+        is a no-op (created=False). An open meeting is refused: stop recording first."""
+        meeting = self.meeting(meeting_id)
+        if meeting is None:
+            raise KeyError("no meeting %s" % meeting_id)
+        if meeting["status"] == "deleted":
+            return meeting, False
+        if meeting["ended_at"] is None:
+            raise ValueError("meeting %s is still open; stop recording first" % meeting_id)
+        ts = self._now()
+        with self._tx() as cur:
+            cur.execute("UPDATE meetings SET title = NULL WHERE id = ?", (meeting_id,))
+            self._set_status(cur, meeting_id, "deleted")
+            self._write_audit(cur, "meeting.deleted", "ok", meeting_id,
+                              dict(detail or {}, deleted_by=deleted_by),
+                              "%s:deleted" % meeting_id, ts)
+        return self.meeting(meeting_id), True
+
     # ---- self-check ------------------------------------------------------------------
 
     def verify(self) -> List[str]:
@@ -382,6 +406,8 @@ class Store:
                 problems.append("meeting %s has no meeting.detected entry" % m["id"])
             if m["ended_at"] is not None and "%s:ended" % m["id"] not in keys:
                 problems.append("meeting %s ended with no meeting.ended entry" % m["id"])
+            if m["status"] == "deleted" and "%s:deleted" % m["id"] not in keys:
+                problems.append("meeting %s is deleted with no meeting.deleted entry" % m["id"])
             if (m["id"], "capture.started") in events and (m["id"], "consent.verified") not in events:
                 problems.append("meeting %s started capture with no consent.verified entry" % m["id"])
             for g in self.gaps(m["id"]):

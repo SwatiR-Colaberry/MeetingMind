@@ -5,12 +5,14 @@
                                                record now, everyone has agreed (Ctrl+C stops)
     python3 -m meetingmind permissions [--request]
     python3 -m meetingmind export-wav FILE.mma OUT.wav    plain audio to listen to (NOT encrypted)
+    python3 -m meetingmind delete MEETING-ID [--yes]       remove a meeting's recordings for good
 
 On quit, every meeting still capturing gets a "quit" gap starting at that moment
 (Engine.shutdown), then every running capture is stopped. Started again during the same call,
 MeetingMind resumes it and says so; otherwise the gap stays open until the meeting ends.
 """
 import argparse
+import getpass
 import os
 import signal
 import sys
@@ -23,7 +25,7 @@ from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
 from .mac_capture import MacCapture
-from . import manual_record
+from . import delete_meeting, manual_record
 from .store import PLATFORMS, Store
 
 
@@ -146,6 +148,44 @@ def cmd_export_wav(a) -> int:
     return 0
 
 
+def cmd_delete(a, ask=input) -> int:
+    db = os.path.join(a.data_dir, "meetingmind.db")
+    if not os.path.exists(db):
+        print("no MeetingMind data in %s" % a.data_dir, file=sys.stderr)
+        return 1
+    audio_dir = os.path.join(a.data_dir, "audio")
+    store = Store(db, SystemClock())
+    try:
+        try:
+            m = delete_meeting.describe(store, audio_dir, a.meeting_id)
+        except ValueError as e:
+            print("[MeetingMind] %s" % e, file=sys.stderr)
+            return 1
+        if m is None:
+            print("[MeetingMind] no meeting %s" % a.meeting_id, file=sys.stderr)
+            return 1
+        if m["status"] == "deleted" and m["files"] == 0:
+            print("[MeetingMind] meeting %s was already deleted; nothing to do" % m["id"])
+            return 0
+        print("Meeting %s: %s, started %s, %s s, %d recording file(s)."
+              % (m["id"], m["platform"], m["started_at"], m["duration_s"], m["files"]))
+        if not a.yes:
+            answer = ask("Type 'delete' to remove its recordings permanently: ")
+            if answer.strip() != "delete":
+                print("[MeetingMind] not deleted")
+                return 1
+        try:
+            _, _, files = delete_meeting.delete_meeting(store, audio_dir, a.meeting_id,
+                                                        getpass.getuser())
+        except (ValueError, delete_meeting.DeleteError) as e:
+            print("[MeetingMind] NOT DELETED: %s" % e, file=sys.stderr)
+            return 1
+    finally:
+        store.close()
+    print("[MeetingMind] deleted meeting %s: %d recording file(s) removed" % (a.meeting_id, files))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m meetingmind")
     p.add_argument("--data-dir", default=default_data_dir())
@@ -166,5 +206,9 @@ def main(argv=None) -> int:
     x.add_argument("file")
     x.add_argument("out")
     x.set_defaults(func=cmd_export_wav)
+    d = sub.add_parser("delete", help="remove a meeting's recordings permanently")
+    d.add_argument("meeting_id")
+    d.add_argument("--yes", action="store_true", help="do not ask to confirm")
+    d.set_defaults(func=cmd_delete)
     a = p.parse_args(argv)
     return a.func(a)
