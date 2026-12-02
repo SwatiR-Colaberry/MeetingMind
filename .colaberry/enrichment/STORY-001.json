@@ -145,10 +145,6 @@
       "evidence": "docs/decisions/STORY-001-mic-detection.md"
     },
     {
-      "statement": "The live Zoom test was solo: system audio was silent, so system audio capture with Zoom is not yet proven with another speaker.",
-      "evidence": "docs/decisions/STORY-001-mic-detection.md"
-    },
-    {
       "statement": "Another app that holds its mic open outside calls (like Discord) would be detected as a call; the remedy is excluded_apps.",
       "evidence": "meetingmind/engine.py"
     }

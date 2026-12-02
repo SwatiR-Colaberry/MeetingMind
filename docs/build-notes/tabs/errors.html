@@ -167,7 +167,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -359,6 +359,38 @@
               <div class="field-label err-label">What happened</div><div class="field-value">Closing audio files caught only one kind of error, so a different one left the session hanging; shutdown stopped at the first meeting that failed; a resume that timed out invented a &ldquo;stopped&rdquo; state and named the wrong timeout; two comments were out of date.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Each could lose the last second of audio, skip a quit gap, or mislead the next reader.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Every writer is closed whatever one raises; shutdown handles each meeting on its own; a stuck resume stays &ldquo;paused&rdquo; and names the right timeout; comments corrected. Tests: <em>a writer failing to close still ends the session</em>; <em>shutdown records every meeting even if one fails</em>; <em>a resume that never confirms stays paused</em>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Third close-out: calls found by microphone use</h3><span class="story-id">STORY-001</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A restart mid-call split one call into two meetings</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The new detector made up a call id from the clock when it first saw a call. After MeetingMind restarted during a call, the same call got a new id: the open meeting ended 60&nbsp;s later and a second meeting began. Proven first with a test that counted 2 meetings for one call.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The engine was built to carry on the same meeting after a restart (a quit gap, then resume, with an alert). Splitting it breaks that promise and leaves one call in two halves in the record.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">At start-up <code class="path">run</code> hands the detector the call ids of meetings still open, so the ongoing call keeps its id; if that call is really over, the 60&nbsp;s grace ends it as usual. Test: <code class="path">test_restart_mid_call_resumes_the_same_meeting</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Odd helper output crashed a detection tick</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The detector checked that the helper printed a JSON list, but not that each entry was an object. A list like <code class="path">[1, 2]</code> raised an <code class="path">AttributeError</code>, which is not a detector error.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">An unexpected exception is not retried and not recorded as detection failing; the tick dies instead of failing loudly and recoverably.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each entry must be an object, or the output counts as garbled: it is retried, then reported as a <code class="path">DetectorError</code> like any other helper failure. Test: <code class="path">test_a_list_of_non_objects_is_a_detector_error</code>.</div>
             </div>
           </div>
         </details>

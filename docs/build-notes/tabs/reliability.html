@@ -48,7 +48,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="reliability-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -70,6 +70,18 @@
           <div class="bc-label">Retries</div><div class="bc-value">Permission check: 3 tries, 5&nbsp;s each. Start: 10&nbsp;s for audio to flow, then the engine's 3 attempts. Pause and stop: 5&nbsp;s, then terminate, then kill. Keychain: one try, 120&nbsp;s. Lost capture: the engine's 3 restarts.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">A dead helper shows as stopped, with its reason, and becomes a crash gap. A quit is a <code class="path">quit</code> gap that resumes in the same call, with an alert. A crash loses at most one second of audio; a file without its end record reads as truncated. A failed tick is logged and audited once, and the loop carries on.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">Calls in a browser (any browser), Discord, Teams, Webex, Skype and WhatsApp are not detected (next step). Windows and Linux have no capture yet. A hard kill writes no quit gap. Firefox and Chrome audio are untested live. Two copies of MeetingMind starting at once on a first run could make two keys.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Third close-out: calls found by microphone use</h3><span class="story-id">STORY-001</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">The helper cannot read Core Audio's process list, times out, or prints something that is not a list of objects; macOS is older than 14; an app holds its microphone open outside calls (as Discord does in a muted voice room).</div>
+          <div class="bc-label">Retries</div><div class="bc-value"><code class="path">audio-activity</code>: 3 tries, 3&nbsp;s timeout each, then a <code class="path">DetectorError</code>; the engine's existing detector-down handling takes over (running calls left alone, one log line until it recovers). The Zoom process check keeps its own 2&nbsp;s timeout and retries.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">Before macOS 14 or without the helper, <code class="path">run</code> falls back to the process list and says so. A mute up to 60&nbsp;s and a restart mid-call keep the same meeting. A call that is really over ends after 60&nbsp;s without call audio, as before. An app that holds the mic open is excluded with <code class="path">excluded_apps</code>; Discord is excluded by default.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Which browser tab uses the mic (browser calls are <code class="path">other</code>; live Meet test planned). Apps not on the list (FaceTime, Slack huddles). Two calls on the same platform at once count as one. Windows and Linux detection.</div>
         </div>
       </div>
     </div>

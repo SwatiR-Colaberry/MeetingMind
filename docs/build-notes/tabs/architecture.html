@@ -164,7 +164,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="architecture-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -305,6 +305,34 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Build that detection before closing, or close now with criterion 1 left false and build it next.</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user's decision: close now with criterion 1 false; build detection by microphone use next, and add Discord to REQ-001.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Microphone use is a strong call signal, not proof: a voice memo app uses the mic too, so &ldquo;Not a meeting&rdquo; (D3) matters more.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">23</span>
+          <span class="item-title">How should Discord be detected when the user sits in a voice room all day, muted?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A live poll found Discord's microphone input running; the user: &ldquo;we are always on discord room but currently on mute&rdquo;. Discord keeps the input running while muted, so for Discord &ldquo;microphone in use&rdquo; means &ldquo;in the room&rdquo;, and automatic detection would record the whole day as one meeting, with everyone in the room. Core Audio cannot show the mute state, and telling speech from silence would mean reading audio, which detection never does.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Three options: manual only (Discord excluded from automatic detection, recorded with <code class="path">record</code>); automatic with a length cap (a real 2-hour meeting and a muted room look the same); automatic but wait for the user to confirm an alert (one alert every session for an always-on room).</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: <strong>manual only</strong>. <code class="path">excluded_apps</code> defaults to <code class="path">("discord",)</code>; Zoom, Teams, Webex, WhatsApp, Skype and browser calls stay automatic. Criterion 1's live test used a solo Zoom meeting instead.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Any other app that holds its microphone open outside calls would be detected the same way; <code class="path">excluded_apps</code> is the remedy, but only once someone notices.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">24</span>
+          <span class="item-title">How should a call in a browser be named, when the tab using the mic cannot be seen?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Browser calls are recorded as platform <code class="path">other</code> with the browser's name. The Q7 proposal was to name the service from the window title, but the front tab is not always the call's tab, so the title could name the wrong service.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Label from the window title (sometimes wrong), label every browser call &ldquo;meet&rdquo; (wrong for Zoom, Teams and Webex on the web), or <code class="path">other</code> (always true, less informative).</div>
+            <div class="field-label">Decision</div><div class="field-value muted"><code class="path">other</code> for now. The user plans a live Google Meet test once most features are built; naming the service (a browser extension or accessibility access) is decided then.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Any page that uses the microphone (dictation, a voice search) is detected as a call; the private &ldquo;Not a meeting?&rdquo; alert is the remedy, and it has no button until STORY-003/004.</div>
           </div>
         </div>
       </details>

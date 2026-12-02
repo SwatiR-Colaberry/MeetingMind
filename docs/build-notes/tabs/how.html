@@ -20,9 +20,9 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">149 / 149 passing</span>
+        <span class="pill">187 / 187 passing</span>
       </div>
-      <p class="explain">Latest run, at the second STORY-001 close-out (2026-12-01, commit 92bf776): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>121 passed</strong> (23 audit trail, 44 detection engine, 36 Mac capture, 6 runner, 12 close-out tools). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the third STORY-001 close-out (2026-12-02, commit 3f813cf): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>159 passed</strong> (14 mic detection, 23 audit trail, 12 close-out tools, 10 delete, 44 detection engine, 36 Mac capture, 6 manual record, 6 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
     <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump new" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
@@ -312,7 +312,7 @@ verify(): no problems</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="how-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -521,6 +521,110 @@ capture.resumed    capture restarted     (run again in the same call; true gap 1
 capture.stopped    reason=call ended     (60 s after Leave Meeting)
 meeting.ended      no call audio and no in-call state for 60s
 verify(): no problems   Zoom track peak 16823 (the phone's voice), mic 105.8 s</div>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Third close-out: calls found by microphone use</h3><span class="story-id">STORY-001</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  A["&lt;b&gt;mmcapture audio-activity&lt;/b&gt;&lt;br/&gt;Core Audio process objects, macOS 14+&lt;br/&gt;&lt;i&gt;pid, bundle id, input/output running&lt;/i&gt;"]
+  M["&lt;b&gt;Map bundle id to platform&lt;/b&gt;&lt;br/&gt;helpers count as their app&lt;br/&gt;&lt;i&gt;browsers: platform other&lt;/i&gt;"]
+  X["&lt;b&gt;Discord: ignored&lt;/b&gt;&lt;br/&gt;manual only, use record"]
+  C["&lt;b&gt;Mic running: in a call&lt;/b&gt;&lt;br/&gt;one call id while it lasts&lt;br/&gt;&lt;i&gt;kept 60 s through a mute or a restart&lt;/i&gt;"]
+  E["&lt;b&gt;Engine as before&lt;/b&gt;&lt;br/&gt;consent, capture, gaps, audit"]
+  S["&lt;b&gt;No call audio 60 s: stop&lt;/b&gt;&lt;br/&gt;capture.stopped, meeting.ended"]
+  A --&gt; M
+  M --&gt;|excluded| X
+  M --&gt; C
+  C --&gt; E
+  E --&gt;|left the call| S
+  class E good
+  class X bad
+  class S accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="The helper lists which processes use audio. Bundle ids map to platforms; Discord is ignored. A call app or browser using the microphone is in a call and keeps one call id; the engine then captures as before and stops 60 seconds after the call ends.">
+          <defs>
+            <marker id="arrow-s001c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Helper: audio-activity</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">who uses mic / speakers</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="32" font-size="11">Bundle id to platform</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">browsers: other</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">Mic running: in a call</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">id kept through mute, restart</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" class="diagram-good"></rect>
+          <text x="560" y="32" font-size="11" class="diagram-good-text">Engine as before</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">consent, capture, audit</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001c)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001c)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001c)"></line>
+          <line x1="270" y1="70" x2="180" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s001c)"></line>
+          <line x1="630" y1="70" x2="530" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s001c)"></line>
+          <rect x="40" y="170" width="280" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="50" y="192" font-size="11" class="diagram-bad-text">Discord: ignored (manual only)</text>
+          <text x="50" y="210" font-size="9.5" class="diagram-eg">a muted room holds the mic all day</text>
+          <rect x="380" y="170" width="300" height="56" rx="4" class="diagram-accent"></rect>
+          <text x="390" y="192" font-size="11" class="diagram-accent-text">No call audio for 60 s: stop</text>
+          <text x="390" y="210" font-size="9.5" class="diagram-eg">capture.stopped, meeting.ended</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>Every 2&nbsp;s, <code class="path">AudioActivityDetector</code> runs <code class="path">build/mmcapture audio-activity</code> (3&nbsp;s timeout, 2 retries). The helper reads Core Audio's process objects: each process using audio, its bundle id, and whether its input (microphone) and output are running. No permission is needed and no audio is read.</li>
+        <li>Bundle ids map to platforms by prefix on a dot, so <code class="path">com.hnc.Discord.helper.Renderer</code> is Discord and <code class="path">com.google.Chrome.helper</code> is a browser. A browser call is platform <code class="path">other</code>: which tab uses the mic cannot be seen.</li>
+        <li>A call app or browser whose microphone input runs is in a call. It keeps one call id while the call lasts and for 60&nbsp;s after the input stops, so a mute does not split the meeting. At start-up the detector takes the call ids of meetings still open, so a restart mid-call carries on the same meeting.</li>
+        <li>Zoom's <code class="path">CptHost</code> process is still read as a second sign of a Zoom call, even when fully muted. Before macOS 14 the helper exits 5 and <code class="path">run</code> falls back to the process list, saying that only Zoom calls can be seen starting.</li>
+        <li>Discord is excluded by default (<code class="path">excluded_apps = ("discord",)</code>): a muted Discord voice room keeps the microphone in use all day. Discord meetings are recorded by hand with <code class="path">python3 -m meetingmind record</code>.</li>
+        <li>From there the engine works as before: consent check, capture of both tracks, gaps, and the stop 60&nbsp;s after the call is over.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 of 3 criteria &middot; 14 new tests &middot; 1 live Zoom run</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_audio_activity_detector -v</code> at the third close-out, 2026-12-02:</p>
+        <div class="log"><span class="k">✔</span> helpers map to their app and look-alikes do not
+<span class="k">✔</span> mic use by a call app is a call
+<span class="k">✔</span> sound without a microphone is not a call
+<span class="k">✔</span> a mute keeps the same call id
+<span class="k">✔</span> after the grace period the next mic use is a new call
+<span class="k">✔</span> two platforms at once are two calls
+<span class="k">✔</span> zoom in-call process counts even when muted
+<span class="k">✔</span> helper failures are retried then reported
+<span class="k">✔</span> garbled output is a detector error
+<span class="k">✔</span> a call is detected, captured and ended (engine + detector)
+<span class="k">✔</span> an always-on muted Discord room is never recorded by default
+<span class="k">✔</span> restart mid-call resumes the same meeting (review fix)
+<span class="k">✔</span> a list of non-objects is a detector error (review fix)
+<span class="k">✔</span> falls back to the process list and says so
+Ran 14 tests · OK</div>
+        <p class="explain"><code class="path">python3 scripts/demo_mic_detection.py</code>: the real detector and engine on made-up helper output, nothing recorded:</p>
+        <div class="log">Muted in a Discord room all day (manual only)      meeting: none        capture: -
+Teams call starts: its microphone input runs       meeting: capturing   capture: recording
+Muted in Teams for 30 s (input stops)              meeting: capturing   capture: recording
+MeetingMind restarts mid-call                      meeting: capturing   capture: recording
+  same meeting after restart: True
+Leaves the call: +60 s with no Teams audio         meeting: processing  capture: stopped
+meetings: 1   verify(): no problems</div>
+        <p class="explain">Live, by the user on 2026-12-02: a Zoom meeting started alone, so nobody else was recorded (levels only, nothing listened to):</p>
+        <div class="log">11:53:43.161  meeting.detected   zoom-1796212423160  (mic-use detector)
+11:53:43.231  consent.verified   microphone + system_audio
+11:53:44.470  capture.started    1.3 s after detection
+11:56:05.922  capture.stopped    call ended
+11:56:05.981  meeting.ended      no call audio and no in-call state for 60s
+verify(): no problems   microphone 4.5 MB, system_audio 4.5 MB, 0 gaps</div>
       </div>
     </div>
 

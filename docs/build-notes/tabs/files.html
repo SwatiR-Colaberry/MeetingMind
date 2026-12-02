@@ -69,7 +69,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-01 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="files-s001"><span class="gh-id">STORY-001</span><span class="gh-title">Meeting detection and capture</span><span class="gh-state new">Newest &middot; closed again 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Meeting detection and capture</h3><span class="story-id">STORY-001</span></div>
@@ -105,6 +105,23 @@
         <div class="filerow"><div class="fpath">.claude/skills/close-story/SKILL.md</div><div class="fdesc">Close-out now carries the user's build questions from <code class="path">docs/decisions/</code> into Architecture.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/progress.json, .colaberry/enrichment/STORY-001.json, docs/stories/STORY-001.md</div><div class="fdesc">Criterion 2 claimed and ticked, criterion 1 left false with the reason; 7 decisions, 2 facts and 5 limits added, 2 outdated limits removed.</div></div>
         <div class="filerow"><div class="fpath">.gitignore</div><div class="fdesc"><code class="path">build/</code>: the compiled helper is built, never committed.</div></div>
+      </div>
+    </div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Third close-out: calls found by microphone use</h3><span class="story-id">STORY-001</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">native/macos/mmcapture.swift</div><div class="fdesc">New <code>audio-activity</code> command: one JSON line listing each process using audio (pid, bundle id, input and output running) from Core Audio's process objects, macOS 14+; exits 5 on older macOS.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/adapters.py</div><div class="fdesc"><code>AudioActivityDetector</code>: runs the helper with a 3&nbsp;s timeout and 2 retries, maps bundle ids to platforms (helpers by prefix, browsers to <code>other</code>), keeps one call id through a 60&nbsp;s mute or a restart, and merges Zoom's in-call process.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/engine.py</div><div class="fdesc"><code>excluded_apps</code> now defaults to <code>("discord",)</code>: Discord is manual-only by the user's decision.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc"><code>choose_detector</code>: mic-use detection where the helper supports it, else the process list, saying which; seeds the detector with open meetings' call ids so a restart resumes.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_audio_activity_detector.py</div><div class="fdesc">14 tests: bundle mapping, mic versus sound only, mute grace, new call after grace, two platforms, Zoom process merge, retries, garbled output, the engine path end to end, Discord ignored, restart resume, fallback.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_mic_detection.py</div><div class="fdesc">The real detector and engine on made-up helper output: a muted Discord room ignored, a Teams call detected, muted, restarted, ended; nothing recorded.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-001-mic-detection.md</div><div class="fdesc">Why microphone use, helpers, browsers as <code>other</code>, mute grace, Zoom's process, and the user's Discord decision (Q1); the planned live Meet test.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-001-mac-capture.md</div><div class="fdesc">Q7 gets its outcome: what was built and the two changes from the proposal.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-001: all three criteria claimed; files, the new test file and notes updated (what is live-tested and what is not).</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-001.json</div><div class="fdesc">1 fact, 5 decisions and 2 limits added; the "criterion 1 is not met" limit removed; the demo and test added as evidence.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-001.md</div><div class="fdesc">Criterion 1 ticked: all three boxes now ticked.</div></div>
       </div>
     </div>
 
