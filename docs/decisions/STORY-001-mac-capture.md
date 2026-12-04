@@ -220,3 +220,17 @@ labelled `other`, not from the window title (the front tab is not always the cal
 title could name the wrong service); naming Meet is left for the planned live Meet test. And
 Discord is manual-only by the user's decision (an always-on muted voice room holds the mic).
 A solo Zoom meeting was detected and captured live; criterion 1 is recorded as passed.
+
+## Open item (found 2026-12-04, during STORY-003 testing)
+
+**Stopping system-audio capture from the macOS screen-sharing menu is not noticed.** On a real
+Zoom call the user shared their screen, then used the macOS menu-bar sharing indicator to stop
+MeetingMind's system-audio recording. No `capture.stopped` audit line was written and no capture
+gap was opened. Audio levels (no content was read) show nothing was lost that time: it happened
+at the very end of the call. But had it happened mid-call, the far side of the call would have
+gone unrecorded with no gap to tell the user.
+
+**What a fix needs:** the capture helper should report when macOS ends its system-audio stream
+(ScreenCaptureKit's stream-stopped callback), and the engine should open a `crash`-type gap and
+alert the user, the same as any other lost capture. Not fixed yet; listed as a limit in
+`.colaberry/enrichment/STORY-003.json`.
