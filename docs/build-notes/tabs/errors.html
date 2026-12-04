@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump new" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump new" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -397,7 +397,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="errors-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state">Closed 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span></div>
@@ -464,6 +464,40 @@
               <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, each shown by a test that failed first. A cleanup step had a bare <code class="path">except OSError: pass</code>. An unreadable LaunchAgent was replaced with no trace in the audit line. <code class="path">autostart status</code> crashed with a traceback on a corrupt LaunchAgent.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A silent catch breaks the project rules, an unrecorded repair hides a change, and a traceback tells the user nothing about how to fix it.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Only &ldquo;file not found&rdquo; is ignored in the cleanup; any other error is added to the message. The audit line says <code class="path">replaced: unreadable LaunchAgent (&hellip;)</code>. <code class="path">status</code> exits 1 and says to run <code class="path">autostart on</code> or <code class="path">off</code>. Tests: <code class="path">test_a_leftover_temp_file_that_cannot_be_removed_is_reported</code>, <code class="path">test_a_corrupt_launchagent_is_replaced_by_on</code>, <code class="path">test_status_of_a_corrupt_launchagent_is_an_error_not_a_crash</code>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The first macOS notification waited on the permission prompt</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the first live test of &ldquo;transcript ready&rdquo;. The app asked macOS for permission and waited for the answer inside its 5&nbsp;s limit, but macOS answers only when the user clicks Allow. The limit ran out while the user was reading the prompt, the banner was shown instead and logged as &ldquo;failed&rdquo;, and when the user clicked Allow 9&nbsp;s later the macOS notification was taken back.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The very first notification would always be logged as a failure, and the one the user allowed never stayed in Notification Centre. The fallback did its job: the user saw it once.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The app reads the current setting first (instant, no prompt). Never asked: it asks without waiting and shows that one via the banner, logged as &ldquo;asked macOS for notification permission&rdquo;, not as a failure. The 5&nbsp;s limit now covers only reading the setting and sending. Test: <code class="path">test_the_first_notification_asks_without_waiting_and_is_not_a_failure</code>; retested live at 17:18.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A notification could be shown without its audit line</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. The Notifier wrote the outbox file first and the <code class="path">notification.sent</code> line second. If the line could not be written (database locked, clock not trusted), the error was raised but the file stayed, and the app showed it a second later.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Criterion 3 says every notification sent is logged. This was a notification with no line, and a later retry could show it again.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">If the audit line fails, the file is taken back before the error is raised. Test first, failing: <code class="path">test_a_notification_that_cannot_be_logged_is_not_left_to_be_shown</code>.</div>
             </div>
           </div>
         </details>

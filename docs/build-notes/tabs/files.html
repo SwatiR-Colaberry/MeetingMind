@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump new" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump new" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -125,7 +125,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state">Closed 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span></div>
@@ -143,6 +143,26 @@
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">STORY-002: all three criteria claimed; files, tests and notes (what was seen live and what was not).</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-002.json</div><div class="fdesc">4 facts, 5 decisions and 3 limits, each with a committed file as evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-002.md</div><div class="fdesc">All three boxes ticked.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/notify.py</div><div class="fdesc">New. The <code class="path">Notifier</code>: chooses the channel, sends <code class="path">detected</code>, <code class="path">transcript_ready</code> and <code class="path">gap_reminder</code> once per meeting, writes the outbox file and the audit line; the gap-reminder text and <code class="path">transcript_ready()</code> for STORY-008.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/engine.py</div><div class="fdesc">When a call ends with capture gaps, one <code class="path">gap_reminder</code> (5 lines).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">The watcher uses the <code class="path">Notifier</code> instead of the log-only alerts.</div></div>
+        <div class="filerow"><div class="fpath">native/macos/menubar.swift</div><div class="fdesc">Reads the outbox every second; the private alert banner (out of screen shares, sound, queue); macOS notifications with the fallback to the banner; expired and unreadable files.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_notifications.py</div><div class="fdesc">New. The close-out demo: a made-up call through the engine and the real Notifier.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-003-notifications.md</div><div class="fdesc">New. The user's three decisions (D1&ndash;D3), Architecture 30&ndash;32.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_notify.py</div><div class="fdesc">New. 18 tests: sending, duplicates, failures, messages, the engine with the real Notifier.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_menubar.py</div><div class="fdesc">10 more tests that build the real app and queue files through the real Notifier.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc">The Notification entity now matches what was built: an audit line with type, channel and status.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 1 and 3 passed, 2 not (by decision D2), with notes on what was checked live.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-003.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-003.md</div><div class="fdesc">Boxes 1 and 3 ticked; box 2 waits for STORY-008.</div></div>
       </div>
     </div>
 

@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">229 / 229 passing</span>
+        <span class="pill">257 / 257 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-002 close-out (2026-12-02, commit 306d6c5): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>201 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 10 delete, 44 detection engine, 36 Mac capture, 6 manual record, 22 menu bar, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-003 close-out (2026-12-04, commit 85a6a37): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>229 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 10 delete, 44 detection engine, 36 Mac capture, 6 manual record, 32 menu bar, 18 notifications, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump new" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump new" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -628,7 +628,7 @@ verify(): no problems   microphone 4.5 MB, system_audio 4.5 MB, 0 gaps</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state">Closed 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Menu bar and start at login</h3><span class="story-id">STORY-002</span></div>
@@ -733,6 +733,126 @@ flowchart TD
 $ python3 -m meetingmind autostart status
 start at login: on</div>
         <p class="explain">The last line is honest, not a fault: each ad-hoc rebuild is a new signature, so macOS forgot the earlier permissions, and the watcher said the same. The 21&nbsp;s before it is the review's bug below: the message window held up the answer until OK was clicked.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  E["&lt;b&gt;Engine or transcribe&lt;/b&gt;&lt;br/&gt;a call starts, ends with gaps,&lt;br/&gt;or a transcript is written"]
+  N["&lt;b&gt;Notifier&lt;/b&gt;&lt;br/&gt;once per meeting and type&lt;br/&gt;&lt;i&gt;audit: notification.sent&lt;/i&gt;"]
+  O["&lt;b&gt;Outbox folder&lt;/b&gt;&lt;br/&gt;one JSON file each"]
+  A["&lt;b&gt;MeetingMind.app&lt;/b&gt;&lt;br/&gt;reads it every second"]
+  P["&lt;b&gt;Private alert&lt;/b&gt;&lt;br/&gt;banner + sound, out of screen shares&lt;br/&gt;&lt;i&gt;meeting detected&lt;/i&gt;"]
+  S["&lt;b&gt;macOS notification&lt;/b&gt;&lt;br/&gt;&lt;i&gt;transcript ready, gap reminder&lt;/i&gt;"]
+  F["&lt;b&gt;Cannot queue&lt;/b&gt;&lt;br/&gt;notification.failed + log"]
+  E --&gt; N
+  N --&gt; O
+  N --&gt;|disk error| F
+  O --&gt; A
+  A --&gt;|in call| P
+  A --&gt;|after call| S
+  S --&gt;|off, failed or 5 s| P
+  class P good
+  class S good
+  class F bad
+  class N accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="The engine, or later the transcribe command, asks the Notifier to tell the user something. The Notifier sends each event once per meeting, logs notification.sent and writes one file to the outbox, or logs notification.failed. The menu-bar app reads the outbox every second: in-call notifications become the private alert, after-call ones a macOS notification, which falls back to the private alert.">
+          <defs>
+            <marker id="arrow-s003" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Engine / transcribe</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">call started, ended, ready</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" class="diagram-accent"></rect>
+          <text x="200" y="32" font-size="11" class="diagram-accent-text">Notifier</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">once each; notification.sent</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">Outbox folder</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">one JSON file each</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="560" y="32" font-size="11">MeetingMind.app</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">reads it every second</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s003)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s003)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s003)"></line>
+          <line x1="600" y1="70" x2="420" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s003)"></line>
+          <line x1="660" y1="70" x2="640" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s003)"></line>
+          <line x1="250" y1="70" x2="130" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s003)"></line>
+          <rect x="10" y="170" width="230" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="20" y="192" font-size="11" class="diagram-bad-text">Cannot queue</text>
+          <text x="20" y="210" font-size="9.5" class="diagram-eg">notification.failed + text in log</text>
+          <rect x="300" y="170" width="220" height="56" rx="4" class="diagram-good"></rect>
+          <text x="310" y="192" font-size="11" class="diagram-good-text">Private alert (in call)</text>
+          <text x="310" y="210" font-size="9.5" class="diagram-eg">banner + sound, not in shares</text>
+          <rect x="540" y="170" width="170" height="56" rx="4" class="diagram-good"></rect>
+          <text x="550" y="192" font-size="11" class="diagram-good-text">macOS notification</text>
+          <text x="550" y="210" font-size="9.5" class="diagram-eg">after the call; else banner</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>The engine already raised alerts (meeting detected, late joiner, capture lost) through one call, <code class="path">alerts.show(meeting, kind, message)</code>, but they only went to the log. The watcher now passes the real <code class="path">Notifier</code> (<code class="path">meetingmind/notify.py</code>) instead.</li>
+        <li><code class="path">detected</code>, <code class="path">transcript_ready</code> and <code class="path">gap_reminder</code> are sent at most once per meeting: the <code class="path">notification.sent</code> audit line carries the unique key <code class="path">notify:&lt;meeting&gt;:&lt;type&gt;</code>, so a second try, or a restart, finds it and sends nothing. Alerts that may repeat, such as capture lost, go through each time.</li>
+        <li>Each notification is one small JSON file in <code class="path">&lt;data dir&gt;/notifications/outbox/</code>, written under a temporary name and renamed, so the app never reads half of one. It holds the type, channel, time and message, never call content. If it cannot be written, the audit trail gets <code class="path">notification.failed</code> and the message goes to the log. If the audit line cannot be written, the file is taken back: nothing is shown without its line.</li>
+        <li>The menu-bar app reads the outbox every second, shows each file and deletes it. A file older than 10 minutes (queued while the app was closed) is logged as expired; an unreadable one is moved to <code class="path">notifications/bad/</code>.</li>
+        <li>In-call types use the private alert: a small banner at the top right with the &ldquo;Glass&rdquo; sound, marked <code class="path">sharingType = .none</code> to stay out of screen shares, never taking focus, gone after 8&nbsp;s or a click. Several at once are shown in turn.</li>
+        <li>After-call types (<code class="path">transcript_ready</code>, <code class="path">gap_reminder</code>) are macOS notifications. The app first reads the notification setting: allowed &rarr; send, with a 5&nbsp;s limit; never asked &rarr; ask without waiting and use the banner this once; turned off, failed or too slow &rarr; the banner. The file id is the notification id, so a repeat replaces rather than adds.</li>
+        <li>When a call ends with parts not recorded, the engine sends one reminder: &ldquo;Not recorded: 2:38&nbsp;PM&ndash;2:41&nbsp;PM (waiting for consent)&rdquo;, in local time, never with a participant's name. STORY-008 will call <code class="path">transcript_ready(notifier, meeting)</code> once a transcript is written.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">2 of 3 criteria &middot; 28 new tests &middot; 2 real calls</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_notify tests.test_menubar</code> at the close-out, 2026-12-04 (the menu-bar tests build and run the real app and queue files through the real Notifier; nothing records):</p>
+        <div class="log"><span class="k">✔</span> detection is queued for the private alert and logged (type, channel, time)
+<span class="k">✔</span> transcript ready goes to a system notification &middot; sent once per meeting
+<span class="k">✔</span> the same event twice gives one file and one audit line &middot; not again after a restart
+<span class="k">✔</span> already shown and deleted by the app is not sent again &middot; repeatable alerts are not deduplicated
+<span class="k">✔</span> an unwritable outbox is logged as failed and does not raise &middot; sent once it works again
+<span class="k">✔</span> a notification that cannot be logged is not left to be shown (review fix)
+<span class="k">✔</span> engine: a detected meeting gives one notification however many ticks
+<span class="k">✔</span> engine: a call with a gap ends with one reminder listing it &middot; without gaps, none
+<span class="k">✔</span> gap reminder lists each gap in local time without names
+<span class="k">✔</span> app: a queued notification is shown once and removed &middot; queued before start is shown
+<span class="k">✔</span> app: an old notification is expired &middot; an unreadable one is set aside, not looped
+<span class="k">✔</span> app: the private alert is drawn and the app keeps working
+<span class="k">✔</span> app: transcript ready goes to a macOS notification &middot; in-call alerts never do
+<span class="k">✔</span> app: turned off or failing falls back to the private alert &middot; first time asks without waiting
+28 new tests · OK</div>
+        <p class="explain"><code class="path">python3 scripts/demo_notifications.py</code> (made-up Zoom call, fake capture, temporary outbox):</p>
+        <div class="log">1. A Zoom call starts (criterion 1)
+    queued for the app: ['detected']
+    audit  2026-11-30T14:00:00.000Z  notification.sent  type=detected channel=private
+2. The user pauses for 2 minutes, then the call ends
+    audit  2026-11-30T14:04:00.000Z  notification.sent  type=gap_reminder channel=system
+3. Transcription finishes: STORY-008 will call transcript_ready() (criterion 2's hook)
+    first call: sent, second call: duplicate
+4. Failure path: the outbox cannot be written
+    result: failed; audit: notification.failed type=detected error=FileExistsError
+audit trail verifies: True</div>
+        <p class="explain">Live, on the user's Mac on 2026-12-04 (UTC, from the audit trail and <code class="path">logs/meetingmind.log</code>; times and types only):</p>
+        <div class="log">15:02:22.962  meeting.detected   zoom
+15:02:22.974  notification.sent  type=detected channel=private
+15:02:24      notification shown: detected via private alert       call 1, 11 min 45 s, no gaps, no reminder
+15:20:30.239  meeting.detected   zoom
+15:20:30.248  notification.sent  type=detected channel=private
+15:20:30      notification shown: detected via private alert       call 2, 6 min 26 s, no gaps, no reminder
+17:18:56      notification shown: transcript_ready via macOS notification   &larr; a test file, after the fix</div>
+        <p class="explain">The first test of &ldquo;transcript ready&rdquo;, at 17:10, found the bug listed under Errors made: the app waited on the permission prompt. The fix was tested at 17:18.</p>
       </div>
     </div>
 

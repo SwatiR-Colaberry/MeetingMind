@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump new" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump new" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -338,7 +338,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state new">Newest &middot; closed 2026-12-02 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s002"><span class="gh-id">STORY-002</span><span class="gh-title">Menu bar and start at login</span><span class="gh-state">Closed 2026-12-02 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -408,6 +408,53 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Check on a timer (a python start every 60&nbsp;s) or only when the menu opens (cheaper, but the icon could stay wrong for hours). Open System Settings straight away, or show the macOS prompts first (macOS asks only once, so the prompts help only the first time).</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user's decision (step 6a): timer plus menu open; prompts first, then System Settings for whatever is still missing; the message once, and only once the icon is confirmed visible.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">&ldquo;Watching&rdquo; while unable to record would be found out only after a meeting went unrecorded. The check is the same one the watcher makes, so the two cannot disagree.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">30</span>
+          <span class="item-title">Should notifications use the macOS notification centre, the private alert, or both?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Both, by when they happen. &ldquo;Meeting detected&rdquo; and everything else during a call uses the private alert: a small banner drawn by the menu-bar app, marked to stay out of screen shares, with a short sound. &ldquo;Transcript ready&rdquo; and the gap reminder come after the call, as normal macOS notifications, with the private alert as the fallback.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">macOS notifications only: simplest, and kept in Notification Centre, but Focus often silences them while presenting and they can appear in the shared screen. Private alert for both: always seen and never shared, but no history. The split needs no way to know when the screen is shared, which macOS has no public API for.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision (asked first, because the story said &ldquo;OS notification APIs&rdquo; without naming one): the split. Recorded as D1 in <code class="path">docs/decisions/STORY-003-notifications.md</code>.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted"><code class="path">sharingType = .none</code> is not proven to hide the banner from Zoom or Meet sharing on recent macOS; it needs a live check with someone watching the share.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">31</span>
+          <span class="item-title">Transcription is not built yet. How should &ldquo;transcript ready&rdquo; (criterion 2) be handled?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Build and test the notification now as one call, <code class="path">transcript_ready(notifier, meeting)</code>, and leave criterion 2 unpassed until STORY-008 calls it when a transcript is written.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Build STORY-008 first: the criterion closes honestly, but STORY-003 waits. Tick it with a test: faster, but it would claim &ldquo;when the processing completes&rdquo; when there is no processing.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: build the hook, leave it unpassed (D2). The story closes at 2/3.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">STORY-008 must remember to call it; its story file should say so.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">32</span>
+          <span class="item-title">How should the reminder of parts not recorded (SCENARIOS C3) appear after a call?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">One macOS notification when the call ends, only if there were gaps, listing each with local times and a plain cause, e.g. &ldquo;Not recorded: 2:38&nbsp;PM&ndash;2:41&nbsp;PM (waiting for consent)&rdquo;. Never a participant's name.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A window listing every gap: harder to miss, but it stays until dismissed. Leave it to STORY-004: less now, but C3 names this story too.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: one notification (D3).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A call recorded by hand with <code class="path">record</code> ends outside the engine and gets no reminder yet (STORY-046).</div>
           </div>
         </div>
       </details>
