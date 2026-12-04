@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-003",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-04T17:40:00Z",
+  "sourceCommitSha": "19942a0",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "Notifications are handed from the Python side to the menu-bar app through an outbox folder (<data dir>/notifications/outbox/): one JSON file per notification, written whole then renamed; the app checks every second, shows each file and deletes it. Any process (the watcher, later the transcribe command) can queue one.",
+      "evidence": "meetingmind/notify.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "In-call notifications (meeting detected, consent and capture alerts) use the private alert: a small banner drawn by the menu-bar app at the top right, marked to stay out of screen shares, with a short sound; it hides after 8 s or on a click and never takes focus.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "dimension": "integrations",
+      "value": "After-call notifications (transcript ready, the post-call gap reminder) use the macOS notification centre (UNUserNotificationCenter); macOS asks the user once for permission.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "dimension": "data",
+      "value": "Every notification writes one audit line: notification.sent with its type, channel and timestamp, or notification.failed with the reason. The message text is not stored in the audit trail.",
+      "evidence": "tests/test_notify.py"
+    },
+    {
+      "dimension": "exceptions",
+      "value": "When a call ends with parts not recorded (capture gaps), one notification lists each gap with local times and a plain cause, e.g. 'Not recorded: 2:38 PM–2:41 PM (waiting for consent)'; participant names are never included.",
+      "evidence": "meetingmind/engine.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "'Meeting detected' always uses the private alert, not a system notification; 'transcript ready' is a macOS notification, with the private alert as fallback.",
+      "rationale": "Owner decision D1: during a call system notifications may be silenced by Focus or appear in a screen share, and macOS has no public API that says the screen is being shared, so every in-call event uses the alert that is excluded from shares.",
+      "evidence": "docs/decisions/STORY-003-notifications.md"
+    },
+    {
+      "statement": "The transcript-ready notification is built and tested as a hook (notify.transcript_ready), but criterion 2 stays unpassed until STORY-008 calls it when transcription completes.",
+      "rationale": "Owner decision D2: no transcription exists yet, so ticking 'when the processing completes' would claim something the app does not do.",
+      "evidence": "docs/decisions/STORY-003-notifications.md"
+    },
+    {
+      "statement": "The post-call gap reminder is one macOS notification, shown only when the call had gaps.",
+      "rationale": "Owner decision D3: the engine already records every gap; one notification reminds without a window that must be dismissed.",
+      "evidence": "docs/decisions/STORY-003-notifications.md"
+    },
+    {
+      "statement": "Detection, transcript-ready and gap-reminder notifications are sent at most once per meeting, enforced by the audit trail's unique event key, so a restart or a repeated call never shows them twice.",
+      "rationale": "Failure path: notifications sent multiple times for the same event.",
+      "evidence": "tests/test_notify.py"
+    },
+    {
+      "statement": "The app reads the macOS notification setting before sending; the first time, it asks without waiting and shows that one notification via the private alert.",
+      "rationale": "Found in a live test: waiting on the permission prompt made the 5 s timeout fire while the user was still reading it.",
+      "evidence": "native/macos/menubar.swift"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Not verified that the private alert is really hidden from a screen share (NSWindow sharingType = .none) on the user's macOS version; ScreenCaptureKit-based sharing may ignore it.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "statement": "A notification queued while the menu-bar app is not running is shown when it starts only if it is under 10 minutes old; older ones are logged as expired, although the audit trail already says notification.sent.",
+      "evidence": "tests/test_menubar.py"
+    },
+    {
+      "statement": "Calls recorded by hand with the record command (STORY-046) end outside the engine and get no post-call gap reminder yet.",
+      "evidence": "meetingmind/engine.py"
+    },
+    {
+      "statement": "Stopping MeetingMind's system-audio capture from the macOS screen-sharing menu during a call opens no capture gap and writes no audit line (seen on a real call on 2026-12-04, at the very end, with no audio lost); this belongs to STORY-001's capture code.",
+      "evidence": "meetingmind/engine.py"
+    }
+  ],
+  "demonstrationEvidence": [
+    {"kind": "test", "ref": "tests/test_notify.py"},
+    {"kind": "test", "ref": "tests/test_menubar.py"},
+    {"kind": "file", "ref": "scripts/demo_notifications.py"}
+  ],
+  "measurementEvents": []
+}

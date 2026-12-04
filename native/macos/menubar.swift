@@ -37,7 +37,7 @@
 // The first time the icon is confirmed visible, one small window says MeetingMind runs in the
 // menu bar; <data dir>/menubar-intro-shown records that it was shown.
 //
-// Test switches: MM_NO_ALERTS (no windows, no System Settings), MM_PERMS_RECHECK_S, and
+// Test switches: MM_NO_ALERTS (no windows, no System Settings), MM_PERMS_RECHECK_S, MM_ALERT_SHOW_S, and
 // MM_TEST_HOOKS, with which SIGUSR1 stands in for choosing "Grant permissions…".
 //
 // Where things are: Info.plist keys MMRepoRoot and MMPython (set by scripts/build_menubar.sh),
@@ -48,6 +48,7 @@
 
 import AppKit
 import Foundation
+import UserNotifications
 
 let QUIT_WAIT_S = 5.0
 let STARTUP_MODES = ["manual", "automatic"]
@@ -158,9 +159,140 @@ func takeSingleInstanceLock() -> Bool {
     return flock(fd, LOCK_EX | LOCK_NB) == 0
 }
 
+// ---- notifications (STORY-003) -------------------------------------------------------------
+//
+// Python queues each notification as one JSON file in <data dir>/notifications/outbox/
+// (meetingmind/notify.py); the audit trail already has its notification.sent line. Every
+// OUTBOX_POLL_S the app shows each file and deletes it, and logs "notification shown". A file
+// older than NOTE_MAX_AGE_S (queued while the app was not running) is logged as expired and
+// deleted unshown; an unreadable one is moved to notifications/bad/ so it cannot loop.
+//
+// The private alert (SCENARIOS rule 2, decision D1) is a small banner at the top right of the
+// user's screen with a short sound. It never takes focus, hides after PRIVATE_ALERT_S or on a
+// click, and is marked sharingType = .none so it is left out of screen shares.
+//
+// The "system" channel (after the call: transcript ready, gap reminder) is a macOS notification.
+// macOS asks the user once, the first time one is needed. If notifications are off, refused,
+// fail, or get no answer within SYSTEM_NOTE_TIMEOUT_S, the private alert shows it instead, so
+// the user always gets it. The file id is the notification id: a repeat replaces, never adds.
+// The first time, macOS has not asked yet: the app asks without waiting and shows that one via
+// the private alert. MM_NO_ALERTS: logged, not drawn. MM_TEST_NOTIFY=deny|fail|notasked
+// simulates notifications turned off, a failure, or permission not asked yet.
+
+let OUTBOX_POLL_S = 1.0
+let NOTE_MAX_AGE_S = 600.0
+let PRIVATE_ALERT_S: Double = {
+    if let v = ProcessInfo.processInfo.environment["MM_ALERT_SHOW_S"], let d = Double(v) { return d }
+    return 8
+}()
+let outboxDir = dataDir + "/notifications/outbox"
+let badNotesDir = dataDir + "/notifications/bad"
+let SYSTEM_NOTE_TIMEOUT_S = 5.0
+let TEST_NOTIFY = ProcessInfo.processInfo.environment["MM_TEST_NOTIFY"]
+let NOTE_TITLES = [
+    "detected": "Meeting detected",
+    "transcript_ready": "Transcript ready",
+    "gap_reminder": "Parts of the call were not recorded",
+    "late_joiner": "Someone joined after the consent notice",
+]
+
+struct Note {
+    let id: String
+    let type: String
+    let channel: String
+    let message: String
+    let createdAt: Date
+}
+
+enum NoteError: Error, CustomStringConvertible {
+    case bad(String)
+    var description: String { if case .bad(let why) = self { return why }; return "" }
+}
+
+func parseNote(_ data: Data, id: String) throws -> Note {
+    guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        throw NoteError.bad("not a JSON object")
+    }
+    guard let type = obj["type"] as? String, let channel = obj["channel"] as? String,
+          let message = obj["message"] as? String, let created = obj["created_at"] as? String
+    else { throw NoteError.bad("type, channel, message or created_at missing") }
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    guard let when = f.date(from: created) else { throw NoteError.bad("bad created_at \(created)") }
+    return Note(id: id, type: type, channel: channel, message: message, createdAt: when)
+}
+
+/// The banner. Alerts that arrive together are shown one after another, never dropped.
+final class PrivateAlert: NSObject {
+    var panel: NSPanel?
+    var queue: [Note] = []
+    var hideWork: DispatchWorkItem?
+
+    func show(_ note: Note) {
+        queue.append(note)
+        if panel?.isVisible != true { showNext() }
+    }
+
+    func showNext() {
+        guard !queue.isEmpty else { return }
+        let note = queue.removeFirst()
+        let width: CGFloat = 360
+        let title = NSTextField(labelWithString: NOTE_TITLES[note.type] ?? "MeetingMind")
+        title.font = NSFont.boldSystemFont(ofSize: 13)
+        let body = NSTextField(wrappingLabelWithString: note.message)
+        body.font = NSFont.systemFont(ofSize: 12)
+        body.maximumNumberOfLines = 4
+        body.preferredMaxLayoutWidth = width - 28
+        let bodyHeight = min(body.fittingSize.height, 70)
+        let height = 14 + 18 + 4 + bodyHeight + 14
+
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+                        defer: false)
+        p.level = .statusBar
+        p.sharingType = .none                           // left out of screen shares
+        p.isFloatingPanel = true
+        p.hidesOnDeactivate = false
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        p.backgroundColor = .clear
+        p.isOpaque = false
+        p.hasShadow = true
+        let bg = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+        bg.material = .hudWindow
+        bg.state = .active
+        bg.wantsLayer = true
+        bg.layer?.cornerRadius = 12
+        bg.layer?.masksToBounds = true
+        title.frame = NSRect(x: 14, y: height - 14 - 18, width: width - 28, height: 18)
+        body.frame = NSRect(x: 14, y: 14, width: width - 28, height: bodyHeight)
+        bg.addSubview(title)
+        bg.addSubview(body)
+        bg.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(hide)))
+        p.contentView = bg
+        if let screen = NSScreen.main {
+            let v = screen.visibleFrame
+            p.setFrameOrigin(NSPoint(x: v.maxX - width - 12, y: v.maxY - height - 8))
+        }
+        panel = p
+        p.orderFrontRegardless()
+        if let sound = NSSound(named: "Glass") { sound.play() } else { NSSound.beep() }
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + PRIVATE_ALERT_S, execute: work)
+    }
+
+    @objc func hide() {
+        hideWork?.cancel()
+        panel?.orderOut(nil)
+        panel = nil
+        showNext()
+    }
+}
+
 // ---- the app -------------------------------------------------------------------------------
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
+                         UNUserNotificationCenterDelegate {
     let mode: String
     var statusItem: NSStatusItem!
     var statusLine: NSMenuItem!
@@ -174,6 +306,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var watcher: Process?
     var quitting = false
     var restarts: [Date] = []                           // automatic restarts, recent first-in
+    var outboxTimer: Timer?
+    var lastOutboxError: String?
+    var handledNotes: Set<String> = []                  // shown or set aside, but not deletable
+    let privateAlert = PrivateAlert()
+    var askingPermission = false
 
     init(mode: String) { self.mode = mode }
 
@@ -211,6 +348,186 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + ICON_CHECK_AFTER_S) { [weak self] in
             self?.checkIconVisible()
+        }
+        checkOutbox()
+        outboxTimer = Timer.scheduledTimer(withTimeInterval: OUTBOX_POLL_S, repeats: true) {
+            [weak self] _ in self?.checkOutbox()
+        }
+    }
+
+    // ---- notifications (STORY-003) ---------------------------------------------------------
+
+    func checkOutbox() {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        if !fm.fileExists(atPath: outboxDir, isDirectory: &isDir) { return }   // nothing queued yet
+        let names: [String]
+        do {
+            names = try fm.contentsOfDirectory(atPath: outboxDir)
+        } catch {
+            let why = "cannot read the notification outbox: \(error)"
+            if why != lastOutboxError { log(why); lastOutboxError = why }   // once, not every second
+            return
+        }
+        lastOutboxError = nil
+        for name in names.sorted() where name.hasSuffix(".json") && !name.hasPrefix(".") {
+            let id = String(name.dropLast(5))
+            let path = outboxDir + "/" + name
+            if handledNotes.contains(id) {             // shown, but deleting it failed
+                try? fm.removeItem(atPath: path)       // retried each poll; failure already logged
+                continue
+            }
+            let note: Note
+            do {
+                note = try parseNote(try Data(contentsOf: URL(fileURLWithPath: path)), id: id)
+            } catch {
+                setAsideBadNote(name, path: path, why: "\(error)")
+                continue
+            }
+            let age = Date().timeIntervalSince(note.createdAt)
+            if age > NOTE_MAX_AGE_S {
+                log("notification expired, not shown: \(note.type) (queued \(Int(age)) s ago)")
+            } else {
+                deliver(note)
+            }
+            do {
+                try fm.removeItem(atPath: path)
+            } catch {
+                log("could not delete shown notification \(name): \(error); it will not be shown again")
+                handledNotes.insert(id)
+            }
+        }
+    }
+
+    func deliver(_ note: Note) {
+        if note.channel == "system" { deliverSystem(note) } else { showPrivate(note) }
+    }
+
+    func showPrivate(_ note: Note) {
+        if NO_ALERTS {
+            log("notification shown: \(note.type) via private alert (not drawn: MM_NO_ALERTS)")
+            return
+        }
+        privateAlert.show(note)
+        log("notification shown: \(note.type) via private alert")
+    }
+
+    func systemFailed(_ note: Note, why: String) {
+        log("macOS notification failed (\(why)); shown via private alert: \(note.type)")
+        showPrivate(note)
+    }
+
+    /// A macOS notification, or the private alert if that cannot be done (see the top).
+    /// The current setting is read first (instant, no prompt). Only "allowed" sends a macOS
+    /// notification; the SYSTEM_NOTE_TIMEOUT_S covers reading the setting and sending, never
+    /// the time the user spends on the permission prompt.
+    func deliverSystem(_ note: Note) {
+        if let sim = TEST_NOTIFY {
+            switch sim {
+            case "deny": systemFailed(note, why: "notifications turned off for MeetingMind (test)")
+            case "notasked": askedThisTime(note)
+            default: systemFailed(note, why: "test failure")
+            }
+            return
+        }
+        if NO_ALERTS {
+            log("notification shown: \(note.type) via macOS notification (not drawn: MM_NO_ALERTS)")
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self                          // so it shows even if the app is active
+        var finished = false                            // only read and written on main
+        let timeout = DispatchWorkItem { [weak self] in
+            if finished { return }
+            finished = true
+            self?.systemFailed(note, why: "no answer within \(Int(SYSTEM_NOTE_TIMEOUT_S)) s")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + SYSTEM_NOTE_TIMEOUT_S, execute: timeout)
+        let done: (String?) -> Void = { [weak self] error in
+            DispatchQueue.main.async {
+                if finished {
+                    // The private alert already showed it: take the late one back, never two.
+                    if error == nil {
+                        center.removeDeliveredNotifications(withIdentifiers: [note.id])
+                        log("late macOS notification removed (already shown via private alert): \(note.type)")
+                    }
+                    return
+                }
+                finished = true
+                timeout.cancel()
+                if let e = error {
+                    self?.systemFailed(note, why: e)
+                } else {
+                    log("notification shown: \(note.type) via macOS notification")
+                }
+            }
+        }
+        center.getNotificationSettings { [weak self] settings in
+            let status = settings.authorizationStatus
+            DispatchQueue.main.async {
+                guard let self = self, !finished else { return }
+                switch status {
+                case .notDetermined:
+                    finished = true
+                    timeout.cancel()
+                    self.askPermission(center)
+                    self.askedThisTime(note)
+                case .denied:
+                    done("notifications turned off for MeetingMind")
+                default:                                // authorized, provisional, ephemeral
+                    let content = UNMutableNotificationContent()
+                    content.title = NOTE_TITLES[note.type] ?? "MeetingMind"
+                    content.body = note.message
+                    content.sound = .default
+                    let request = UNNotificationRequest(identifier: note.id, content: content,
+                                                        trigger: nil)
+                    center.add(request) { error in done(error.map { $0.localizedDescription }) }
+                }
+            }
+        }
+    }
+
+    /// First notification ever: macOS has not asked the user yet. Ask, without waiting for the
+    /// answer, and show this one via the private alert so it is not held up by the prompt.
+    func askedThisTime(_ note: Note) {
+        log("asked macOS for notification permission; shown via private alert this time: \(note.type)")
+        showPrivate(note)
+    }
+
+    func askPermission(_ center: UNUserNotificationCenter) {
+        if askingPermission { return }                  // one prompt, however many notes arrive
+        askingPermission = true
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, error in
+            DispatchQueue.main.async {
+                self?.askingPermission = false
+                if let error = error {
+                    log("notification permission request failed: \(error.localizedDescription)")
+                } else {
+                    log("notification permission: \(granted ? "allowed" : "not allowed") by the user")
+                }
+            }
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler handler:
+                                    @escaping (UNNotificationPresentationOptions) -> Void) {
+        handler([.banner, .list, .sound])
+    }
+
+    func setAsideBadNote(_ name: String, path: String, why: String) {
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(atPath: badNotesDir, withIntermediateDirectories: true,
+                                   attributes: [.posixPermissions: 0o700])
+            let target = badNotesDir + "/" + name
+            if fm.fileExists(atPath: target) { try fm.removeItem(atPath: target) }
+            try fm.moveItem(atPath: path, toPath: target)
+            log("notification file unreadable (\(why)); moved to notifications/bad/\(name)")
+        } catch {
+            log("notification file unreadable (\(why)) and could not be moved: \(error); skipping it")
+            handledNotes.insert(String(name.dropLast(5)))
         }
     }
 

@@ -18,6 +18,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED, PAUSED,
                        RECORDING, STOPPED, UNSUPPORTED)
+from .notify import gap_reminder_text
 
 LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
 # Gaps the engine closes by itself when the call is still live: capture died, or MeetingMind
@@ -292,6 +293,10 @@ class Engine:
                              event_key="%s:capture_stopped" % meeting_id)
         self.store.end_meeting(meeting_id, reason)
         self._calls.pop(meeting_id, None)
+        # C3: after the call, one reminder lists every part that was not recorded.
+        gaps = self.store.gaps(meeting_id)
+        if gaps:
+            self.alerts.show(meeting_id, "gap_reminder", gap_reminder_text(gaps))
 
     def _stop_orphans(self) -> None:
         """Audio must never keep recording for a meeting that is over, or that is paused."""

@@ -23,12 +23,13 @@ import threading
 import traceback
 from typing import Callable, Optional
 
-from .adapters import (AudioActivityDetector, CaptureError, DetectorError, LogAlerts,
+from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
                        ProcessDetector)
 from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
 from .mac_capture import MacCapture
+from .notify import Notifier, outbox_dir
 from . import autostart, delete_meeting, manual_record, transcription_settings
 from .store import PLATFORMS, Store
 
@@ -156,7 +157,7 @@ def cmd_run(a) -> int:
         print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
         open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()}
         engine = Engine(store, choose_detector(capture.helper, open_calls=open_calls), capture,
-                        LogAlerts())
+                        Notifier(store, outbox_dir(a.data_dir)))
         stop = threading.Event()
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.set())

@@ -201,7 +201,7 @@
       "criteria": [
         {
           "text": "Given a meeting is detected, when it starts, then the user receives a notification about the detection.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given a transcript is ready, when the processing completes, then the user receives a notification about the transcript availability.",
@@ -209,13 +209,29 @@
         },
         {
           "text": "Trust: When a notification is sent, an entry is logged with the notification type and timestamp.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/notify.py",
+        "meetingmind/engine.py",
+        "meetingmind/runner.py",
+        "native/macos/menubar.swift",
+        "scripts/demo_notifications.py",
+        "docs/decisions/STORY-003-notifications.md",
+        "tests/test_notify.py",
+        "tests/test_menubar.py",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-003.json",
+        "docs/stories/STORY-003.md",
+        "command-center/data-model.json"
+      ],
+      "tests_added": [
+        "tests/test_notify.py",
+        "tests/test_menubar.py"
+      ],
+      "notes": "Notifications go through an outbox folder (meetingmind/notify.py) that the menu-bar app reads every second. In-call events (meeting detected) use the private alert: a banner kept out of screen shares, with a sound. After-call events (transcript ready, gap reminder) are macOS notifications, falling back to the private alert if notifications are off, fail or time out (5 s). Each of detected/transcript_ready/gap_reminder is sent once per meeting (audit event key); every send writes notification.sent (type, channel, timestamp), a failure notification.failed. Criteria 1 and 3 checked live on the user's Mac 2026-12-04: two real Zoom calls each gave exactly one 'Meeting detected' banner and one notification.sent line; a test transcript-ready file showed as a real macOS notification. Criterion 2 is NOT passed on purpose (owner decision D2): the transcript_ready() hook is built and tested, but nothing calls it until STORY-008 builds transcription. Not verified: that the private alert is really hidden from a screen share (sharingType = .none) on this macOS version.",
+      "updated_at": "2026-12-04T17:40:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

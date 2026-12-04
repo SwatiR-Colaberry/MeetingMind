@@ -5,6 +5,7 @@ place of python3), so nothing records. Checks the app shows its icon, passes the
 to the watcher, runs only one copy, and stops the watcher when it quits.
 Needs macOS with swiftc and a logged-in session (the menu bar); skipped otherwise.
 Run with: python3 -m unittest discover -s tests -q"""
+import json
 import os
 import plistlib
 import shutil
@@ -393,6 +394,131 @@ class MenuBarAppTest(unittest.TestCase):
         self.assertEqual(self.log_text().count("watcher started"), 2)
         self.assertNotIn("giving up", self.log_text())
         self.assertIsNone(app.poll())
+
+    # ---- STORY-003: notifications from the outbox ----------------------------------------
+
+    def queue(self, kind, message, meeting_id=None):
+        """Queues a notification exactly as the watcher does (meetingmind/notify.py)."""
+        sys.path.insert(0, str(REPO))
+        from meetingmind.clock import SystemClock
+        from meetingmind.notify import Notifier, outbox_dir
+        from meetingmind.store import Store
+        store = Store(":memory:", SystemClock())
+        try:
+            result = Notifier(store, outbox_dir(self.data), log=open(os.devnull, "w")).show(
+                meeting_id, kind, message)
+        finally:
+            store.close()
+        self.assertEqual(result["status"], "sent")
+        return os.path.join(outbox_dir(self.data), result["file"] + ".json")
+
+    def test_a_queued_notification_is_shown_once_and_removed(self):
+        self.start()
+        self.assertTrue(wait_for(lambda: "watcher started" in self.log_text()), self.log_text())
+        path = self.queue("detected", "MeetingMind detected a zoom call.")
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        time.sleep(1.5)                                     # more polls: still shown only once
+        self.assertEqual(self.log_text().count("notification shown: detected via private alert"),
+                         1, self.log_text())
+
+    def test_a_notification_queued_before_the_app_started_is_shown(self):
+        path = self.queue("capture_lost", "Capture stopped.")
+        self.start()
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        self.assertIn("notification shown: capture_lost via private alert", self.log_text())
+
+    def test_an_old_notification_is_expired_not_shown(self):
+        path = self.queue("detected", "old")
+        with open(path) as f:
+            note = json.load(f)
+        note["created_at"] = "2026-01-01T09:00:00.000Z"
+        with open(path, "w") as f:
+            json.dump(note, f)
+        self.start()
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        self.assertIn("notification expired, not shown: detected", self.log_text())
+        self.assertNotIn("notification shown", self.log_text())
+
+    def test_an_unreadable_notification_is_set_aside_not_looped(self):
+        outbox = os.path.join(self.data, "notifications", "outbox")
+        os.makedirs(outbox)
+        bad = os.path.join(outbox, "broken.json")
+        with open(bad, "w") as f:
+            f.write("{not json")
+        self.start()
+        self.assertTrue(wait_for(lambda: not os.path.exists(bad)), self.log_text())
+        self.assertTrue(os.path.exists(os.path.join(self.data, "notifications", "bad",
+                                                    "broken.json")))
+        time.sleep(1.5)
+        self.assertEqual(self.log_text().count("notification file unreadable"), 1, self.log_text())
+
+    def test_the_private_alert_is_drawn_and_the_app_keeps_working(self):
+        del self.env["MM_NO_ALERTS"]
+        self.env["MM_ALERT_SHOW_S"] = "0.5"                 # a brief banner on screen
+        app = self.start()
+        self.assertTrue(wait_for(lambda: "watcher started" in self.log_text()), self.log_text())
+        first = self.queue("detected", "MeetingMind detected a zoom call. (test)")
+        second = self.queue("capture_lost", "Capture stopped. (test)")
+        self.assertTrue(wait_for(lambda: not os.path.exists(first) and not os.path.exists(second)),
+                        self.log_text())
+        self.assertIn("notification shown: detected via private alert\n", self.log_text())
+        self.assertIn("notification shown: capture_lost via private alert\n", self.log_text())
+        time.sleep(1.5)                                     # both banners shown in turn, then gone
+        self.assertIsNone(app.poll())
+        app.terminate()
+        self.assertEqual(app.wait(10), 0)
+        self.assertIn("quit", self.log_text())
+
+
+    def test_transcript_ready_goes_to_a_macos_notification(self):
+        self.start()
+        path = self.queue("transcript_ready", "Your Zoom call transcript (2:00 PM) is ready.",
+                          meeting_id="m-1")
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        self.assertIn("notification shown: transcript_ready via macOS notification",
+                      self.log_text())
+        self.assertNotIn("via private alert", self.log_text())
+
+    def test_notifications_turned_off_fall_back_to_the_private_alert(self):
+        # Failure path: the transcript-ready notification fails to appear.
+        self.env["MM_TEST_NOTIFY"] = "deny"
+        self.start()
+        path = self.queue("transcript_ready", "ready", meeting_id="m-1")
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        text = self.log_text()
+        self.assertIn("macOS notification failed (notifications turned off for MeetingMind "
+                      "(test)); shown via private alert: transcript_ready", text)
+        self.assertIn("notification shown: transcript_ready via private alert", text)
+        self.assertEqual(text.count("notification shown: transcript_ready"), 1, text)
+
+    def test_a_failing_macos_notification_falls_back_to_the_private_alert(self):
+        self.env["MM_TEST_NOTIFY"] = "fail"
+        self.start()
+        path = self.queue("gap_reminder", "Not recorded: 2:38 PM\u20132:41 PM (paused)",
+                          meeting_id="m-1")
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        self.assertIn("macOS notification failed (test failure); shown via private alert: "
+                      "gap_reminder", self.log_text())
+
+    def test_the_first_notification_asks_without_waiting_and_is_not_a_failure(self):
+        self.env["MM_TEST_NOTIFY"] = "notasked"
+        self.start()
+        path = self.queue("transcript_ready", "ready", meeting_id="m-1")
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        text = self.log_text()
+        self.assertIn("asked macOS for notification permission; shown via private alert this "
+                      "time: transcript_ready", text)
+        self.assertIn("notification shown: transcript_ready via private alert", text)
+        self.assertNotIn("failed", text)
+        self.assertEqual(text.count("notification shown: transcript_ready"), 1, text)
+
+    def test_in_call_alerts_never_use_macos_notifications(self):
+        self.env["MM_TEST_NOTIFY"] = "fail"                 # would show if they were tried
+        self.start()
+        path = self.queue("detected", "MeetingMind detected a zoom call.", meeting_id="m-1")
+        self.assertTrue(wait_for(lambda: not os.path.exists(path)), self.log_text())
+        self.assertIn("notification shown: detected via private alert", self.log_text())
+        self.assertNotIn("macOS notification", self.log_text())
 
 
 if __name__ == "__main__":

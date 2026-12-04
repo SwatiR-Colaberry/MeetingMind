@@ -35,8 +35,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given a meeting is detected, when it starts, then the user receives a notification about the detection.
+- [x] Given a meeting is detected, when it starts, then the user receives a notification about the detection.
 - [ ] Given a transcript is ready, when the processing completes, then the user receives a notification about the transcript availability.
-- [ ] Trust: When a notification is sent, an entry is logged with the notification type and timestamp.
+- [x] Trust: When a notification is sent, an entry is logged with the notification type and timestamp.
 
 When every box above is ticked, stop and show the demo.
