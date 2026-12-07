@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump new" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump new" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -146,7 +146,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="files-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -163,6 +163,25 @@
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 1 and 3 passed, 2 not (by decision D2), with notes on what was checked live.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-003.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-003.md</div><div class="fdesc">Boxes 1 and 3 ticked; box 2 waits for STORY-008.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/indicator.py</div><div class="fdesc">New. Works out the state, the job files (<code class="path">activity()</code>, <code class="path">transcribing()</code>) and <code class="path">Indicator.publish()</code>: the file for the app and the <code class="path">indicator.changed</code> line on each change.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">The watcher publishes the state after every tick and once more on quit; a failure is logged once and the loop goes on. The <code class="path">record</code> command passes its data folder.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/manual_record.py</div><div class="fdesc">STORY-046's file, changed with the user's OK: a manual recording runs inside a recording job file, written first (9 lines; the rest of the diff is indentation).</div></div>
+        <div class="filerow"><div class="fpath">native/macos/menubar.swift</div><div class="fdesc">Reads <code class="path">indicator.json</code> every second; the icons and status lines; &ldquo;State unknown&rdquo; for a stale or unreadable file; the badge when the icon is hidden; the timer also runs while a message window is open.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_indicator.py</div><div class="fdesc">New. 28 tests: every state and its order, job files, the audit line, the watcher loop, manual recording.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_menubar_indicator.py</div><div class="fdesc">New. 10 tests that build the real app and write the file as the watcher would; uses the STORY-002 set-up without running its tests twice.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-004-indicator.md</div><div class="fdesc">New. The design and the user's four decisions (D1&ndash;D4), Architecture 33&ndash;36.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc">New entity <code class="path">IndicatorChange</code>: an audit line with state, previous and time (REQ-019).</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 1 and 3 passed, 2 not (by decision D1), with notes on what was checked live.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-004.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-004.md</div><div class="fdesc">Boxes 1 and 3 ticked; box 2 waits for a real transcriber.</div></div>
       </div>
     </div>
 

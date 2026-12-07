@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump new" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump new" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -100,7 +100,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="reliability-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -110,6 +110,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">None by design: a notification is a moment, not a job. The outbox is checked every second, a macOS notification gets 5&nbsp;s, and each failure falls back at once. A notification that failed to queue is sent the next time the same event is raised.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">Cannot queue: <code class="path">notification.failed</code> in the audit trail and the message in the log. Cannot log: the file is taken back and the error raised. Broken file: moved to <code class="path">notifications/bad/</code>, logged once. Closed app: shown at start if under 10 minutes old, else logged as expired. macOS notification off, failed or slow: the private alert, logged with the reason. Duplicates: one per meeting and type by the audit key; a late macOS notification is taken back.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">Not seen live yet: the banner staying out of a screen share (ScreenCaptureKit may ignore <code class="path">sharingType</code>). An expired notification still has its <code class="path">notification.sent</code> line. Calls recorded by hand (STORY-046) get no gap reminder. Each rebuild of the app needs the Screen &amp; System Audio permission reset (<code class="path">tccutil reset ScreenCapture com.meetingmind.app</code>). Found on a live call, for STORY-001: stopping MeetingMind's system audio from the macOS screen-sharing menu mid-call opens no gap.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">The watcher stops or hangs (the file goes stale); the file cannot be written or read; a process with a job file crashes; the icon is hidden; a message window is open; the audit line cannot be written.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">None needed: the state is worked out again and the file rewritten every tick (2&nbsp;s), and the app reads it every second. A failed write is simply tried again on the next tick; the failure is logged once per distinct error.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">Stale over 10&nbsp;s or unreadable: &ldquo;State unknown&rdquo; and the warning triangle, never &ldquo;off&rdquo;. Watcher stopped: the warning icon, and the badge says unknown if the icon is hidden. Crashed job: its file is removed once its process is gone. Clean quit: the last publish says off. Cannot tell the indicator about a manual recording: nothing is recorded. Restart in the same state: no new audit line.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">No real transcriber yet, so &ldquo;transcribing&rdquo; is reached only through the hook. A process id reused after a crash can keep the indicator on (the safe direction) until that process ends. The freeze with a message window open was proven fixed by hand, not by an automated test. Not seen live yet: a real recording with the rebuilt app, and the badge out of a real screen share.</div>
         </div>
       </div>
     </div>

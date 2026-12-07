@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">257 / 257 passing</span>
+        <span class="pill">295 / 295 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-003 close-out (2026-12-04, commit 85a6a37): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>229 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 10 delete, 44 detection engine, 36 Mac capture, 6 manual record, 32 menu bar, 18 notifications, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-004 close-out (2026-12-07, commit 7e450b4): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>267 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 10 delete, 44 detection engine, 28 indicator, 36 Mac capture, 6 manual record, 32 menu bar, 10 menu-bar indicator, 18 notifications, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump new" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump new" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -736,7 +736,7 @@ start at login: on</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="how-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -853,6 +853,122 @@ audit trail verifies: True</div>
 15:20:30      notification shown: detected via private alert       call 2, 6 min 26 s, no gaps, no reminder
 17:18:56      notification shown: transcript_ready via macOS notification   &larr; a test file, after the fix</div>
         <p class="explain">The first test of &ldquo;transcript ready&rdquo;, at 17:10, found the bug listed under Errors made: the app waited on the permission prompt. The fix was tested at 17:18.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  C["&lt;b&gt;What is really happening&lt;/b&gt;&lt;br/&gt;capture, paused meetings,&lt;br/&gt;job files (record, transcriber)"]
+  W["&lt;b&gt;Watcher, every tick&lt;/b&gt;&lt;br/&gt;recording &gt; paused &gt; transcribing &gt; off&lt;br/&gt;&lt;i&gt;audit: indicator.changed&lt;/i&gt;"]
+  F["&lt;b&gt;indicator.json&lt;/b&gt;&lt;br/&gt;state, since, written_at"]
+  A["&lt;b&gt;MeetingMind.app&lt;/b&gt;&lt;br/&gt;reads it every second"]
+  I["&lt;b&gt;Menu-bar icon + status&lt;/b&gt;&lt;br/&gt;red dot, pause, bubble, waveform"]
+  B["&lt;b&gt;Badge&lt;/b&gt;&lt;br/&gt;only when the icon is hidden,&lt;br/&gt;out of screen shares"]
+  U["&lt;b&gt;State unknown&lt;/b&gt;&lt;br/&gt;file stale over 10 s or unreadable&lt;br/&gt;never shown as off"]
+  C --&gt; W
+  W --&gt; F
+  F --&gt; A
+  A --&gt; I
+  A --&gt;|icon hidden| B
+  A --&gt;|stale| U
+  class I good
+  class B good
+  class U bad
+  class W accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="The watcher looks at what is really happening (capture, paused meetings, job files from the record command or a transcriber), works out one state and writes it to indicator.json every tick, with an indicator.changed audit line on each change. The menu-bar app reads the file every second and shows the icon and status; when the icon is hidden it also shows a badge kept out of screen shares; a stale or unreadable file shows State unknown, never off.">
+          <defs>
+            <marker id="arrow-s004" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">What is happening</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">capture, pauses, job files</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" class="diagram-accent"></rect>
+          <text x="200" y="32" font-size="11" class="diagram-accent-text">Watcher, every tick</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">one state; indicator.changed</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">indicator.json</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">state, since, written_at</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="560" y="32" font-size="11">MeetingMind.app</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">reads it every second</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s004)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s004)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s004)"></line>
+          <line x1="590" y1="70" x2="130" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s004)"></line>
+          <line x1="620" y1="70" x2="420" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s004)"></line>
+          <line x1="660" y1="70" x2="640" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s004)"></line>
+          <rect x="10" y="170" width="230" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="20" y="192" font-size="11" class="diagram-bad-text">State unknown</text>
+          <text x="20" y="210" font-size="9.5" class="diagram-eg">stale over 10 s or unreadable; never off</text>
+          <rect x="300" y="170" width="220" height="56" rx="4" class="diagram-good"></rect>
+          <text x="310" y="192" font-size="11" class="diagram-good-text">Icon + status line</text>
+          <text x="310" y="210" font-size="9.5" class="diagram-eg">red dot, pause, bubble, waveform</text>
+          <rect x="540" y="170" width="170" height="56" rx="4" class="diagram-good"></rect>
+          <text x="550" y="192" font-size="11" class="diagram-good-text">Badge</text>
+          <text x="550" y="210" font-size="9.5" class="diagram-eg">icon hidden; not in shares</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>After every tick the watcher works out one state with <code class="path">current_state()</code> (<code class="path">meetingmind/indicator.py</code>). It asks the capture itself, so a meeting marked paused whose audio still runs shows <strong>recording</strong>. Recording wins over paused, paused over transcribing, so a live call is never hidden behind a background job.</li>
+        <li>Work in other processes announces itself with a job file in <code class="path">&lt;data dir&gt;/indicator/jobs/</code> holding its process id: the <code class="path">record</code> command (manual recording) writes one before it creates anything, and a transcriber will wrap its work in <code class="path">with transcribing(data_dir):</code> (STORY-006/008). A file whose process is gone is removed and logged; an unreadable one counts as running.</li>
+        <li><code class="path">Indicator.publish()</code> writes <code class="path">indicator.json</code> (written whole, then renamed) and, only when the state changed, one <code class="path">indicator.changed</code> audit line with the state, the previous state and the time. The last state is read back from the audit trail at start, so a restart in the same state writes nothing.</li>
+        <li>If the file cannot be written, the watcher logs it once (and <code class="path">indicator.publish_failed</code>) and keeps going: stopping capture over a status file would be worse, and the app will show the file as stale. On a clean quit, after capture is stopped, one last publish leaves the file saying what is true.</li>
+        <li>The menu-bar app reads the file every second: <code class="path">record.circle.fill</code> in red, <code class="path">pause.circle</code>, <code class="path">text.bubble</code> or the waveform, with the status line &ldquo;&#9679; Recording&rdquo;, &ldquo;Paused: not recording&rdquo; or &ldquo;Transcribing on this Mac&rdquo;. Activity wins over the permissions line. Each change is logged: <code class="path">indicator shown: &lt;state&gt;</code>.</li>
+        <li>A file written more than 10&nbsp;s ago, or one that cannot be read, shows &ldquo;State unknown&rdquo; with the warning triangle, never &ldquo;off&rdquo;: the app cannot prove capture stopped. A leftover file from the last run is ignored for the first 10&nbsp;s after the watcher starts.</li>
+        <li>When the icon is hidden (notch or full menu bar), a small badge at the bottom right repeats any state but off; it lets clicks through, cannot be dismissed and is marked <code class="path">sharingType = .none</code>. The app's timer also runs while a message window is open (found in the demo, see Errors made).</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">2 of 3 criteria &middot; 38 new tests &middot; live on the user's Mac</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_indicator tests.test_menubar_indicator</code> at the close-out, 2026-12-07 (the menu-bar tests build and run the real app with a fake watcher; nothing records):</p>
+        <div class="log"><span class="k">✔</span> off when nothing runs &middot; recording when capture runs &middot; paused when the meeting is paused
+<span class="k">✔</span> a paused meeting whose audio still runs shows recording &middot; recording wins over transcribing
+<span class="k">✔</span> transcribing while a job runs &middot; off after capture stops &middot; off after the job, even if it raised
+<span class="k">✔</span> a job left by a crashed process is ignored and removed &middot; an unreadable one counts as running
+<span class="k">✔</span> a recording in another process (the record command) shows recording, then off
+<span class="k">✔</span> each change writes one audit line with state, previous and time &middot; same state twice: no second line
+<span class="k">✔</span> a restart in the same state writes no line &middot; no meeting details in the line
+<span class="k">✔</span> watcher: a call that starts and ends goes off, recording, off &middot; quitting while recording ends off
+<span class="k">✔</span> watcher: a broken indicator is logged once and every tick still runs
+<span class="k">✔</span> no job file, nothing recorded and nothing left open (review fix) &middot; a job whose file is gone ends cleanly (review fix)
+<span class="k">✔</span> app: recording shows the red icon &middot; paused and transcribing are shown &middot; goes off when activity stops
+<span class="k">✔</span> app: a stale file shows unknown, never off &middot; an unreadable file shows unknown
+<span class="k">✔</span> app: a leftover file from the last run is ignored while starting
+<span class="k">✔</span> app: the badge follows the state while the icon is hidden &middot; none while off &middot; none while the icon is visible
+<span class="k">✔</span> app: the indicator updates while the hidden-icon window is open
+38 new tests · OK</div>
+        <p class="explain">Live on the user's Mac, 2026-12-07: a demo copy of the app with a fake watcher (nothing recorded), <code class="path">indicator.json</code> written by hand (from <code class="path">logs/meetingmind.log</code>):</p>
+        <div class="log">10:11:20  indicator shown: recording     icon: record.circle.fill   status: &#9679; Recording
+10:11:25  indicator shown: paused        icon: pause.circle         status: Paused: not recording
+10:11:30  indicator shown: transcribing  icon: text.bubble          status: Transcribing on this Mac
+10:11:35  indicator shown: off           icon: waveform             status: Watching for calls
+10:11:39  indicator shown: unknown (indicator.json last written 60 s ago (says recording))
+10:21:21  badge shown: recording         (icon forced hidden, fixed build)
+10:21:26  badge removed (state is off)</div>
+        <p class="explain">The real watcher loop with fake capture (criterion 3), the audit trail:</p>
+        <div class="log">10:21:46.952Z  indicator.changed  {"previous": null, "state": "recording"}
+10:21:47.591Z  indicator.changed  {"previous": "recording", "state": "paused"}
+10:21:48.206Z  indicator.changed  {"previous": "paused", "state": "recording"}
+10:21:48.521Z  indicator.changed  {"previous": "recording", "state": "off"}
+10:21:49.153Z  indicator.changed  {"previous": "off", "state": "transcribing"}   &larr; the hook, no real transcriber
+10:21:49.162Z  indicator.changed  {"previous": "transcribing", "state": "off"}</div>
+        <p class="explain">The badge cannot be shown in a screenshot: it is marked to stay out of screen captures, which is the point. The log line is the proof it was drawn.</p>
       </div>
     </div>
 

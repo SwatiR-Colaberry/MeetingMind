@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump new" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump new" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -470,7 +470,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -498,6 +498,66 @@
               <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. The Notifier wrote the outbox file first and the <code class="path">notification.sent</code> line second. If the line could not be written (database locked, clock not trusted), the error was raised but the file stayed, and the app showed it a second later.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Criterion 3 says every notification sent is logged. This was a notification with no line, and a later retry could show it again.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">If the audit line fails, the file is taken back before the error is raised. Test first, failing: <code class="path">test_a_notification_that_cannot_be_logged_is_not_left_to_be_shown</code>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">While a message window was open, the indicator froze</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the live demo. With the icon forced hidden, the app's &ldquo;icon is hidden&rdquo; window was open, and &ldquo;recording&rdquo; written to the file was never shown: no icon change, no badge. The windows use <code class="path">runModal()</code>, which runs the app in a modal mode, and the timer that reads the file ran only in the default mode.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A call that started while any of the app's message windows was open would have shown the plain waveform: the failure path &ldquo;indicator does not appear when audio capture is active&rdquo;. STORY-003's notifications froze the same way.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The timer now also runs in the common modes (one line). Measured from a shell, 12&nbsp;s of &ldquo;recording&rdquo; with the window open: without the fix never shown; with it, shown in 1&nbsp;s, badge too. The automated test (<code class="path">test_the_indicator_updates_while_the_hidden_icon_window_is_open</code>) does <strong>not</strong> reproduce the freeze under the test harness, so it guards the behaviour, not the bug; the user chose to record that honestly (D4).</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A manual recording whose indicator could not be told left a meeting open</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. <code class="path">record</code> created the meeting and the consent record first, then the recording job file. If that file could not be written, the error escaped and the meeting stayed open.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The function promises &ldquo;never left open&rdquo;; an open meeting can confuse the watcher and every later count.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The job file is now written first: if it fails, nothing is created and nothing is recorded (no indicator, no recording). Test first, failing: <code class="path">test_job_file_that_cannot_be_written_records_nothing_and_leaves_nothing_open</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A job whose file was already removed crashed on its way out</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. A job file whose process is gone is removed by the indicator; that can happen to a job run for another process id. The job's own clean-up then raised <code class="path">FileNotFoundError</code>, turning a finished job into a crash.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A transcription that worked would have failed at the last line.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The clean-up logs &ldquo;already removed&rdquo; and carries on. Test first, failing: <code class="path">test_job_whose_file_was_already_removed_still_ends_cleanly</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Two test mistakes of my own, caught before the close-out</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The new app tests first imported the STORY-002 test class by name, so unittest ran all of STORY-002's tests a second time (38 instead of 6); and one test waited for the wrong log line and skipped itself.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Twice the run time, and a skip that hid a check.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The set-up is borrowed through the module, and the wait matches the line the app writes. Both shown by the test counts before and after.</div>
             </div>
           </div>
         </details>

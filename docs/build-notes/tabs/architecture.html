@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump new" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump new" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -413,7 +413,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="architecture-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -455,6 +455,67 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">A window listing every gap: harder to miss, but it stays until dismissed. Leave it to STORY-004: less now, but C3 names this story too.</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user's decision: one notification (D3).</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A call recorded by hand with <code class="path">record</code> ends outside the engine and gets no reminder yet (STORY-046).</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">33</span>
+          <span class="item-title">No transcriber exists yet. How should criterion 2 (&ldquo;transcription is active&rdquo;) be handled?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Build the &ldquo;transcribing&rdquo; state and the hook a transcriber wraps its work in (<code class="path">with transcribing(data_dir):</code>), prove it with a test-only job, and leave criterion 2 unpassed until a real transcriber calls it.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Tick it on the test: faster, but it claims an app state that never happens. Show &ldquo;transcribing&rdquo; while a meeting is &ldquo;processing&rdquo;: visible now, but wrong whenever nothing actually transcribes.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: hook now, tick later (D1 in <code class="path">docs/decisions/STORY-004-indicator.md</code>), the same pattern as STORY-003's D2. The story closes at 2/3.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">STORY-006/008 must wrap transcription in the hook, then tick this criterion.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">34</span>
+          <span class="item-title">How should the four states look in the menu bar?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Only recording is coloured: a red filled record dot. Paused is a pause circle, transcribing a text bubble, off the usual waveform, all following the light or dark menu bar; &ldquo;State unknown&rdquo; is the warning triangle. The menu's status line says the same in words.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">An icon plus a word (REC, PAUSED): clearer but wide in a crowded menu bar. All monochrome: neatest, but recording would not stand out.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: red dot for recording (D2).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Red alone is not enough for colour-blind users; the shape (filled dot) and the status line carry it too.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">35</span>
+          <span class="item-title">REQ-019 says the state is repeated when the tray is out of sight. When should the badge appear?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Only while the menu-bar icon is hidden (the existing hidden-icon check: notch or full menu bar) and the state is not off. It is kept out of screen shares, lets clicks through and cannot be dismissed.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Always while active: the most visible, but always on screen during calls. Defer: less now, but REQ-019 names this story.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: only when the icon is hidden (D3). The check now runs every second while there is activity, so a menu bar that fills up mid-call is caught.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Being kept out of screen shares (<code class="path">sharingType = .none</code>) is still not proven against a real Zoom or Meet share.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">36</span>
+          <span class="item-title">The demo found the indicator frozen while a message window was open, but the automated test does not reproduce it. Spend more time on the test, or record it honestly?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Keep the one-line fix (the timer also runs in the common run-loop modes) and the test as a behaviour guard, and record that the bug and the fix were proven by a manual measurement: 12&nbsp;s without the fix never shown, with it shown in 1&nbsp;s.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Make the test reproduce it (for example launching through <code class="path">open -n</code>): a real regression test, but open-ended time and maybe no result.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: record it honestly (D4).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A later change could bring the freeze back without a test failing; anyone touching the app's timers should re-run the manual check in D4.</div>
           </div>
         </div>
       </details>

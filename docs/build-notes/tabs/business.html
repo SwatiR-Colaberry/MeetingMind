@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump new" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump new" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -185,7 +185,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state new">Newest &middot; closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="business-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span><span class="verify-badge">Repo claim 2/3 &middot; closed 2026-12-04 &middot; portal not checked yet</span></div>
@@ -195,6 +195,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">An assistant that starts recording without saying so feels like secret recording, and one that finishes a transcript without saying so leaves the user checking by hand. During a call there is a second trap: a system notification may be silenced by Focus, or show up in the screen the user is sharing (REQ-005, SCENARIOS C3).</div>
           <div class="bc-label">For</div><div class="bc-value">The user in a call, often presenting, who must know MeetingMind has started without the other people seeing it; and the user after the call, who wants to know when the transcript is ready and whether any part was not recorded.</div>
           <div class="bc-label">So that</div><div class="bc-value">When a call starts, a small &ldquo;Meeting detected&rdquo; banner appears at the top right of the user's own screen with a short sound, once per call, marked to stay out of screen shares. After the call, &ldquo;transcript ready&rdquo; and a list of any parts not recorded arrive as normal macOS notifications, and fall back to the banner if notifications are off. Every notification is logged with its type and time. <strong>Proven live on the user's Mac, 2026-12-04:</strong> two real Zoom calls each gave exactly one banner and one <code class="path">notification.sent</code> line, and a test &ldquo;transcript ready&rdquo; showed as a real macOS notification. <strong>Not claimed, by the user's decision:</strong> &ldquo;transcript ready&rdquo; is built and tested, but nothing makes transcripts until STORY-008. <strong>Not yet seen live:</strong> the banner staying out of a screen share.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span><span class="verify-badge">Repo claim 2/3 &middot; closed 2026-12-07 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">A tool that records in the background must never look idle while it records: that is what secret recording looks like, and the guardrails forbid it (REQ-019, SCENARIOS C3). Until now the menu-bar icon was the same waveform whether MeetingMind was recording or not.</div>
+          <div class="bc-label">For</div><div class="bc-value">The user in a call, who must be able to see at a glance whether audio is being kept, and say so to the others; and the user whose menu bar is too full to show the icon.</div>
+          <div class="bc-label">So that</div><div class="bc-value">The menu-bar icon shows what is happening: a <strong>red dot</strong> while recording, a pause sign while paused, a text bubble while transcribing, the usual waveform when off. If MeetingMind cannot tell, it shows a warning, &ldquo;State unknown&rdquo;, never &ldquo;off&rdquo;. When the icon is hidden, a small badge at the bottom right repeats the state, kept out of screen shares. Every change is logged with the state and the time. <strong>Proven on the user's Mac, 2026-12-07:</strong> the real menu-bar icon went red dot, pause, bubble, waveform and warning in turn (a demo copy of the app with a fake watcher; nothing was recorded). <strong>Not claimed, by the user's decision:</strong> &ldquo;transcribing&rdquo; is built and tested, but nothing transcribes until STORY-006/008. <strong>Not yet seen live:</strong> a real recording with the rebuilt app, and the badge staying out of a real screen share.</div>
         </div>
       </div>
     </div>
