@@ -68,3 +68,29 @@ harness, the timer keeps firing even without the fix; the first-launch message d
 it from a shell either). Spend more time making the test reproduce it, or record it honestly?
 Answer (user): keep the fix and the test as a behaviour guard, and record here that the bug and
 the fix were proven by the manual measurement, not by an automated test.
+
+## Real-app check (2026-12-07, after the close)
+
+The first try showed no red icon. Cause: `build/MeetingMind.app` was built on 2026-12-04, before
+the STORY-004 Swift code, and was never rebuilt; the binary had none of the indicator strings.
+The automated tests compile the Swift source on their own, so they passed without touching
+`build/`. The code was fine; nothing in STORY-004 changed.
+
+After `scripts/build_menubar.sh`, `lsregister -f build/MeetingMind.app` (a new bundle is not
+known to macOS until registered, and `tccutil` refuses it) and `tccutil reset ScreenCapture`:
+
+| Check                                   | Result                                                  |
+|-----------------------------------------|---------------------------------------------------------|
+| 20 s `record --mic-only`, twice         | icon `record.circle.fill` (red) within 1 s, back to `waveform` within 1 s of stop; seen by the user |
+| real Zoom call (user alone)             | detected, "detected a call" alert, capture started, indicator `recording`; call ended → meeting ended (415 s), indicator `off` |
+| `indicator.json` during a screen share  | always under 2.2 s old, never "unknown"                 |
+| badge                                   | not checked: the menu bar icon was visible, so no badge is expected |
+
+All test meetings from this check were deleted with `meetingmind delete`.
+
+## Open item (found 2026-12-07)
+
+**A manual `record` is saved as platform "discord" unless `--platform` is given**
+(`runner.py`, `--platform` default). The meeting list then names Discord for a recording that
+had nothing to do with it. Harmless for capture; misleading in the record. Fix when a story
+touches manual recording: a neutral "manual" platform, or make `--platform` required.
