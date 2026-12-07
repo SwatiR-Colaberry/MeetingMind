@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump new" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump new" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -460,7 +460,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="architecture-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state">Closed 2026-12-07 &middot; 2/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -516,6 +516,67 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Make the test reproduce it (for example launching through <code class="path">open -n</code>): a real regression test, but open-ended time and maybe no result.</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user's decision: record it honestly (D4).</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A later change could bring the freeze back without a test failing; anyone touching the app's timers should re-run the manual check in D4.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">37</span>
+          <span class="item-title">Where should &ldquo;what is processed locally, what is sent out&rdquo; live, so it stays true?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">One list in code, <code class="path">FLOWS</code> in <code class="path">meetingmind/data_processing.py</code>. The CLI, the menu-bar window and <code class="path">docs/DATA_PROCESSING.md</code> are all generated from it. A test fails when the committed document differs; another checks the listed paths against the functions that build them; another that no module imports a network client.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A hand-written policy page: quicker, but it drifts the first time the code changes and nobody notices. A settings screen only: nothing to read before installing.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Proposed in the plan, accepted by the user with step 1 (<code class="path">docs/decisions/STORY-005-data-processing.md</code>).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Whoever adds a data flow (transcripts in STORY-006/008, any cloud option) must add it to <code class="path">FLOWS</code>, mark it built, and regenerate the document; the tests will insist on the document, not on the entry.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">38</span>
+          <span class="item-title">What should the page say about things that are not built, or not protected?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Everything, plainly. Planned flows (on-device transcription, cloud AI) are listed and marked &ldquo;planned, not built&rdquo;. Audio is encrypted; the meeting database, settings, status files and logs are not, and the page says so, with what they hold (no audio or words). The only outside address, the Hugging Face model link, is explained: the app downloads nothing.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Listing only what is built: shorter, but readers cannot see that cloud is coming or that it will be optional. Leaving out the unencrypted files: looks better, and is the misleading case REQ-067 forbids.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">My call while writing the list; every claim was checked against the code, which corrected the consent wording before it shipped.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The unencrypted database is a gap for STORY-009 (encryption) to look at; the page will need updating when it is closed.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">39</span>
+          <span class="item-title">What are the &ldquo;data processing settings&rdquo; whose changes criterion 3 logs?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A new setting, <code class="path">data_processing.mode</code>: <code class="path">local-only</code> (default) or <code class="path">allow-cloud</code>. Every change is a <code class="path">settings.changed</code> audit line with old, new and the UTC time; the same value again logs nothing. <code class="path">allow-cloud</code> is refused, and the refusal logged as <code class="path">blocked</code>, while no cloud flow is built.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Treat the existing transcription-model setting as criterion 3: already logged, no new code, but it is not about where data goes. Accept <code class="path">allow-cloud</code> now: a real &ldquo;ok&rdquo; line to show, but a setting that claims a cloud path the app does not have.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's decision: the new setting, refused until a cloud engine exists.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Until then an accepted change is shown only by tests; in the real app you can see only a refused one. Changing it is CLI only.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">40</span>
+          <span class="item-title">In what order are a setting change and its audit line written?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The new settings file is written aside, then the audit line, then the file is swapped in. A change that cannot be logged is not made; if the swap fails after logging, a second line with status <code class="path">error</code> says so.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">File first, then log (how the older model setting does it): simpler, but a failed audit write leaves an unlogged change, the failure path this story names. One database transaction for both: not possible, the file is outside the database.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">My call, following the failure path &ldquo;changes to data processing are not logged&rdquo;; tested both ways a write can fail.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The transcription-model setting still logs after writing; worth the same treatment when its story is next touched.</div>
           </div>
         </div>
       </details>

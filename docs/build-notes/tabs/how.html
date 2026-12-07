@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">295 / 295 passing</span>
+        <span class="pill">328 / 328 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-004 close-out (2026-12-07, commit 7e450b4): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>267 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 10 delete, 44 detection engine, 28 indicator, 36 Mac capture, 6 manual record, 32 menu bar, 10 menu-bar indicator, 18 notifications, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-005 close-out (2026-12-07, commit e13c2a6): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>300 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 29 data processing, 10 delete, 44 detection engine, 28 indicator, 36 Mac capture, 6 manual record, 36 menu bar, 10 menu-bar indicator, 18 notifications, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump new" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump new" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -856,7 +856,7 @@ audit trail verifies: True</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="how-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state">Closed 2026-12-07 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
@@ -969,6 +969,117 @@ flowchart TD
 10:21:49.153Z  indicator.changed  {"previous": "off", "state": "transcribing"}   &larr; the hook, no real transcriber
 10:21:49.162Z  indicator.changed  {"previous": "transcribing", "state": "off"}</div>
         <p class="explain">The badge cannot be shown in a screenshot: it is marked to stay out of screen captures, which is the point. The log line is the proof it was drawn.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  L["&lt;b&gt;FLOWS&lt;/b&gt;&lt;br/&gt;one list: data, local or external,&lt;br/&gt;built or planned, stored, protection"]
+  K["&lt;b&gt;check()&lt;/b&gt;&lt;br/&gt;refuses a misleading entry"]
+  C["&lt;b&gt;data-processing&lt;/b&gt;&lt;br/&gt;report, --json"]
+  M["&lt;b&gt;Data processing&amp;hellip; window&lt;/b&gt;&lt;br/&gt;local / external, in the menu bar"]
+  D["&lt;b&gt;docs/DATA_PROCESSING.md&lt;/b&gt;&lt;br/&gt;generated; a test compares it"]
+  X["&lt;b&gt;Unavailable&lt;/b&gt;&lt;br/&gt;reason + policy document,&lt;br/&gt;never a blank list"]
+  S["&lt;b&gt;--set local-only / allow-cloud&lt;/b&gt;&lt;br/&gt;&lt;i&gt;audit: settings.changed old, new, time&lt;/i&gt;"]
+  L --&gt; K
+  K --&gt; C
+  K --&gt; D
+  C --&gt; M
+  K --&gt;|broken| X
+  S --&gt;|allow-cloud, no cloud built| B["&lt;b&gt;Refused&lt;/b&gt;&lt;br/&gt;logged as blocked"]
+  class M good
+  class D good
+  class X bad
+  class B bad
+  class L accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="One list, FLOWS, is checked by check(); the data-processing command, the menu-bar window and the generated policy document all come from it. A broken list shows unavailable with the reason and the policy document. The setting logs every change; allow-cloud is refused and logged while no cloud is built.">
+          <defs>
+            <marker id="arrow-s005" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" class="diagram-accent"></rect>
+          <text x="20" y="32" font-size="11" class="diagram-accent-text">FLOWS, one list</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">local or external, built or planned</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="32" font-size="11">check()</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">refuses misleading entries</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">data-processing</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">report, --json, --markdown</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="560" y="32" font-size="11">--set, --history</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">settings.changed old, new, time</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s005)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s005)"></line>
+          <line x1="270" y1="70" x2="130" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s005)"></line>
+          <line x1="430" y1="70" x2="350" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s005)"></line>
+          <line x1="470" y1="70" x2="530" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s005)"></line>
+          <line x1="660" y1="70" x2="680" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s005)"></line>
+          <rect x="10" y="170" width="200" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="20" y="192" font-size="11" class="diagram-bad-text">Unavailable</text>
+          <text x="20" y="210" font-size="9.5" class="diagram-eg">reason + policy document</text>
+          <rect x="230" y="170" width="200" height="56" rx="4" class="diagram-good"></rect>
+          <text x="240" y="192" font-size="11" class="diagram-good-text">Menu-bar window</text>
+          <text x="240" y="210" font-size="9.5" class="diagram-eg">local / external sections</text>
+          <rect x="450" y="170" width="150" height="56" rx="4" class="diagram-good"></rect>
+          <text x="460" y="192" font-size="11" class="diagram-good-text">Policy document</text>
+          <text x="460" y="210" font-size="9.5" class="diagram-eg">generated; test compares</text>
+          <rect x="615" y="170" width="95" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="623" y="192" font-size="11" class="diagram-bad-text">Refused</text>
+          <text x="623" y="210" font-size="9.5" class="diagram-eg">allow-cloud</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">FLOWS</code> (<code class="path">meetingmind/data_processing.py</code>) lists every kind of data: call audio, microphone audio, detection signals, meeting records, settings, indicator and notifications, logs, and the planned transcripts and cloud AI. Each says local or external, built or planned, why, where it is stored and how it is protected. <em>e.g.</em> call audio: local, built, <code class="path">&lt;data dir&gt;/audio/&lt;meeting_id&gt;/system_audio-*.mma</code>, AES-256-GCM with the key in the Keychain.</li>
+        <li><code class="path">check()</code> runs before anything is shown and refuses an entry that could mislead: external without a destination, local with one, an empty protection, a duplicate, a missing field.</li>
+        <li><code class="path">python3 -m meetingmind data-processing</code> prints the data folder once, &ldquo;Data leaving this computer today: none&rdquo;, the current setting, then the two sections. A broken list exits 1 and prints nothing to the normal output.</li>
+        <li>The menu-bar item <em>Data processing&hellip;</em> runs that command (15&nbsp;s timeout) and shows it in a scrolling window with <em>Open policy document</em>. A failure, timeout or empty answer shows &ldquo;Data processing information is unavailable&rdquo; with the reason, and still offers the document.</li>
+        <li><code class="path">--markdown</code> makes <code class="path">docs/DATA_PROCESSING.md</code>. Tests fail if the committed file differs, if a listed path is not the one the code uses, or if any module imports a network client.</li>
+        <li><code class="path">--set local-only|allow-cloud</code> changes <code class="path">data_processing.mode</code>: the new file is written aside, the <code class="path">settings.changed</code> line (old, new, UTC time) is written, then the file is swapped in. <code class="path">allow-cloud</code> is refused and logged as <code class="path">blocked</code> while nothing external is built. <code class="path">--history</code> lists every change.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 of 3 criteria &middot; 33 new tests &middot; live on the user's Mac</span>
+        </div>
+        <p class="explain"><code class="path">python3 -m unittest tests.test_data_processing tests.test_menubar</code> at the close-out, 2026-12-07 (the menu-bar tests build and run the real app; nothing records):</p>
+        <div class="log"><span class="k">✔</span> the shipped list follows the rules &middot; nothing built sends data off this computer
+<span class="k">✔</span> no module imports a network client &middot; the check catches every import form (review fix)
+<span class="k">✔</span> external without destination, local with one, empty protection, unknown values, duplicates: refused
+<span class="k">✔</span> report: local before external, planned marked, the data folder named once
+<span class="k">✔</span> a built external flow is announced at the top &middot; the report fits the app's pipe
+<span class="k">✔</span> CLI prints the report and JSON &middot; a broken list is an error, not a blank answer
+<span class="k">✔</span> the committed document matches the list &middot; a changed list makes it stale
+<span class="k">✔</span> every flow sits under its own heading &middot; the listed paths are the ones the code uses
+<span class="k">✔</span> setting: default local-only &middot; a change is logged with old, new and time &middot; same value logs nothing
+<span class="k">✔</span> allow-cloud refused and logged while no cloud is built
+<span class="k">✔</span> a change that cannot be logged is not made &middot; logged but not saved is logged as an error
+<span class="k">✔</span> an unreadable or wrong-shaped setting is an error and the report still shows (review fix)
+<span class="k">✔</span> app: the window shows the list &middot; a failure or empty answer is &ldquo;unavailable&rdquo; and the app keeps working
+33 new tests · OK</div>
+        <p class="explain">Live on the user's Mac, 2026-12-07, the rebuilt app (from <code class="path">logs/meetingmind.log</code>); the window showed the two sections and the Open policy document button:</p>
+        <div class="log">14:36:18Z  Data processing chosen by the user
+14:36:19Z  data processing shown: MeetingMind data processing</div>
+        <p class="explain">The setting (criterion 3), in a scratch data folder outside the repo, deleted afterwards:</p>
+        <div class="log">$ data-processing --set local-only    data_processing.mode already local-only        (exit 0, nothing logged)
+$ data-processing --set allow-cloud   stays local-only: no cloud processing is built  (exit 1)
+$ data-processing --history           2026-12-07T16:11:54.824Z  blocked  local-only -&gt; allow-cloud
+$ data-processing                     Data leaving this computer today: none
+                                      Your setting (data_processing.mode): local-only</div>
+        <p class="explain">An accepted change (status <code class="path">ok</code>) is shown only by the tests: with no cloud engine, local-only is the only usable value.</p>
       </div>
     </div>
 

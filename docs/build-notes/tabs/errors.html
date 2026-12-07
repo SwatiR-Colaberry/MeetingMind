@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump new" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump new" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -504,7 +504,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state">Closed 2026-12-07 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
@@ -558,6 +558,92 @@
               <div class="field-label err-label">What happened</div><div class="field-value">The new app tests first imported the STORY-002 test class by name, so unittest ran all of STORY-002's tests a second time (38 instead of 6); and one test waited for the wrong log line and skipped itself.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Twice the run time, and a skip that hid a check.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The set-up is borrowed through the module, and the wait matches the line the app writes. Both shown by the test counts before and after.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A settings file of the wrong shape crashed the information page itself</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. If <code class="path">settings.json</code> held a text where an object was expected, or was a list, reading the setting raised <code class="path">AttributeError</code>, which the report did not catch: <code class="path">data-processing</code> crashed instead of showing the list.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The failure path &ldquo;user cannot access data processing information&rdquo;: one bad file would have hidden the whole page.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The setting reader now checks the shape and raises <code class="path">ValueError</code>; the report still shows the list, with the setting marked unreadable. Test first, failing: <code class="path">test_a_settings_file_of_the_wrong_shape_is_an_error_and_the_report_still_shows</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The &ldquo;no network client&rdquo; check missed half the ways to import one</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. The test looked only for <code class="path">import X</code>; <code class="path">from urllib import request</code> would have passed.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">That test is what keeps &ldquo;Data leaving this computer today: none&rdquo; true. A weak guard on the page's main promise is how it becomes misleading.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">One pattern now covers both import forms and more clients (http, socket, httpx, aiohttp, boto3, openai, anthropic and others), with a test of the pattern itself: <code class="path">test_the_network_check_catches_every_import_form</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The first draft said capture waits for the user to confirm consent; it does not</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while writing the list, by checking the claim against <code class="path">engine.py</code>. The engine writes a consent record from the notice shown to the call; the user is not asked each time.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A transparency page that overstates a privacy safeguard is the &ldquo;misleading&rdquo; failure path.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The entry now says capture starts once macOS permissions are granted and a consent record is written for the meeting. Corrected before anything shipped.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Paths vanished or broke in the generated document</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Markdown read <code class="path">&lt;data dir&gt;</code> and <code class="path">&lt;meeting id&gt;</code> as HTML tags and would have hidden them on GitHub; then the space in <code class="path">&lt;meeting id&gt;</code> split the code formatting.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The document would have named storage places without the path, the one fact a reader needs.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Paths are put in code formatting when the document is made, and the placeholder is <code class="path">&lt;meeting_id&gt;</code>. Seen by reading the generated file.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Long paths wrapped and repeated in the window</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the user in the real app: every path repeated <code class="path">/Users/&hellip;/Application Support/MeetingMind</code> and wrapped onto a second line.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Criterion 1 asks for a clear distinction; a wall of repeated paths is harder to read.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The report names the folder once at the top (<code class="path">&lt;data dir&gt; is &hellip;</code>) and writes every path from it, like the document. Test: the report contains the folder exactly once.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A test mistake of my own: the fake Python passed <code class="path">-m meetingmind</code> twice</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The menu-bar test's stand-in for Python ran <code class="path">python -m meetingmind</code> plus the app's own arguments, which already start with <code class="path">-m meetingmind</code>.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The happy-path test failed. Useful side effect: it showed the app reporting a real failure as &ldquo;unavailable: exit 2&rdquo; instead of a blank window.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The stand-in passes the arguments through unchanged; all 36 menu-bar tests pass.</div>
             </div>
           </div>
         </details>

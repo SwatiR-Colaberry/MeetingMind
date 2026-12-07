@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump new" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump new" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -199,7 +199,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="business-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state">Closed 2026-12-07 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span><span class="verify-badge">Repo claim 2/3 &middot; closed 2026-12-07 &middot; portal not checked yet</span></div>
@@ -209,6 +209,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">A tool that records in the background must never look idle while it records: that is what secret recording looks like, and the guardrails forbid it (REQ-019, SCENARIOS C3). Until now the menu-bar icon was the same waveform whether MeetingMind was recording or not.</div>
           <div class="bc-label">For</div><div class="bc-value">The user in a call, who must be able to see at a glance whether audio is being kept, and say so to the others; and the user whose menu bar is too full to show the icon.</div>
           <div class="bc-label">So that</div><div class="bc-value">The menu-bar icon shows what is happening: a <strong>red dot</strong> while recording, a pause sign while paused, a text bubble while transcribing, the usual waveform when off. If MeetingMind cannot tell, it shows a warning, &ldquo;State unknown&rdquo;, never &ldquo;off&rdquo;. When the icon is hidden, a small badge at the bottom right repeats the state, kept out of screen shares. Every change is logged with the state and the time. <strong>Proven on the user's Mac, 2026-12-07:</strong> the real menu-bar icon went red dot, pause, bubble, waveform and warning in turn (a demo copy of the app with a fake watcher; nothing was recorded). <strong>Not claimed, by the user's decision:</strong> &ldquo;transcribing&rdquo; is built and tested, but nothing transcribes until STORY-006/008. <strong>Not yet seen live:</strong> a real recording with the rebuilt app, and the badge staying out of a real screen share.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-07 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">People will not trust a tool that records their calls unless they can see where the recordings and words go (REQ-067). Until now nothing in the app said what stays on the Mac and what, if anything, is sent out.</div>
+          <div class="bc-label">For</div><div class="bc-value">The user deciding whether to let MeetingMind run on their calls, and anyone they need to reassure: colleagues on the call, a manager, a client.</div>
+          <div class="bc-label">So that</div><div class="bc-value">One click on <strong>Data processing&hellip;</strong> in the menu bar shows every kind of data in two sections, &ldquo;Processed on this computer&rdquo; and &ldquo;Sent to external services&rdquo;, with where it is stored and how it is protected. The first line says <strong>&ldquo;Data leaving this computer today: none&rdquo;</strong>. The policy document <code class="path">docs/DATA_PROCESSING.md</code> says the same, and a test fails if it ever stops matching the code. A new setting, local-only or allow-cloud, logs every change with the old value, the new value and the time. <strong>Proven on the user's Mac, 2026-12-07:</strong> the window opened in the rebuilt app; the setting was tried in a scratch folder and the refused change was logged. <strong>Said openly:</strong> the meeting database, settings and logs are not encrypted (audio is), and cloud processing is not built, so allow-cloud is refused for now.</div>
         </div>
       </div>
     </div>

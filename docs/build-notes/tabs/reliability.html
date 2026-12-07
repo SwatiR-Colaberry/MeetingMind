@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump new" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump new" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -114,7 +114,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="reliability-s004"><span class="gh-id">STORY-004</span><span class="gh-title">Activity indicator: recording, paused, transcribing</span><span class="gh-state">Closed 2026-12-07 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Activity indicator: recording, paused, transcribing</h3><span class="story-id">STORY-004</span></div>
@@ -124,6 +124,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">None needed: the state is worked out again and the file rewritten every tick (2&nbsp;s), and the app reads it every second. A failed write is simply tried again on the next tick; the failure is logged once per distinct error.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">Stale over 10&nbsp;s or unreadable: &ldquo;State unknown&rdquo; and the warning triangle, never &ldquo;off&rdquo;. Watcher stopped: the warning icon, and the badge says unknown if the icon is hidden. Crashed job: its file is removed once its process is gone. Clean quit: the last publish says off. Cannot tell the indicator about a manual recording: nothing is recorded. Restart in the same state: no new audit line.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">No real transcriber yet, so &ldquo;transcribing&rdquo; is reached only through the hook. A process id reused after a crash can keep the indicator on (the safe direction) until that process ends. The freeze with a message window open was proven fixed by hand, not by an automated test. Not seen live yet: a real recording with the rebuilt app, and the badge out of a real screen share.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r0">
+      <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">The list has a misleading entry; the command errors, hangs or prints nothing; <code class="path">settings.json</code> is corrupt or the wrong shape; the audit line cannot be written; the settings file cannot be swapped in; someone changes what the app does without the document.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">None automatic. The menu item runs the command once with a 15&nbsp;s timeout and kills it if it hangs; clicking again is the retry. A setting change is one try that either fully happens (logged and saved) or does not.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">Misleading entry: refused by <code class="path">check()</code>, the CLI exits 1 and the window says &ldquo;unavailable&rdquo; with the reason and offers the policy document; never a blank or partial list. Unreadable setting: the list still shows, with the setting marked unreadable. Audit line not written: the change is not made. Logged but not saved: a second line with status <code class="path">error</code>. Document out of date: a test fails with the command that regenerates it.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Two setting changes at the same moment can race (one temp file); it is a single-user CLI. The setting can be changed only from the CLI. An accepted change can only be shown in tests until a cloud engine exists. The older model setting writes before it logs, and <code class="path">meetingmind.db</code> is created readable by other users of the Mac (both outside this story).</div>
         </div>
       </div>
     </div>
