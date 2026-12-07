@@ -159,6 +159,53 @@ func takeSingleInstanceLock() -> Bool {
     return flock(fd, LOCK_EX | LOCK_NB) == 0
 }
 
+// ---- activity indicator (STORY-004) --------------------------------------------------------
+//
+// The watcher writes <data dir>/indicator.json every tick: {"state", "since", "written_at"}
+// (meetingmind/indicator.py; decisions in docs/decisions/STORY-004-indicator.md). The app
+// reads it every OUTBOX_POLL_S and shows the state in the icon and the menu's status line:
+// recording (red), paused, transcribing; "off" shows the usual watching/permissions state.
+// A file written more than INDICATOR_STALE_S ago, or one that cannot be read, shows "State
+// unknown", never "off": if the watcher has stopped reporting, the app cannot prove that
+// capture stopped. A file older than the current watcher is a leftover from a previous run:
+// it is ignored for INDICATOR_STALE_S after the watcher starts, then counts as stale.
+// Each change of the state shown is logged: "indicator shown: <state>".
+
+let indicatorPath = dataDir + "/indicator.json"
+let INDICATOR_STALE_S: Double = {
+    if let v = ProcessInfo.processInfo.environment["MM_INDICATOR_STALE_S"], let d = Double(v) { return d }
+    return 10.0
+}()
+let INDICATOR_STATES = ["recording", "paused", "transcribing", "off"]
+struct Look { let symbol: String; let red: Bool; let fallback: String; let text: String }
+let INDICATOR_LOOK: [String: Look] = [
+    "recording": Look(symbol: "record.circle.fill", red: true, fallback: "● REC",
+                      text: "● Recording"),
+    "paused": Look(symbol: "pause.circle", red: false, fallback: "MM ||",
+                   text: "Paused: not recording"),
+    "transcribing": Look(symbol: "text.bubble", red: false, fallback: "MM …",
+                         text: "Transcribing on this Mac"),
+    "unknown": Look(symbol: "exclamationmark.triangle", red: false, fallback: "MM?",
+                    text: "State unknown: the watcher is not reporting (see log)"),
+]
+
+func parseUTC(_ text: String) -> Date? {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.timeZone = TimeZone(identifier: "UTC")
+    f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+    return f.date(from: text)
+}
+
+/// One reading of indicator.json: the state with its write time, or why it cannot be used.
+func parseIndicator(_ data: Data) -> (state: String, writtenAt: Date)? {
+    guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let state = obj["state"] as? String, INDICATOR_STATES.contains(state),
+          let written = obj["written_at"] as? String, let at = parseUTC(written)
+    else { return nil }
+    return (state, at)
+}
+
 // ---- notifications (STORY-003) -------------------------------------------------------------
 //
 // Python queues each notification as one JSON file in <data dir>/notifications/outbox/
@@ -289,6 +336,79 @@ final class PrivateAlert: NSObject {
     }
 }
 
+// ---- the state badge (STORY-004, decision D3) ----------------------------------------------
+//
+// When the menu-bar icon is hidden (notch, full menu bar) the user cannot see the indicator,
+// so a small badge at the bottom right of the screen repeats it while the state is not "off".
+// Like the private alert it is left out of screen shares (sharingType = .none). It cannot be
+// clicked away and lets clicks through: it goes when the state is "off" or the icon is back.
+// MM_NO_ALERTS: logged, not drawn.
+
+final class StateBadge {
+    var panel: NSPanel?
+    var label: NSTextField?
+    var shown: String?                                  // the state on the badge, nil: none
+
+    func show(_ state: String, _ look: Look) {
+        if shown == state { return }
+        shown = state
+        if NO_ALERTS {
+            log("badge shown: \(state) (not drawn: MM_NO_ALERTS)")
+            return
+        }
+        let text = (look.red ? "● " : "") + "MeetingMind: " + look.text
+            .replacingOccurrences(of: "● ", with: "")
+        if let label = label, panel != nil {
+            label.stringValue = text
+            label.textColor = look.red ? .systemRed : .labelColor
+            log("badge shown: \(state)")
+            return
+        }
+        let field = NSTextField(labelWithString: text)
+        field.font = NSFont.boldSystemFont(ofSize: 12)
+        field.textColor = look.red ? .systemRed : .labelColor
+        let width = min(field.fittingSize.width, 420) + 24
+        let height: CGFloat = 28
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+                        defer: false)
+        p.level = .statusBar
+        p.sharingType = .none                           // left out of screen shares
+        p.ignoresMouseEvents = true
+        p.hidesOnDeactivate = false
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        p.backgroundColor = .clear
+        p.isOpaque = false
+        p.hasShadow = true
+        let bg = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+        bg.material = .hudWindow
+        bg.state = .active
+        bg.wantsLayer = true
+        bg.layer?.cornerRadius = 8
+        bg.layer?.masksToBounds = true
+        field.frame = NSRect(x: 12, y: (height - 16) / 2, width: width - 24, height: 16)
+        bg.addSubview(field)
+        p.contentView = bg
+        if let screen = NSScreen.main {
+            let v = screen.visibleFrame
+            p.setFrameOrigin(NSPoint(x: v.maxX - width - 12, y: v.minY + 12))
+        }
+        panel = p
+        label = field
+        p.orderFrontRegardless()
+        log("badge shown: \(state)")
+    }
+
+    func hide(_ why: String) {
+        guard shown != nil else { return }
+        shown = nil
+        panel?.orderOut(nil)
+        panel = nil
+        label = nil
+        log("badge removed (\(why))")
+    }
+}
+
 // ---- the app -------------------------------------------------------------------------------
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
@@ -311,6 +431,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     var handledNotes: Set<String> = []                  // shown or set aside, but not deletable
     let privateAlert = PrivateAlert()
     var askingPermission = false
+    var indicatorState: String? = nil                   // nil: this watcher has not reported yet
+    var watcherStartedAt: Date?
+    var shownSymbol: String?
+    let badge = StateBadge()
+    var iconHidden: Bool?                               // last answer of iconIsHidden()
 
     init(mode: String) { self.mode = mode }
 
@@ -351,8 +476,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         }
         checkOutbox()
         outboxTimer = Timer.scheduledTimer(withTimeInterval: OUTBOX_POLL_S, repeats: true) {
-            [weak self] _ in self?.checkOutbox()
+            [weak self] _ in
+            self?.checkOutbox()
+            self?.checkIndicator()
         }
+        // Also in the modal modes: a message window (runModal) must not freeze notifications or
+        // the indicator. Found in the STORY-004 demo: with the hidden-icon window open, a
+        // recording was never shown.
+        if let t = outboxTimer { RunLoop.main.add(t, forMode: .common) }
     }
 
     // ---- notifications (STORY-003) ---------------------------------------------------------
@@ -563,6 +694,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         let forced = ProcessInfo.processInfo.environment["MM_FORCE_ICON_HIDDEN"] != nil
         let (visible, detail) = iconPlacement()
         log("menu bar icon placement: \(detail)")
+        iconHidden = !visible || forced
+        updateBadge()
         if visible && !forced {
             log("menu bar icon is visible")
             showIntroOnce()
@@ -757,8 +890,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         keys.map { PERM_NAMES[$0] ?? $0 }.joined(separator: ", ")
     }
 
+    // ---- activity indicator (STORY-004) -----------------------------------------------------
+
+    /// Reads indicator.json and, when the state changed, shows and logs it.
+    func checkIndicator(now: Date = Date()) {
+        guard watcher != nil, !quitting, let started = watcherStartedAt else { return }
+        let fm = FileManager.default
+        var state: String? = nil
+        var why = ""
+        let grace = now.timeIntervalSince(started) <= INDICATOR_STALE_S
+        if !fm.fileExists(atPath: indicatorPath) {
+            if !grace { state = "unknown"; why = "no indicator.json since the watcher started" }
+        } else if let data = fm.contents(atPath: indicatorPath), let r = parseIndicator(data) {
+            let age = now.timeIntervalSince(r.writtenAt)
+            if r.writtenAt < started && grace {
+                state = nil                             // last run's file; this watcher is starting
+            } else if abs(age) > INDICATOR_STALE_S {
+                state = "unknown"
+                why = "indicator.json last written \(Int(age)) s ago (says \(r.state))"
+            } else {
+                state = r.state
+            }
+        } else {
+            state = "unknown"
+            why = "indicator.json cannot be read"
+        }
+        if state != indicatorState {
+            indicatorState = state
+            log("indicator shown: \(state ?? "none yet")" + (why.isEmpty ? "" : " (\(why))"))
+            showWatchingState()
+        }
+        updateBadge()
+    }
+
+    /// Is the icon out of sight right now? Logged only when the answer changes.
+    func iconIsHidden() -> Bool {
+        let forced = ProcessInfo.processInfo.environment["MM_FORCE_ICON_HIDDEN"] != nil
+        let (visible, detail) = iconPlacement()
+        let hidden = !visible || forced
+        if hidden != iconHidden {
+            iconHidden = hidden
+            log("menu bar icon is now \(hidden ? "hidden" : "visible") (\(detail))")
+        }
+        return hidden
+    }
+
+    /// D3: repeat the state on the badge while the icon is hidden and the state is not off.
+    func updateBadge() {
+        guard let s = indicatorState, s != "off", let look = INDICATOR_LOOK[s] else {
+            badge.hide(indicatorState == "off" ? "state is off" : "no state to show")
+            return
+        }
+        if iconIsHidden() {
+            badge.show(s, look)
+        } else {
+            badge.hide("the menu bar icon is visible")
+        }
+    }
+
     /// The watcher is running: say whether it can record.
     func showWatchingState() {
+        if let s = indicatorState, s != "off", let look = INDICATOR_LOOK[s] {
+            // Activity wins over the permissions line: a live recording is never hidden.
+            setIcon(look)
+            setStatus(look.text)
+            return
+        }
         if missingPerms == nil {
             // Not "Watching for calls" until the check answers: that would imply it can record.
             setIcon(warning: false)
@@ -834,16 +1031,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     /// waveform while watching; a warning triangle when the watcher is not running.
     func setIcon(warning: Bool) {
+        setIcon(Look(symbol: warning ? "exclamationmark.triangle" : "waveform", red: false,
+                     fallback: warning ? "MM!" : "MM",
+                     text: warning ? "MeetingMind: not watching" : "MeetingMind"))
+    }
+
+    /// Only recording is coloured (red); everything else follows light and dark menu bars.
+    func setIcon(_ look: Look) {
         guard let button = statusItem.button else { return }
-        let name = warning ? "exclamationmark.triangle" : "waveform"
-        let image = NSImage(systemSymbolName: name,
-                            accessibilityDescription: warning ? "MeetingMind: not watching"
-                                                              : "MeetingMind")
-        image?.isTemplate = true                        // follows light and dark menu bars
+        let name = look.symbol
+        var image = NSImage(systemSymbolName: name,
+                            accessibilityDescription: "MeetingMind: " + look.text)
+        if look.red {
+            image = image?.withSymbolConfiguration(
+                NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
+            image?.isTemplate = false
+        } else {
+            image?.isTemplate = true
+        }
         button.image = image
         // Without an image the button would be zero-width, i.e. invisible: show text instead.
-        button.title = image == nil ? (warning ? "MM!" : "MM") : ""
+        button.title = image == nil ? look.fallback : ""
         if image == nil { log("icon image \(name) not available; showing text") }
+        if name != shownSymbol {
+            shownSymbol = name
+            log("icon: \(name)")
+        }
     }
 
     // ---- a second launch ---------------------------------------------------------------------
@@ -906,6 +1119,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             return
         }
         watcher = p
+        watcherStartedAt = Date()
+        indicatorState = nil
         log("watcher started, pid \(p.processIdentifier)")
         restartItem.isHidden = true
         showWatchingState()
@@ -913,6 +1128,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     func watcherEnded(_ p: Process) {
         watcher = nil
+        if indicatorState != nil {
+            // Nothing reports the state now; the warning icon below takes over.
+            log("indicator shown: none (the watcher stopped; it said \(indicatorState!))")
+            indicatorState = nil
+        }
+        if iconHidden == true, let look = INDICATOR_LOOK["unknown"] {
+            badge.show("unknown", look)                 // the icon's warning cannot be seen
+        } else {
+            badge.hide("the watcher stopped")
+        }
         if quitting { return }
         let now = Date()
         restarts = restarts.filter { now.timeIntervalSince($0) < RESTART_WINDOW_S }

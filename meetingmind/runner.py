@@ -28,6 +28,7 @@ from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
 from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
 from .engine import Engine
+from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .notify import Notifier, outbox_dir
 from . import autostart, delete_meeting, manual_record, transcription_settings
@@ -40,14 +41,41 @@ def default_data_dir() -> str:
 
 def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
              max_ticks: Optional[int] = None, log=sys.stderr,
-             parent_alive: Optional[Callable[[], bool]] = None) -> int:
+             parent_alive: Optional[Callable[[], bool]] = None,
+             show_state: Optional[Callable[[], None]] = None) -> int:
     """Ticks until stop is set. A failing tick is logged and written to the audit trail once
     per distinct error (not every few seconds), and the loop carries on.
 
     parent_alive, when given, is checked before every tick. Once it says False the loop
     stops exactly as on Ctrl+C. The menu-bar app uses it (run --parent-pid): if the app dies,
-    its icon is gone, and the watcher must not go on detecting and recording unseen."""
+    its icon is gone, and the watcher must not go on detecting and recording unseen.
+
+    show_state, when given, publishes the activity indicator (STORY-004) after every tick,
+    whether the tick worked or not, and once more after capture is stopped on the way out, so
+    the file never keeps saying "recording" after a clean quit."""
     ticks, last_error, recording = 0, None, set()
+    last_show_error = [None]
+
+    def show() -> None:
+        # A failure here is logged (once per distinct error) and the loop goes on: stopping
+        # capture over a status file would be worse, and the app shows a stale file as
+        # "state unknown", never as "off".
+        if show_state is None:
+            return
+        try:
+            show_state()
+            last_show_error[0] = None
+        except Exception as e:
+            message = "%s: %s" % (type(e).__name__, e)
+            if message != last_show_error[0]:
+                last_show_error[0] = message
+                print("[MeetingMind] could not update the indicator: %s" % message, file=log)
+                try:
+                    store.audit("indicator.publish_failed", "error", detail={"error": message})
+                except Exception as audit_error:
+                    print("[MeetingMind] could not write that to the audit trail: %s"
+                          % audit_error, file=log)
+
     try:
         while not stop.is_set() and (max_ticks is None or ticks < max_ticks):
             if parent_alive is not None and not parent_alive():
@@ -85,6 +113,7 @@ def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
                         # keep running, so capture is still controlled.
                         print("[MeetingMind] could not write the failure to the audit trail: %s"
                               % audit_error, file=log)
+            show()
             stop.wait(interval_s)
     finally:
         try:
@@ -98,6 +127,7 @@ def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
             print("[MeetingMind] stopping capture for %s (MeetingMind is quitting)" % meeting_id,
                   file=log)
             capture.stop(meeting_id)
+        show()
     return ticks
 
 
@@ -163,8 +193,11 @@ def cmd_run(a) -> int:
             signal.signal(sig, lambda *_: stop.set())
         print("[MeetingMind] watching for calls every %ss; Ctrl+C to quit" % a.interval,
               file=sys.stderr)
+        indicator = Indicator(store, indicator_path(a.data_dir))
         run_loop(engine, capture, store, a.interval, stop,
-                 parent_alive=parent_check(a.parent_pid))
+                 parent_alive=parent_check(a.parent_pid),
+                 show_state=lambda: indicator.publish(
+                     current_state(store, capture, a.data_dir)))
     finally:
         store.close()
     return 0
@@ -183,7 +216,8 @@ def cmd_record(a) -> int:
     try:
         ended = manual_record.record(store, capture, stop,
                                      sources=manual_record.sources_for(a.mic_only),
-                                     platform=a.platform, label=a.label)
+                                     platform=a.platform, label=a.label,
+                                     data_dir=a.data_dir)
     except CaptureError as e:
         print("[MeetingMind] NOT RECORDING: %s" % e, file=sys.stderr)
         return 1

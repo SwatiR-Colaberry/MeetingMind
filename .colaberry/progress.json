@@ -251,7 +251,7 @@
       "criteria": [
         {
           "text": "Given audio capture is active, when the user checks the application, then a clear indicator is visible.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given transcription is active, when the user checks the application, then a clear indicator is visible.",
@@ -259,13 +259,28 @@
         },
         {
           "text": "Trust: When the indicator changes state, an entry is logged with the current state and timestamp.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/indicator.py",
+        "meetingmind/runner.py",
+        "meetingmind/manual_record.py",
+        "native/macos/menubar.swift",
+        "tests/test_indicator.py",
+        "tests/test_menubar_indicator.py",
+        "docs/decisions/STORY-004-indicator.md",
+        "docs/stories/STORY-004.md",
+        "command-center/data-model.json",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-004.json"
+      ],
+      "tests_added": [
+        "tests/test_indicator.py",
+        "tests/test_menubar_indicator.py"
+      ],
+      "notes": "The watcher works out one state (recording > paused > transcribing > off) from the capture itself, open meetings and job files, writes it to <data dir>/indicator.json every tick and writes an indicator.changed audit line (state, previous, timestamp) only when it changes. The menu-bar app reads the file every second: red record dot, pause, text bubble or waveform, and a status line; a stale (>10 s) or unreadable file shows 'State unknown', never 'off'. When the icon is hidden, a badge kept out of screen shares repeats the state. Manual recordings (record command, another process) show through a recording job file; a crashed process's file is removed. Criteria 1 and 3 checked live on the user's Mac 2026-12-07 with a demo copy of the app and a fake watcher (nothing recorded): the real menu-bar icon went red dot/pause/bubble/waveform/warning, and a run_loop demo wrote one indicator.changed line per change. Criterion 2 is NOT passed on purpose (owner decision D1): the transcribing state and hook are built and tested, but no transcriber exists until STORY-006/008. Found in the demo and fixed (D4): the indicator froze while the hidden-icon window was open; proven by a manual measurement, the automated test does not reproduce the freeze. Not verified: a real end-to-end recording with the rebuilt app, and that the badge is hidden in a real screen share.",
+      "updated_at": "2026-12-07T10:45:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

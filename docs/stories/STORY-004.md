@@ -35,8 +35,11 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given audio capture is active, when the user checks the application, then a clear indicator is visible.
+- [x] Given audio capture is active, when the user checks the application, then a clear indicator is visible.
 - [ ] Given transcription is active, when the user checks the application, then a clear indicator is visible.
-- [ ] Trust: When the indicator changes state, an entry is logged with the current state and timestamp.
+  Not ticked on purpose (decision D1, docs/decisions/STORY-004-indicator.md): the "transcribing"
+  state and its hook (`indicator.transcribing()`) are built and tested, but nothing transcribes
+  until STORY-006/008 calls the hook.
+- [x] Trust: When the indicator changes state, an entry is logged with the current state and timestamp.
 
 When every box above is ticked, stop and show the demo.

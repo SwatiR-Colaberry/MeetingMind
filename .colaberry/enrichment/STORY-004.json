@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-004",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-07T10:45:00Z",
+  "sourceCommitSha": "5b72310",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "The activity indicator is handed from the Python watcher to the menu-bar app through one file, <data dir>/indicator.json ({state, since, written_at}), rewritten whole every tick; the app reads it every second.",
+      "evidence": "meetingmind/indicator.py"
+    },
+    {
+      "dimension": "outputs",
+      "value": "The menu-bar icon shows four states: a red record dot (recording), a pause circle (paused), a text bubble (transcribing) and the usual waveform (off); a warning triangle with 'State unknown' when the watcher stops reporting.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "dimension": "data",
+      "value": "Every change of the indicator writes one audit line, indicator.changed, with the new state, the previous state and the timestamp; no meeting titles or names.",
+      "evidence": "tests/test_indicator.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "Work in other processes (the record command; later the transcriber) announces itself to the indicator with a job file holding its process id in <data dir>/indicator/jobs/; a file whose process is gone is removed.",
+      "evidence": "meetingmind/indicator.py"
+    },
+    {
+      "dimension": "security_context",
+      "value": "When the menu-bar icon is hidden (notch or a full menu bar), a small badge at the bottom right repeats the state; like the private alert it is excluded from screen captures and shares.",
+      "evidence": "native/macos/menubar.swift"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The 'transcribing' state and its hook are built and tested, but criterion 2 stays unpassed until a real transcriber (STORY-006/008) calls the hook.",
+      "rationale": "Owner decision D1: no transcriber exists yet, so ticking 'transcription is active' would claim something the app does not do.",
+      "evidence": "docs/decisions/STORY-004-indicator.md"
+    },
+    {
+      "statement": "Only the recording state is coloured (red); paused, transcribing and off follow the light or dark menu bar.",
+      "rationale": "Owner decision D2: the one state that matters for privacy must stand out.",
+      "evidence": "docs/decisions/STORY-004-indicator.md"
+    },
+    {
+      "statement": "The state is repeated on a screen-share-safe badge only while the menu-bar icon is hidden and the state is not off.",
+      "rationale": "Owner decision D3: REQ-019 asks for the state when the tray is out of sight; the existing hidden-icon check says when that is.",
+      "evidence": "docs/decisions/STORY-004-indicator.md"
+    },
+    {
+      "statement": "A stale or unreadable indicator file shows 'State unknown', never 'off'; recording wins over paused, and a paused meeting whose audio still runs shows recording.",
+      "rationale": "If the watcher stops reporting, the app cannot prove that capture stopped; showing 'off' could hide a recording (guardrail: never record secretly).",
+      "evidence": "tests/test_menubar_indicator.py"
+    },
+    {
+      "statement": "A manual recording writes its job file before anything else; if it cannot, nothing is created and nothing is recorded.",
+      "rationale": "Found in the close-out review: the meeting was created first and was left open when the job file failed. No indicator, no recording.",
+      "evidence": "tests/test_indicator.py"
+    },
+    {
+      "statement": "The app's notification/indicator timer also runs while a message window is open (run-loop common modes).",
+      "rationale": "Found in the live demo (owner decision D4): with the hidden-icon window open the indicator never showed a recording; a manual measurement proved the bug and the fix, the automated test does not reproduce the freeze.",
+      "evidence": "docs/decisions/STORY-004-indicator.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "No transcriber exists yet, so the 'transcribing' state is only reached through the hook in tests and demos.",
+      "evidence": "meetingmind/indicator.py"
+    },
+    {
+      "statement": "A job file is judged live by its process id; if the operating system reuses that id after a crash, the indicator can stay on (the safe direction) until that process ends.",
+      "evidence": "meetingmind/indicator.py"
+    },
+    {
+      "statement": "The freeze of the indicator while a message window is open was reproduced and the fix proven only by a manual measurement; under the test harness it does not reproduce.",
+      "evidence": "tests/test_menubar_indicator.py"
+    },
+    {
+      "statement": "Not verified that the badge is really hidden in a live screen share on the user's macOS version, nor a real end-to-end recording with the rebuilt app.",
+      "evidence": "native/macos/menubar.swift"
+    }
+  ],
+  "demonstrationEvidence": [
+    {"kind": "test", "ref": "tests/test_indicator.py"},
+    {"kind": "test", "ref": "tests/test_menubar_indicator.py"},
+    {"kind": "file", "ref": "docs/decisions/STORY-004-indicator.md"}
+  ],
+  "measurementEvents": []
+}
