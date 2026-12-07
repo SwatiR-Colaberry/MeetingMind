@@ -38,7 +38,8 @@
 // menu bar; <data dir>/menubar-intro-shown records that it was shown.
 //
 // Test switches: MM_NO_ALERTS (no windows, no System Settings), MM_PERMS_RECHECK_S, MM_ALERT_SHOW_S, and
-// MM_TEST_HOOKS, with which SIGUSR1 stands in for choosing "Grant permissions…".
+// MM_TEST_HOOKS, with which SIGUSR1 stands in for choosing "Grant permissions…" and SIGUSR2
+// for "Data processing…".
 //
 // Where things are: Info.plist keys MMRepoRoot and MMPython (set by scripts/build_menubar.sh),
 // overridable with the environment variables MM_REPO, MM_PYTHON and MM_DATA_DIR (used by
@@ -67,6 +68,7 @@ let AUTOSTART_TIMEOUT_S = 15.0
 let ICON_CHECK_AFTER_S = 2.0
 // The python side tries the helper 3 times with 5 s each; this covers that plus startup.
 let PERMS_CHECK_TIMEOUT_S = 25.0
+let DATA_PROCESSING_TIMEOUT_S = 15.0
 let PERMS_REQUEST_TIMEOUT_S = 170.0                     // python waits 150 s for the user
 let PERMS_RECHECK_S: Double = {
     if let v = ProcessInfo.processInfo.environment["MM_PERMS_RECHECK_S"], let d = Double(v) {
@@ -459,6 +461,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
                                keyEquivalent: "")
         menu.addItem(loginItem)
         menu.addItem(withTitle: "Open log", action: #selector(openLogFile), keyEquivalent: "")
+        menu.addItem(withTitle: "Data processing…", action: #selector(showDataProcessing),
+                     keyEquivalent: "")
         menu.addItem(NSMenuItem.separator())
         menu.addItem(withTitle: "Quit MeetingMind", action: #selector(quit), keyEquivalent: "q")
         for item in menu.items { item.target = self }
@@ -749,6 +753,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         }
     }
 
+    // ---- Data processing (REQ-067) -----------------------------------------------------------
+
+    /// "Data processing…": what is processed on this computer and what is sent out, from
+    /// `python3 -m meetingmind data-processing` (the same list as docs/DATA_PROCESSING.md).
+    /// If the list cannot be read, the window says so and offers the document instead; it never
+    /// shows a blank or partial list.
+    @objc func showDataProcessing() {
+        log("Data processing chosen by the user")
+        runMeetingMind(["data-processing"], timeout: DATA_PROCESSING_TIMEOUT_S) {
+            [weak self] out, why in
+            guard let self = self else { return }
+            let text = (out ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty {
+                let reason = why.isEmpty ? "empty answer" : why
+                log("data processing unavailable: \(reason)")
+                self.showDataProcessingWindow(nil, reason: reason)
+            } else {
+                log("data processing shown: \(text.split(separator: "\n").first ?? "")")
+                self.showDataProcessingWindow(text, reason: "")
+            }
+        }
+    }
+
+    func showDataProcessingWindow(_ text: String?, reason: String) {
+        if NO_ALERTS {
+            log("data processing window not drawn (MM_NO_ALERTS)")
+            return
+        }
+        let alert = NSAlert()
+        if let text = text {
+            alert.messageText = "What MeetingMind does with your data"
+            alert.informativeText = "Everything under \"Processed on this computer\" stays on "
+                + "this Mac. Anything sent to an outside service is listed under \"Sent to "
+                + "external services\"."
+            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 640, height: 380))
+            scroll.hasVerticalScroller = true
+            let view = NSTextView(frame: scroll.bounds)
+            view.isEditable = false
+            view.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+            view.string = text
+            view.autoresizingMask = [.width]
+            scroll.documentView = view
+            alert.accessoryView = scroll
+        } else {
+            alert.alertStyle = .warning
+            alert.messageText = "Data processing information is unavailable"
+            alert.informativeText = "MeetingMind could not read its data processing list ("
+                + reason + "). The policy document has the same information, and the log "
+                + "says what went wrong."
+        }
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Open policy document")
+        present(alert) { [weak self] r in
+            if r == .alertSecondButtonReturn { self?.openPolicyDocument() }
+        }
+    }
+
+    func openPolicyDocument() {
+        let doc = URL(fileURLWithPath: repoRoot).appendingPathComponent("docs/DATA_PROCESSING.md")
+        if !NSWorkspace.shared.open(doc) { log("could not open \(doc.path)") }
+    }
+
     // ---- Start at login ----------------------------------------------------------------------
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -831,8 +897,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             return
         }
         DispatchQueue.global().async {
-            // Wait first, read after: the answer is one short line, far below the pipe's
-            // buffer, and a read before the wait would block past the timeout on a hang.
+            // Wait first, read after: every answer is a few KB at most (data-processing is the
+            // longest, ~4 KB), far below the pipe's 64 KB buffer, and a read before the wait
+            // would block past the timeout on a hang.
             var why = ""
             var text: String? = nil
             if ended.wait(timeout: .now() + timeout) == .timedOut {
@@ -1225,14 +1292,19 @@ let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 termSource.setEventHandler { delegate.quit() }
 termSource.resume()
 
-// Tests only: SIGUSR1 stands in for choosing "Grant permissions…" (menus cannot be clicked
-// without Accessibility access).
+// Tests only: SIGUSR1 stands in for choosing "Grant permissions…", SIGUSR2 for "Data
+// processing…" (menus cannot be clicked without Accessibility access).
 var usr1Source: DispatchSourceSignal?
+var usr2Source: DispatchSourceSignal?
 if ProcessInfo.processInfo.environment["MM_TEST_HOOKS"] != nil {
     signal(SIGUSR1, SIG_IGN)
     usr1Source = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
     usr1Source?.setEventHandler { delegate.grantPermissions() }
     usr1Source?.resume()
+    signal(SIGUSR2, SIG_IGN)
+    usr2Source = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .main)
+    usr2Source?.setEventHandler { delegate.showDataProcessing() }
+    usr2Source?.resume()
 }
 
 app.run()

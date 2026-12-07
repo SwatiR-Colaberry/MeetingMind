@@ -22,9 +22,15 @@ REPO = Path(__file__).resolve().parent.parent
 # Stands in for python3. "-m meetingmind --data-dir D permissions ..." answers from the file
 # $MM_TEST_PERMS (both granted if it does not exist), or fails if MM_TEST_PERMS_FAIL is set;
 # with --request and MM_TEST_REQUEST_GRANTS set, it grants both (the user said yes).
-# Anything else is the watcher.
+# "data-processing" runs the real command, fails if MM_TEST_DP_FAIL is set, or prints nothing
+# if MM_TEST_DP_EMPTY is set. Anything else is the watcher.
 GRANTED_JSON = '{"microphone": "granted", "system_audio": "granted"}'
 FAKE_WATCHER = """#!/bin/sh
+if [ "$5" = data-processing ]; then
+  if [ -n "$MM_TEST_DP_FAIL" ]; then echo "data processing information is unavailable: test" >&2; exit 1; fi
+  if [ -n "$MM_TEST_DP_EMPTY" ]; then exit 0; fi
+  exec "%(python)s" "$@"
+fi
 if [ "$5" = permissions ]; then
   echo "$*" >> "$MM_TEST_ARGS.perms"
   case "$*" in
@@ -38,7 +44,7 @@ fi
 trap 'echo TERM >> "$MM_TEST_ARGS"; exit 0' TERM
 echo "$@" > "$MM_TEST_ARGS"
 while true; do sleep 0.1; done
-""" % {"granted": GRANTED_JSON}
+""" % {"granted": GRANTED_JSON, "python": sys.executable}
 
 # Stands in for "python3 -m meetingmind ... run --parent-pid N": the real run_loop and
 # parent_check, with an engine and capture that do nothing.
@@ -262,6 +268,42 @@ class MenuBarAppTest(unittest.TestCase):
         self.assertIn("still missing microphone; opening System Settings at microphone",
                       self.log_text())
         self.assertIn("Privacy_Microphone", self.log_text())
+
+    # ---- Data processing… (STORY-005, REQ-067) ------------------------------------------------
+
+    def choose_data_processing(self):
+        self.env["MM_TEST_HOOKS"] = "1"
+        app = self.start()
+        self.assertTrue(wait_for(lambda: "watcher started" in self.log_text()), self.log_text())
+        app.send_signal(signal.SIGUSR2)                     # "Data processing…"
+        return app
+
+    def test_data_processing_shows_the_local_and_external_list(self):
+        self.choose_data_processing()
+        self.assertTrue(wait_for(lambda: "data processing shown: MeetingMind data processing"
+                                 in self.log_text()), self.log_text())
+        self.assertIn("Data processing chosen by the user", self.log_text())
+        self.assertNotIn("data processing unavailable", self.log_text())
+
+    def test_data_processing_that_fails_says_so_and_is_not_blank(self):
+        self.env["MM_TEST_DP_FAIL"] = "1"
+        app = self.choose_data_processing()
+        self.assertTrue(wait_for(lambda: "data processing unavailable: exit 1"
+                                 in self.log_text()), self.log_text())
+        self.assertIn("data processing information is unavailable: test", self.log_text())
+        self.assertNotIn("data processing shown", self.log_text())
+        self.assertIsNone(app.poll())                       # the app keeps working
+
+    def test_an_empty_answer_counts_as_unavailable(self):
+        self.env["MM_TEST_DP_EMPTY"] = "1"
+        self.choose_data_processing()
+        self.assertTrue(wait_for(lambda: "data processing unavailable: empty answer"
+                                 in self.log_text()), self.log_text())
+
+    def test_the_menu_has_a_data_processing_item(self):
+        src = (REPO / "native" / "macos" / "menubar.swift").read_text()
+        self.assertIn('menu.addItem(withTitle: "Data processing…", action: #selector('
+                      'showDataProcessing)', src)
 
     def test_a_failed_check_is_logged_and_never_reported_as_granted(self):
         self.env["MM_TEST_PERMS_FAIL"] = "1"

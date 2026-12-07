@@ -34,7 +34,7 @@
           "passed": true
         },
         {
-          "text": "Trust \u2014 no tab shows a number, a connection or a result the project has not actually produced.",
+          "text": "Trust — no tab shows a number, a connection or a result the project has not actually produced.",
           "passed": true
         }
       ],
@@ -300,21 +300,36 @@
       "criteria": [
         {
           "text": "Given the user accesses the settings, when they view data processing information, then the system clearly distinguishes between local and external data processing.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given the user reviews the data policy, when they check the application documentation, then it accurately reflects data processing practices.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: When data processing settings are updated, an entry is logged with the changes and timestamp.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/data_processing.py",
+        "meetingmind/runner.py",
+        "native/macos/menubar.swift",
+        "docs/DATA_PROCESSING.md",
+        "tests/test_data_processing.py",
+        "tests/test_menubar.py",
+        "docs/decisions/STORY-005-data-processing.md",
+        "docs/stories/STORY-005.md",
+        "command-center/data-model.json",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-005.json"
+      ],
+      "tests_added": [
+        "tests/test_data_processing.py",
+        "tests/test_menubar.py"
+      ],
+      "notes": "One list, FLOWS in meetingmind/data_processing.py, says for each kind of data whether it is processed on this computer or sent out, whether it is built or planned, why, where it is stored and how it is protected. check() refuses misleading entries. C1: menu-bar item 'Data processing…' runs `data-processing` (15 s timeout) and shows the list in two sections, local and external; a failure or empty answer shows 'unavailable' plus the policy document, never a blank list. Checked by the user in the rebuilt app (log: 'data processing shown'). C2: docs/DATA_PROCESSING.md is generated from FLOWS; a test fails when it differs, another checks the paths against the functions that build them, another that no module imports a network client (so 'nothing leaves this computer' stays true). C3: setting data_processing.mode (local-only default | allow-cloud); every change is a settings.changed audit line {setting, old, new} with recorded_at (UTC), written before the change takes effect; allow-cloud is refused and logged as blocked while no cloud engine exists. Not shown in the real app: an accepted (ok) change, because only local-only is usable today; it is covered by tests. Open: changing the setting is CLI only; transcription.model logs after writing; meetingmind.db is created mode 644.",
+      "updated_at": "2026-12-07T16:30:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,
@@ -2236,7 +2251,7 @@
           "passed": true
         },
         {
-          "text": "Trust \u2014 no sample row breaks a guardrail in the plan, and no restricted field holds a value.",
+          "text": "Trust — no sample row breaks a guardrail in the plan, and no restricted field holds a value.",
           "passed": true
         }
       ],

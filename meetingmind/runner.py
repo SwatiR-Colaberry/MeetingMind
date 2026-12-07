@@ -31,7 +31,8 @@ from .engine import Engine
 from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .notify import Notifier, outbox_dir
-from . import autostart, delete_meeting, manual_record, transcription_settings
+from . import (autostart, data_processing, delete_meeting, manual_record,
+               transcription_settings)
 from .store import PLATFORMS, Store
 
 
@@ -328,6 +329,43 @@ def cmd_autostart(a, home=None) -> int:
     return 1 if problems else 0
 
 
+def cmd_data_processing(a) -> int:
+    """Prints what is processed locally and what is sent out (REQ-067). A broken list is an
+    error, never a blank or partial answer."""
+    if a.set is not None or a.history:
+        os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
+        store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+        try:
+            if a.history:
+                for e in data_processing.history(store):
+                    d = e["detail"]
+                    print("%s  %-7s  %s -> %s%s" % (e["recorded_at"], e["status"], d["old"],
+                                                   d["new"], "  (%s)" % d["reason"]
+                                                   if d.get("reason") else ""))
+                return 0
+            _, changed = data_processing.set_mode(a.data_dir, a.set, store)
+            print("%s set to %s" % (data_processing.SETTING, a.set) if changed
+                  else "%s already %s" % (data_processing.SETTING, a.set))
+            return 0
+        except (data_processing.SettingRefused, ValueError) as e:
+            print("[MeetingMind] %s" % e, file=sys.stderr)
+            return 1
+        finally:
+            store.close()
+    try:
+        if a.markdown:
+            print(data_processing.markdown(), end="")
+        elif a.json:
+            print(data_processing.as_json(a.data_dir))
+        else:
+            print(data_processing.report(a.data_dir))
+    except data_processing.FlowError as e:
+        print("[MeetingMind] data processing information is unavailable: %s" % e,
+              file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m meetingmind")
     p.add_argument("--data-dir", default=default_data_dir())
@@ -365,5 +403,14 @@ def main(argv=None) -> int:
     s.add_argument("action", choices=["on", "off", "status"])
     s.add_argument("--app", default=None, help="path to MeetingMind.app (default build/)")
     s.set_defaults(func=cmd_autostart)
+    dp = sub.add_parser("data-processing",
+                        help="what is processed on this computer and what is sent out")
+    dp.add_argument("--json", action="store_true", help="one JSON line (for the menu-bar app)")
+    dp.add_argument("--markdown", action="store_true",
+                    help="the policy document, docs/DATA_PROCESSING.md")
+    dp.add_argument("--set", default=None, choices=data_processing.MODES,
+                    help="change the setting; the change is logged with its time")
+    dp.add_argument("--history", action="store_true", help="every logged change of the setting")
+    dp.set_defaults(func=cmd_data_processing)
     a = p.parse_args(argv)
     return a.func(a)

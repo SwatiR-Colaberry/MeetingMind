@@ -31,8 +31,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given the user accesses the settings, when they view data processing information, then the system clearly distinguishes between local and external data processing.
-- [ ] Given the user reviews the data policy, when they check the application documentation, then it accurately reflects data processing practices.
-- [ ] Trust: When data processing settings are updated, an entry is logged with the changes and timestamp.
+- [x] Given the user accesses the settings, when they view data processing information, then the system clearly distinguishes between local and external data processing.
+- [x] Given the user reviews the data policy, when they check the application documentation, then it accurately reflects data processing practices.
+- [x] Trust: When data processing settings are updated, an entry is logged with the changes and timestamp.
 
 When every box above is ticked, stop and show the demo.

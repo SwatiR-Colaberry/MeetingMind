@@ -1,0 +1,52 @@
+# MeetingMind data processing
+
+<!-- Generated from meetingmind/data_processing.py. Do not edit by hand: change the
+     list there, then run: python3 -m meetingmind data-processing --markdown > docs/DATA_PROCESSING.md -->
+
+This page says what MeetingMind does with your data: what it processes on your
+computer, what it sends to outside services, where it keeps it, and how it is
+protected. The app shows the same list from the menu bar (Data processing…) and
+with `python3 -m meetingmind data-processing`.
+
+**Data leaving your computer today: none.**
+
+Paths start at the data folder, `~/Library/Application Support/MeetingMind` (`<data dir>` below).
+"Planned" means the app does not do this yet; it is listed so you can see what
+is coming.
+
+## Processed on your computer
+
+| Data | Status | Why | Stored | Protection |
+|---|---|---|---|---|
+| Call audio (what the other people on the call say) | built | Captured from the call app's audio output by the mmcapture helper, once macOS permissions are granted and a consent record is written for the meeting. | `<data dir>/audio/<meeting_id>/system_audio-*.mma` | Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. |
+| Your microphone audio | built | Captured alongside the call audio so your side of the call is included. | `<data dir>/audio/<meeting_id>/microphone-*.mma` | Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. |
+| Which call apps are running and whether call audio is flowing | built | Read every few seconds to notice that a call started or ended. | Not stored. Only the platform name (e.g. zoom) is kept with the meeting record. | Held in memory only. |
+| Meeting records, consent answers, capture gaps, audit trail | built | Shows what was recorded, when, and with whose consent. | `<data dir>/meetingmind.db` (SQLite) | Not encrypted. Holds times, platform names and events; no audio or words. |
+| Your settings (transcription model, data processing choice) | built | Remembers your choices. Every change is written to the audit trail. | `<data dir>/settings.json` | Not encrypted. Holds no audio or words. |
+| Activity indicator state and notifications | built | Shows the menu-bar indicator and macOS notifications. | `<data dir>/indicator.json` and `<data dir>/notifications/` | Not encrypted. Holds states and short messages; no audio or words. |
+| App logs | built | Helps diagnose problems. Never sent anywhere. | `<data dir>/logs/` | Not encrypted. Holds events and errors; no audio or words. |
+| Transcripts (the words spoken on the call) | **planned, not built** | Will turn the recorded audio into text with Whisper running on this computer (STORY-006, STORY-008). Not built yet: no transcripts are made today. | Nothing yet. | Will be encrypted (STORY-009). |
+
+## Sent to external services
+
+| Data | Status | Why | Stored | Protection |
+|---|---|---|---|---|
+| Audio or transcripts sent to a cloud AI service | **planned, not built** | Sent to: A cloud AI provider (none chosen yet). Not built. MeetingMind sends no data off this computer today. If a cloud option is added it will be off unless you turn it on. | Nothing is sent. | Not applicable: nothing leaves this computer. |
+
+Whisper model files: MeetingMind never downloads anything. `python3 -m meetingmind transcription-setup`
+shows a Hugging Face address where you can download a model yourself; what that site
+sees is between you and it.
+
+## Your setting and its history
+
+`data_processing.mode` is `local-only` (the default) or `allow-cloud`. See it, change it, and see every change:
+
+    python3 -m meetingmind data-processing
+    python3 -m meetingmind data-processing --set local-only
+    python3 -m meetingmind data-processing --history
+
+Every change is written to the audit trail in `<data dir>/meetingmind.db` with the
+old value, the new value and the time (UTC), before it takes effect: a change that
+cannot be logged is not made. `allow-cloud` is refused, and the refusal logged, while no
+cloud processing is built. Changes to the transcription model are logged the same
+way.

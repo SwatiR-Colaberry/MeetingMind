@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-005",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-07T16:30:00Z",
+  "sourceCommitSha": "cf3a49a",
+  "factProposals": [
+    {
+      "dimension": "data",
+      "value": "What MeetingMind processes is listed in one place, FLOWS in meetingmind/data_processing.py: call audio, microphone audio, detection signals, meeting records, settings, indicator and notifications, logs, and (planned) transcripts and cloud AI, each with where it is processed, where it is stored and how it is protected.",
+      "evidence": "meetingmind/data_processing.py"
+    },
+    {
+      "dimension": "security_context",
+      "value": "No data leaves the computer today: the code imports no network client, and a test fails if a module ever does.",
+      "evidence": "tests/test_data_processing.py"
+    },
+    {
+      "dimension": "security_context",
+      "value": "Audio is encrypted (AES-256-GCM, key in the macOS Keychain); the meeting database, settings.json, indicator/notification files and logs are not encrypted and hold no audio or spoken words.",
+      "evidence": "docs/DATA_PROCESSING.md"
+    },
+    {
+      "dimension": "outputs",
+      "value": "The policy document docs/DATA_PROCESSING.md is generated from the code's list, and the menu-bar item 'Data processing…' and `python3 -m meetingmind data-processing` show the same list in two sections, local and external.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "dimension": "data",
+      "value": "settings.json has a data_processing.mode setting (local-only by default, or allow-cloud); every change or refused change is a settings.changed audit line with the old value, new value and UTC time.",
+      "evidence": "tests/test_data_processing.py"
+    },
+    {
+      "dimension": "integrations",
+      "value": "The only outside address in the code is the Hugging Face URL that transcription-setup prints for downloading a Whisper model by hand; the app itself downloads nothing.",
+      "evidence": "meetingmind/transcription_settings.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The data processing information is one list in code; the CLI, the menu-bar window and the policy document are all generated from it, and a test fails when the committed document differs.",
+      "rationale": "Criterion 2 asks that the documentation accurately reflects the app; a generated document checked by a test cannot drift silently.",
+      "evidence": "docs/decisions/STORY-005-data-processing.md"
+    },
+    {
+      "statement": "A new setting, data_processing.mode (local-only | allow-cloud), is the 'data processing setting' of criterion 3, rather than treating the transcription model setting as it.",
+      "rationale": "User decision: it is the setting the local-versus-cloud guardrail will need.",
+      "evidence": "docs/decisions/STORY-005-data-processing.md"
+    },
+    {
+      "statement": "allow-cloud is refused, and the refusal logged as blocked, while no cloud processing is built.",
+      "rationale": "The setting must not claim a cloud path the app does not have; it starts working when a cloud flow is marked built.",
+      "evidence": "meetingmind/data_processing.py"
+    },
+    {
+      "statement": "A setting change is logged before it takes effect: the new file is written aside, the audit line written, then the file swapped in.",
+      "rationale": "A change that cannot be logged must not be made (failure path: changes to data processing are not logged).",
+      "evidence": "tests/test_data_processing.py"
+    },
+    {
+      "statement": "Planned flows (on-device transcription, cloud AI) are listed and marked 'planned, not built'.",
+      "rationale": "Users see what is coming without the list claiming something the app does today.",
+      "evidence": "docs/DATA_PROCESSING.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Changing data_processing.mode is CLI only; the menu window shows the value but has no switch, because local-only is the only usable value today.",
+      "evidence": "docs/decisions/STORY-005-data-processing.md"
+    },
+    {
+      "statement": "An accepted change (audit status ok) can only be demonstrated in tests until a cloud engine exists.",
+      "evidence": "tests/test_data_processing.py"
+    },
+    {
+      "statement": "The older transcription.model setting writes settings.json before its audit line, so a failed audit write leaves that change unlogged.",
+      "evidence": "meetingmind/transcription_settings.py"
+    },
+    {
+      "statement": "meetingmind.db is created readable by other users of the Mac (mode 644).",
+      "evidence": "docs/decisions/STORY-005-data-processing.md"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_data_processing.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_menubar.py"
+    },
+    {
+      "kind": "file",
+      "ref": "docs/DATA_PROCESSING.md"
+    },
+    {
+      "kind": "file",
+      "ref": "docs/decisions/STORY-005-data-processing.md"
+    }
+  ],
+  "measurementEvents": []
+}
