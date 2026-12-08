@@ -25,7 +25,7 @@ is coming.
 | Your settings (transcription model, data processing choice) | built | Remembers your choices. Every change is written to the audit trail. | `<data dir>/settings.json` | Not encrypted. Holds no audio or words. |
 | Activity indicator state and notifications | built | Shows the menu-bar indicator and macOS notifications. | `<data dir>/indicator.json` and `<data dir>/notifications/` | Not encrypted. Holds states and short messages; no audio or words. |
 | App logs | built | Helps diagnose problems. Never sent anywhere. | `<data dir>/logs/` | Not encrypted. Holds events and errors; no audio or words. |
-| Transcripts (the words spoken on the call) | **planned, not built** | Will turn the recorded audio into text with Whisper running on this computer (STORY-006, STORY-008). Not built yet: no transcripts are made today. | Nothing yet. | Will be encrypted (STORY-009). |
+| Transcripts (the words spoken on the call, who said them, when) | built | Made live while a meeting is recorded, by whisper-cli (whisper.cpp) running on this computer with the 'small' model (STORY-006). Speakers are told apart by audio source: your microphone is 'You', the call audio is 'Remote'. Deleted with the meeting by `delete`, and when you say a call was not a meeting. | `<data dir>/transcripts/<meeting_id>.json` (and <meeting_id>.live.json while the meeting is being transcribed) | Not encrypted yet: plain JSON readable by your user account. Encryption is STORY-009. |
 
 ## Sent to external services
 

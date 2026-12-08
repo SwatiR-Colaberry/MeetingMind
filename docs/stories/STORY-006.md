@@ -36,7 +36,11 @@ step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
 - [ ] Given a live meeting is in progress, when the system captures audio, then it generates a real-time transcript with speaker identification and timestamps.
-- [ ] Given overlapping conversations occur, when the system processes the audio, then it maintains the chronological order and identifies speakers correctly.
-- [ ] Trust: Given a meeting is transcribed, when the transcript is saved, then it includes timestamps and speaker identification for audit purposes.
+- [x] Given overlapping conversations occur, when the system processes the audio, then it maintains the chronological order and identifies speakers correctly.
+- [x] Trust: Given a meeting is transcribed, when the transcript is saved, then it includes timestamps and speaker identification for audit purposes.
 
 When every box above is ticked, stop and show the demo.
+
+**Status (2026-12-08):** criteria 2 and 3 pass (tests, and a real-time run with real whisper).
+Criterion 1 is left open until it is shown on the real app with a real microphone and call
+audio: `scripts/demo_story006.sh`, steps in `docs/demo/STORY-006-demo.md`.

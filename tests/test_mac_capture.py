@@ -259,6 +259,36 @@ class MacCaptureTest(CaptureCase):
             self.assertGreater(len(pcm), 0)
             self.assertFalse(truncated)
 
+    def test_listener_gets_exactly_the_recorded_audio(self):
+        heard = {}
+        self.capture = self.make(on_audio=lambda m, src, pcm: heard.setdefault(
+            (m, src), bytearray()).extend(pcm))
+        self.capture.start("m1", SOURCES)
+        time.sleep(0.3)
+        self.capture.stop("m1")
+        for source in SOURCES:
+            _, pcm, _ = read_audio(segment_path(self.audio, "m1", source, 1), self.key)
+            self.assertEqual(bytes(heard[("m1", source)]), pcm)
+
+    def test_a_crashing_listener_does_not_stop_the_recording(self):
+        import io
+        log = io.StringIO()
+
+        def broken(m, src, pcm):
+            raise RuntimeError("transcriber is gone")
+        self.capture = self.make(on_audio=broken, log=log)
+        self.capture.start("m1", SOURCES)
+        time.sleep(0.3)
+        self.assertEqual(self.capture.state("m1"), RECORDING)
+        self.capture.stop("m1")
+        for source in SOURCES:
+            _, pcm, truncated = read_audio(segment_path(self.audio, "m1", source, 1), self.key)
+            self.assertGreater(len(pcm), 0)
+            self.assertFalse(truncated)
+        self.assertGreater(self.capture.listener_errors["m1"], 0)
+        self.assertIn("audio listener failed", log.getvalue())
+        self.assertIn("transcriber is gone", log.getvalue())
+
     def test_audio_root_folder_is_private(self):
         os.makedirs(self.audio, mode=0o755)
         os.chmod(self.audio, 0o755)               # as an earlier version left it

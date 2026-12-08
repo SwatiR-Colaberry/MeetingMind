@@ -64,12 +64,16 @@ FLOWS: List[Dict] = [
      "purpose": "Helps diagnose problems. Never sent anywhere.",
      "stored": "<data dir>/logs/",
      "protection": "Not encrypted. Holds events and errors; no audio or words."},
-    {"id": "transcription", "data": "Transcripts (the words spoken on the call)",
-     "where": LOCAL, "destination": None, "status": PLANNED,
-     "purpose": "Will turn the recorded audio into text with Whisper running on this computer "
-                "(STORY-006, STORY-008). Not built yet: no transcripts are made today.",
-     "stored": "Nothing yet.",
-     "protection": "Will be encrypted (STORY-009)."},
+    {"id": "transcription", "data": "Transcripts (the words spoken on the call, who said them, when)",
+     "where": LOCAL, "destination": None, "status": BUILT,
+     "purpose": "Made live while a meeting is recorded, by whisper-cli (whisper.cpp) running on "
+                "this computer with the 'small' model (STORY-006). Speakers are told apart by "
+                "audio source: your microphone is 'You', the call audio is 'Remote'. Deleted "
+                "with the meeting by `delete`, and when you say a call was not a meeting.",
+     "stored": "<data dir>/transcripts/<meeting_id>.json (and <meeting_id>.live.json while "
+               "the meeting is being transcribed)",
+     "protection": "Not encrypted yet: plain JSON readable by your user account. Encryption "
+                   "is STORY-009."},
     {"id": "cloud-ai", "data": "Audio or transcripts sent to a cloud AI service",
      "where": EXTERNAL, "destination": "A cloud AI provider (none chosen yet)", "status": PLANNED,
      "purpose": "Not built. MeetingMind sends no data off this computer today. If a cloud "

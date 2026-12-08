@@ -55,6 +55,38 @@ class DeleteMeetingTest(DeleteCase):
         self.assertEqual(lines[0]["detail"], {"deleted_by": "tester", "files_removed": 3})
         self.assertEqual(self.store.verify(), [])
 
+    def write_transcripts(self, mid):
+        folder = os.path.join(self.dir, "transcripts")
+        os.makedirs(folder, exist_ok=True)
+        paths = [os.path.join(folder, "%s.json" % mid), os.path.join(folder, "%s.live.json" % mid)]
+        for p in paths:
+            with open(p, "w") as f:
+                f.write("{}")
+        return paths
+
+    def test_transcripts_are_deleted_with_the_audio(self):
+        # guardrail: "delete permanently" must take the transcript too (STORY-006 files)
+        mid, folder = self.make_meeting()
+        paths = self.write_transcripts(mid)
+        self.assertEqual(delete_meeting.describe(self.store, self.audio, mid)["transcripts"], 2)
+        delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")
+        for p in paths:
+            self.assertFalse(os.path.exists(p), p)
+        line = self.store.entries(mid, "meeting.deleted")[0]
+        self.assertEqual(line["detail"]["transcripts_removed"],
+                         sorted(os.path.basename(p) for p in paths))
+
+    def test_transcript_that_will_not_go_is_audited_and_meeting_kept(self):
+        mid, folder = self.make_meeting()
+        self.write_transcripts(mid)
+        with mock.patch("os.remove", side_effect=PermissionError("locked")):
+            with self.assertRaises(delete_meeting.DeleteError):
+                delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")
+        self.assertNotEqual(self.store.meeting(mid)["status"], "deleted")
+        self.assertEqual(len(self.store.entries(mid, "meeting.delete_failed")), 1)
+        delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")   # retry works
+        self.assertEqual(delete_meeting.transcript_files(self.audio, mid), [])
+
     def test_second_delete_is_a_no_op(self):
         mid, _ = self.make_meeting()
         delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")

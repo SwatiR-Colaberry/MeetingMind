@@ -30,6 +30,7 @@ from .clock import SystemClock
 from .engine import Engine
 from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
+from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
 from . import (autostart, data_processing, delete_meeting, manual_record,
                transcription_settings)
@@ -138,6 +139,16 @@ def _capture(data_dir: str, helper: Optional[str]) -> MacCapture:
     return MacCapture(os.path.join(data_dir, "audio"), KeyringKeyStore(), helper=helper)
 
 
+def _with_transcription(capture, data_dir: str) -> TranscribingCapture:
+    """Every captured meeting is transcribed live on this computer (STORY-006)."""
+    db = os.path.join(data_dir, "meetingmind.db")
+
+    def store_factory():
+        return Store(db, SystemClock())
+    return TranscribingCapture(capture, data_dir, store_factory,
+                               default_factory(data_dir, store_factory))
+
+
 def choose_detector(helper: str, log=sys.stderr, open_calls=None):
     """Microphone-use detection where the helper supports it (macOS 14+), with Zoom's in-call
     process as a second sign; otherwise the process list alone, which cannot see a call start
@@ -177,10 +188,11 @@ def log_startup(store, mode: str, log=None) -> None:
 def cmd_run(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    capture = None
     try:
         # First, so a start that fails later (Keychain, permissions) is still on record.
         log_startup(store, a.startup)
-        capture = _capture(a.data_dir, a.helper)
+        capture = _with_transcription(_capture(a.data_dir, a.helper), a.data_dir)
         print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
               file=sys.stderr)
         capture.prepare()
@@ -200,13 +212,15 @@ def cmd_run(a) -> int:
                  show_state=lambda: indicator.publish(
                      current_state(store, capture, a.data_dir)))
     finally:
+        if capture is not None:
+            capture.close()                 # wait for the last transcripts to be saved
         store.close()
     return 0
 
 
 def cmd_record(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
-    capture = _capture(a.data_dir, a.helper)
+    capture = _with_transcription(_capture(a.data_dir, a.helper), a.data_dir)
     print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
           file=sys.stderr)
     capture.prepare()
@@ -223,6 +237,7 @@ def cmd_record(a) -> int:
         print("[MeetingMind] NOT RECORDING: %s" % e, file=sys.stderr)
         return 1
     finally:
+        capture.close()                     # wait for the transcript to be saved
         store.close()
     print("audio: %s" % os.path.join(a.data_dir, "audio", ended["id"]))
     return 0
@@ -240,6 +255,77 @@ def cmd_permissions(a) -> int:
         return 1
     print(json.dumps(perms, sort_keys=True) if a.json else perms)
     return 0
+
+
+def latest_live_meeting(data_dir: str) -> Optional[str]:
+    """The meeting whose working transcript changed most recently, if any is being written."""
+    folder = os.path.join(data_dir, "transcripts")
+    try:
+        names = [n for n in os.listdir(folder) if n.endswith(".live.json")]
+    except FileNotFoundError:
+        return None
+    times = {}
+    for n in names:
+        try:
+            times[n] = os.path.getmtime(os.path.join(folder, n))
+        except FileNotFoundError:
+            continue                    # that meeting was just saved; its working copy is gone
+    if not times:
+        return None
+    newest = max(times, key=times.get)
+    return newest[:-len(".live.json")]
+
+
+def follow_live(data_dir: str, meeting_id: str, out=None, poll_s: float = 0.5,
+                stop: Optional[threading.Event] = None, wait_s: float = 60.0) -> int:
+    """Print the meeting's transcript lines as they appear; return when it is saved.
+    Lines print as they arrive; the saved file is the ordered record."""
+    from .live_transcriber import live_path
+    from . import transcript
+    out = out or sys.stdout
+    stop = stop or threading.Event()
+    shown = set()
+    live, final = live_path(data_dir, meeting_id), transcript.transcript_path(data_dir, meeting_id)
+    waited = 0.0
+
+    def show(segments):
+        for seg in transcript.merge(segments):
+            if seg not in shown:
+                shown.add(seg)
+                print(transcript.render_line(seg), file=out, flush=True)
+
+    while not stop.is_set():
+        if os.path.exists(live):
+            waited = 0.0
+            try:
+                show(transcript.load(live)[1])
+            except (ValueError, KeyError, OSError) as e:
+                # being replaced right now, or damaged: say so, try again next poll
+                print("[MeetingMind] working transcript not readable yet: %s" % e,
+                      file=sys.stderr)
+        elif os.path.exists(final):
+            show(transcript.load(final)[1])
+            print("-- transcript saved: %s" % final, file=out, flush=True)
+            return 0
+        else:
+            waited += poll_s
+            if waited >= wait_s:
+                print("no transcript for %s after %ss" % (meeting_id, wait_s), file=sys.stderr)
+                return 1
+        stop.wait(poll_s)
+    return 0
+
+
+def cmd_live(a) -> int:
+    meeting_id = a.meeting or latest_live_meeting(a.data_dir)
+    if meeting_id is None:
+        print("no meeting is being transcribed right now", file=sys.stderr)
+        return 1
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    print("-- live transcript of %s (Ctrl+C to stop watching)" % meeting_id)
+    return follow_live(a.data_dir, meeting_id, stop=stop)
 
 
 def cmd_export_wav(a) -> int:
@@ -267,13 +353,14 @@ def cmd_delete(a, ask=input) -> int:
         if m is None:
             print("[MeetingMind] no meeting %s" % a.meeting_id, file=sys.stderr)
             return 1
-        if m["status"] == "deleted" and m["files"] == 0:
+        if m["status"] == "deleted" and m["files"] == 0 and m["transcripts"] == 0:
             print("[MeetingMind] meeting %s was already deleted; nothing to do" % m["id"])
             return 0
-        print("Meeting %s: %s, started %s, %s s, %d recording file(s)."
-              % (m["id"], m["platform"], m["started_at"], m["duration_s"], m["files"]))
+        print("Meeting %s: %s, started %s, %s s, %d recording file(s), %d transcript file(s)."
+              % (m["id"], m["platform"], m["started_at"], m["duration_s"], m["files"],
+                 m["transcripts"]))
         if not a.yes:
-            answer = ask("Type 'delete' to remove its recordings permanently: ")
+            answer = ask("Type 'delete' to remove its recordings and transcript permanently: ")
             if answer.strip() != "delete":
                 print("[MeetingMind] not deleted")
                 return 1
@@ -383,6 +470,9 @@ def main(argv=None) -> int:
     m.add_argument("--platform", default="discord", choices=PLATFORMS)
     m.add_argument("--mic-only", action="store_true", help="record only your microphone")
     m.set_defaults(func=cmd_record)
+    lv = sub.add_parser("live", help="show the transcript of the meeting being recorded")
+    lv.add_argument("--meeting", default=None, help="meeting id (default: the current one)")
+    lv.set_defaults(func=cmd_live)
     q = sub.add_parser("permissions")
     q.add_argument("--request", action="store_true", help="show the macOS prompts")
     q.add_argument("--json", action="store_true", help="one JSON line (for the menu-bar app)")

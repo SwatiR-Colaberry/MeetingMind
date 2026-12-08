@@ -9,6 +9,11 @@ Honesty rules, so the engine's checks mean something:
   STOPPED as soon as the helper process is gone, whatever the last event said.
 - Every wait has a timeout. A helper that will not stop is terminated, then killed.
 - A failure is raised as CaptureError or left visible in state(); nothing is dropped silently.
+
+Listener (STORY-006): on_audio(meeting_id, source, pcm) is called with each chunk after it is
+written to the encrypted file, so the live transcriber sees exactly the recorded audio. A
+listener that raises is logged and recording carries on: losing the transcript must never
+lose the recording.
 """
 import json
 import os
@@ -63,8 +68,12 @@ class MacCapture:
     def __init__(self, audio_dir: str, keystore, helper: Optional[str] = None,
                  start_timeout_s: float = 10.0, command_timeout_s: float = 5.0,
                  permission_timeout_s: float = 5.0, permission_retries: int = 2,
-                 spawn: Callable = _spawn, run: Callable = subprocess.run):
+                 spawn: Callable = _spawn, run: Callable = subprocess.run,
+                 on_audio: Optional[Callable[[str, str, bytes], None]] = None, log=None):
         self.audio_dir = audio_dir
+        self.on_audio = on_audio
+        self.log = log or sys.stderr
+        self.listener_errors: Dict[str, int] = {}         # meeting -> failed listener calls
         self.keystore = keystore
         self.helper = helper or default_helper()
         self.start_timeout_s = start_timeout_s
@@ -180,6 +189,15 @@ class MacCapture:
                                      source, s.segment)
             s.writers[source] = w
         w.write(pcm)
+        if self.on_audio is not None:
+            try:
+                self.on_audio(s.meeting_id, source, pcm)
+            except Exception as e:
+                n = self.listener_errors.get(s.meeting_id, 0) + 1
+                self.listener_errors[s.meeting_id] = n
+                if n == 1 or n % 100 == 0:          # logged, not once per 100 ms chunk
+                    print("[MeetingMind capture] audio listener failed (%d so far) for %s: "
+                          "%s: %s" % (n, s.meeting_id, type(e).__name__, e), file=self.log)
 
     def _wait_for(self, s: _Session, statuses: Sequence[str], timeout_s: float) -> bool:
         deadline = time.monotonic() + timeout_s

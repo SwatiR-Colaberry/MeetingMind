@@ -1,0 +1,152 @@
+"""The transcript: who said what, and when (STORY-006; REQ-004, REQ-039, REQ-040, REQ-041).
+
+A transcript is a list of Segments. Each one says who spoke (speaker), which audio stream it
+came from (source), when (start_ms/end_ms, measured from the start of that meeting's audio, not
+the wall clock) and what was said (text).
+
+Speakers come from the audio source (decision Q41, docs/decisions/STORY-006-transcription.md):
+the microphone is "You", the call's system audio is "Remote". Each source is transcribed on its
+own, so two people talking at once give two segments with overlapping times; merge() keeps both
+and puts them in one deterministic chronological order.
+
+save() writes the file aside, writes a "transcript.saved" audit line (segment count, speakers,
+sha256 of the file), then moves the file into place. Saving the same content again finds the
+same audit key and adds nothing.
+
+Encryption of the saved transcript is STORY-009; this module writes plain JSON for now.
+"""
+import hashlib
+import json
+import os
+from dataclasses import asdict, dataclass
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+SPEAKERS = {"microphone": "You", "system_audio": "Remote"}    # capture's source names
+FORMAT_VERSION = 1
+
+
+class TranscriptError(ValueError):
+    """A segment or transcript that would mislead: bad times, unknown source, empty text."""
+
+
+@dataclass(frozen=True)
+class Segment:
+    start_ms: int
+    end_ms: int
+    source: str
+    speaker: str
+    text: str
+
+
+def make_segment(source: str, start_ms: int, end_ms: int, text: str,
+                 window: Optional[Tuple[int, int]] = None) -> Segment:
+    """Build a checked Segment. `window` is (start_ms, end_ms) of the audio chunk the text was
+    heard in; a segment outside it is a timestamp that does not match its audio, and is refused
+    rather than silently placed at the wrong moment."""
+    if source not in SPEAKERS:
+        raise TranscriptError("unknown audio source %r" % source)
+    if not isinstance(start_ms, int) or not isinstance(end_ms, int):
+        raise TranscriptError("times must be whole milliseconds")
+    if start_ms < 0:
+        raise TranscriptError("segment starts before the audio (%d ms)" % start_ms)
+    if end_ms < start_ms:
+        raise TranscriptError("segment ends (%d ms) before it starts (%d ms)" % (end_ms, start_ms))
+    if window is not None:
+        w_start, w_end = window
+        if start_ms < w_start or end_ms > w_end:
+            raise TranscriptError("segment %d-%d ms lies outside its audio window %d-%d ms"
+                                  % (start_ms, end_ms, w_start, w_end))
+    text = (text or "").strip()
+    if not text:
+        raise TranscriptError("segment has no text")
+    return Segment(start_ms, end_ms, source, SPEAKERS[source], text)
+
+
+def merge(segments: Iterable[Segment]) -> List[Segment]:
+    """All sources in one chronological list: by start, then source, then end. The tie-breaks
+    make the order the same every time, so the same audio always gives the same file."""
+    return sorted(segments, key=lambda s: (s.start_ms, s.source, s.end_ms, s.text))
+
+
+def overlaps(segments: Sequence[Segment]) -> List[Tuple[Segment, Segment]]:
+    """Pairs of segments from different speakers whose times overlap (people talking at once)."""
+    ordered = merge(segments)
+    found = []
+    for i, a in enumerate(ordered):
+        for b in ordered[i + 1:]:
+            if b.start_ms >= a.end_ms:
+                break
+            if b.speaker != a.speaker:
+                found.append((a, b))
+    return found
+
+
+def fmt_ms(ms: int) -> str:
+    """12345678 -> '03:25:45.678'."""
+    s, ms = divmod(ms, 1000)
+    m, s = divmod(s, 60)
+    h, m = divmod(m, 60)
+    return "%02d:%02d:%02d.%03d" % (h, m, s, ms)
+
+
+def to_dict(meeting_id: str, segments: Sequence[Segment]) -> Dict:
+    ordered = merge(segments)
+    return {"version": FORMAT_VERSION, "meeting_id": meeting_id,
+            "speakers": sorted({s.speaker for s in ordered}),
+            "segments": [asdict(s) for s in ordered]}
+
+
+def from_dict(data: Dict) -> List[Segment]:
+    if data.get("version") != FORMAT_VERSION:
+        raise TranscriptError("unknown transcript version %r" % data.get("version"))
+    out = []
+    for d in data.get("segments", []):
+        seg = make_segment(d["source"], d["start_ms"], d["end_ms"], d["text"])
+        if seg.speaker != d.get("speaker"):
+            raise TranscriptError("segment speaker %r does not match its source %r"
+                                  % (d.get("speaker"), d["source"]))
+        out.append(seg)
+    if out != merge(out):
+        raise TranscriptError("transcript segments are not in chronological order")
+    return out
+
+
+def render_line(seg: Segment) -> str:
+    return "[%s] %s: %s" % (fmt_ms(seg.start_ms), seg.speaker, seg.text)
+
+
+def transcript_path(data_dir: str, meeting_id: str) -> str:
+    return os.path.join(data_dir, "transcripts", "%s.json" % meeting_id)
+
+
+def save(path: str, meeting_id: str, segments: Sequence[Segment], store) -> Tuple[Dict, bool]:
+    """Write the transcript and its audit line. Returns (audit entry, created).
+
+    Order: file written aside -> audit line -> file moved into place. If the audit write fails
+    the old file (if any) is untouched and the aside file is removed. Same content twice: the
+    audit key matches, created=False, and the file is rewritten with identical bytes."""
+    body = json.dumps(to_dict(meeting_id, segments), indent=1, sort_keys=True).encode("utf-8")
+    digest = hashlib.sha256(body).hexdigest()
+    os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(body)
+    try:
+        ordered = merge(segments)
+        detail = {"path": os.path.basename(path), "sha256": digest, "segments": len(ordered),
+                  "speakers": sorted({s.speaker for s in ordered}),
+                  "first_ms": ordered[0].start_ms if ordered else None,
+                  "last_ms": max(s.end_ms for s in ordered) if ordered else None}
+        entry, created = store.audit("transcript.saved", "ok", meeting_id, detail,
+                                     event_key="transcript.saved:%s:%s" % (meeting_id, digest))
+    except BaseException:
+        os.remove(tmp)
+        raise
+    os.replace(tmp, path)
+    return entry, created
+
+
+def load(path: str) -> Tuple[str, List[Segment]]:
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data["meeting_id"], from_dict(data)

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-006",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-08T11:30:00Z",
+  "sourceCommitSha": "70f35fd1847c7753b3c014d166fd97f25cc85930",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "Transcription runs on the user's computer with whisper.cpp's command-line tool (whisper-cli) and a downloaded Whisper model; no transcription service is called.",
+      "evidence": "meetingmind/live_transcriber.py"
+    },
+    {
+      "dimension": "outputs",
+      "value": "Each meeting gets a transcript file of timestamped statements labelled You or Remote, written live while the meeting runs and saved when capture stops: <data dir>/transcripts/<meeting_id>.json.",
+      "evidence": "meetingmind/transcript.py"
+    },
+    {
+      "dimension": "data",
+      "value": "A transcript statement holds start and end time (ms of the meeting's recorded audio), the audio source (microphone or system_audio), the speaker label derived from it, and the text.",
+      "evidence": "command-center/data-model.json"
+    },
+    {
+      "dimension": "security_context",
+      "value": "Transcripts are stored as plain JSON (not encrypted) until STORY-009; the data processing document says so, and delete / 'not a meeting' remove them.",
+      "evidence": "docs/DATA_PROCESSING.md"
+    },
+    {
+      "dimension": "constraints",
+      "value": "On an Apple M2 the large-v3-turbo model needs about 3 s per audio window whatever the setup, too slow for two live streams; the 'small' model needs about 1 s, so the live pass uses 'small'.",
+      "evidence": "docs/decisions/STORY-006-transcription.md"
+    },
+    {
+      "dimension": "exceptions",
+      "value": "Capture failing mid-meeting, MeetingMind restarting mid-meeting, and an audio window whisper cannot transcribe each become a transcript.gap audit line; a missing whisper tool or model becomes one transcript.unavailable line while recording continues.",
+      "evidence": "meetingmind/live_session.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Speakers are told apart by audio source: the microphone is 'You', the call's system audio is 'Remote'.",
+      "rationale": "Capture already records the two as separate streams, so it is fully local, needs no new dependency or credential, and overlapping speech is kept exactly; voice-based diarization (sherpa-onnx, pyannote) was weighed and left for later (user's decision, Q41).",
+      "evidence": "docs/decisions/STORY-006-transcription.md"
+    },
+    {
+      "statement": "The live transcript uses the 'small' Whisper model in ~3 s windows; the large model is only a last resort live.",
+      "rationale": "Measured: large-v3-turbo took 3 s per window even with the model kept loaded (whisper-server) and repeated words with a reduced audio context; 'small' took ~1 s, so text appears 1-3 s after the words end (user's decision, Q42).",
+      "evidence": "docs/decisions/STORY-006-transcription.md"
+    },
+    {
+      "statement": "`delete` and 'not a meeting' also remove the meeting's transcript, changed in this story although delete is STORY-020's.",
+      "rationale": "Otherwise transcripts would survive a permanent delete, breaking the data-deletion guardrail (user's decision, Q43).",
+      "evidence": "meetingmind/delete_meeting.py"
+    },
+    {
+      "statement": "Timestamps are positions in the meeting's recorded audio, not wall-clock time, and continue across capture restarts and MeetingMind restarts.",
+      "rationale": "They then line up with the encrypted audio files (for replay in STORY-007), and a restart never overwrites or re-times the earlier part.",
+      "evidence": "meetingmind/live_session.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "No echo cancellation: without headphones the microphone hears the call from the speakers, and remote words can also appear as 'You'.",
+      "evidence": "docs/demo/STORY-006-demo.md"
+    },
+    {
+      "statement": "All remote participants appear as one speaker, 'Remote'.",
+      "evidence": "docs/decisions/STORY-006-transcription.md"
+    },
+    {
+      "statement": "You and Remote are timed by separate streams; recorded files of a 36-minute meeting differed by about 3.7 s, so the two can drift a few seconds apart over a long meeting.",
+      "evidence": "meetingmind/live_transcriber.py"
+    },
+    {
+      "statement": "Sentences can be split, and a word occasionally misheard, where a 3-second window ends; statement start times are accurate to about a second.",
+      "evidence": "docs/demo/STORY-006-demo.md"
+    },
+    {
+      "statement": "Criterion 1 has not yet been shown on the real app with a real microphone and call audio; the demo script for it is ready.",
+      "evidence": "scripts/demo_story006.sh"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_transcript.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_live_transcriber.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_live_session.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_mac_capture.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_delete_meeting.py"
+    },
+    {
+      "kind": "file",
+      "ref": "docs/demo/STORY-006-demo.md"
+    }
+  ],
+  "measurementEvents": []
+}
