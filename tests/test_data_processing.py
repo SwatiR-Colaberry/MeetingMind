@@ -38,12 +38,30 @@ class FlowListTest(unittest.TestCase):
                          r"ftplib|smtplib|websocket|websockets|grpc|boto3|openai|anthropic)\b",
                          re.M)
 
+    # The one exception (decision Q46, docs/decisions/STORY-007-correction.md): the Meeting
+    # Details page's server, which listens on 127.0.0.1 only and makes no outbound call. Only
+    # these exact imports in this one file are allowed (urllib.parse only splits URL strings);
+    # any client import there, e.g. http.client or urllib.request, still fails.
+    LOCAL_SERVER = {"review_server.py": ("from http.server import BaseHTTPRequestHandler, "
+                                         "HTTPServer",
+                                         "from urllib.parse import parse_qs, urlsplit")}
+
     def test_no_built_flow_claims_a_network_call_the_code_does_not_make(self):
         # The code has no network client. A built external flow would need one; this keeps
         # the list honest in the other direction too: "none leaves this computer" stays true.
         for path in (REPO / "meetingmind").glob("*.py"):
-            found = self.NETWORK.search(path.read_text())
+            text = path.read_text()
+            for allowed in self.LOCAL_SERVER.get(path.name, ()):
+                self.assertIn(allowed, text)
+                text = text.replace(allowed, "")
+            found = self.NETWORK.search(text)
             self.assertIsNone(found, "%s: %s" % (path.name, found and found.group(0)))
+
+    def test_the_local_server_is_listed_and_binds_to_this_computer_only(self):
+        flow = [f for f in dp.FLOWS if f["id"] == "transcript-review"]
+        self.assertEqual([(f["where"], f["status"]) for f in flow], [(dp.LOCAL, dp.BUILT)])
+        source = (REPO / "meetingmind" / "review_server.py").read_text()
+        self.assertEqual(re.findall(r"super\(\).__init__\(\((.*?),", source), ['"127.0.0.1"'])
 
     def test_the_network_check_catches_every_import_form(self):
         for line in ("import urllib.request", "from urllib import request",

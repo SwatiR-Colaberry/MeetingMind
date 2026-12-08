@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-007",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-08T19:01:56Z",
+  "sourceCommitSha": "1777a0fb785f8b8ace8464fd4aed11aaee61c75d",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "Transcript correction and replay happen in a page served by a local Python server (standard library http.server) on 127.0.0.1 only, with a one-time random key per run, opened with `python3 -m meetingmind review <meeting id>`.",
+      "evidence": "meetingmind/review_server.py"
+    },
+    {
+      "dimension": "data",
+      "value": "A corrected transcript line keeps what speech-to-text heard as original_text beside the corrected text; uncorrected transcripts keep their exact old bytes.",
+      "evidence": "meetingmind/transcript.py"
+    },
+    {
+      "dimension": "data",
+      "value": "Replay decrypts the line's audio in memory only (line plus 250 ms either side) and sends it to the page as WAV; decrypted audio is never written to disk.",
+      "evidence": "meetingmind/replay.py"
+    },
+    {
+      "dimension": "security_context",
+      "value": "Every corrected line writes a transcript.corrected audit entry (line, speaker, times, sha256 before and after, edit id) without the words; saving the same edits twice adds nothing.",
+      "evidence": "tests/test_transcript_correction.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The correction screen is a local web page served by a small standard-library Python server, not a Swift window or a new UI framework.",
+      "rationale": "No new dependency and no Swift rebuild; the browser gives text selection, editing and audio playback; reusable by STORY-018. Weighed: a Swift window in the menu-bar app, a desktop UI toolkit (user's decision, Q45).",
+      "evidence": "docs/decisions/STORY-007-correction.md"
+    },
+    {
+      "statement": "The STORY-005 'no network code' guard allows exactly two imports in review_server.py, and the transparency report lists the local-only transcript-review flow.",
+      "rationale": "Keeps the guard strict for every other module while being honest that a local server exists (user's decision, Q46).",
+      "evidence": "tests/test_data_processing.py"
+    },
+    {
+      "statement": "Saving corrections is refused while the meeting is open or its live transcript copy exists, and when the page was opened on an older copy of the file.",
+      "rationale": "The live transcriber's final save would overwrite corrections, and line numbers on an older copy could point at other lines.",
+      "evidence": "meetingmind/review_server.py"
+    },
+    {
+      "statement": "The review stops after 30 minutes unused; while edits are unsaved the page pings at most once a minute so typing is not counted as unused.",
+      "rationale": "A forgotten review must not keep a port open, but a long correction session must not lose its edits (found in the close-out review).",
+      "evidence": "docs/decisions/STORY-007-correction.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Corrections are stored in the transcript file (plain JSON, owner-only) with the audit trail in the database, not in a database table; encryption of transcripts is STORY-009.",
+      "evidence": "meetingmind/transcript.py"
+    },
+    {
+      "statement": "The page is opened from the command line (`python3 -m meetingmind review`), not yet from the menu-bar app.",
+      "evidence": "meetingmind/runner.py"
+    },
+    {
+      "statement": "Replay decrypts every earlier audio part of that source to reach a line, so a line late in a long meeting takes longer to start.",
+      "evidence": "meetingmind/replay.py"
+    },
+    {
+      "statement": "The live transcript copy and the retime tool (STORY-006) still write transcript files with default permissions; their folder is owner-only.",
+      "evidence": "meetingmind/live_transcriber.py"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_transcript_correction.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_replay.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_review_server.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_review_command.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/review-page.test.mjs"
+    },
+    {
+      "kind": "demo",
+      "ref": "docs/demo/STORY-007-demo.md"
+    }
+  ],
+  "measurementEvents": []
+}

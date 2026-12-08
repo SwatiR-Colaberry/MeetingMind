@@ -6,6 +6,8 @@
     python3 -m meetingmind permissions [--request] [--json]
     python3 -m meetingmind export-wav FILE.mma OUT.wav    plain audio to listen to (NOT encrypted)
     python3 -m meetingmind delete MEETING-ID [--yes]       remove a meeting's recordings for good
+    python3 -m meetingmind review MEETING-ID [--idle-minutes 30]
+                                               Meeting Details in the browser: replay, correct
     python3 -m meetingmind transcription-setup [--model auto|large-v3-turbo|small|base]
     python3 -m meetingmind autostart on|off|status [--app PATH]   start in the menu bar at login
 
@@ -21,6 +23,7 @@ import signal
 import sys
 import threading
 import traceback
+import webbrowser
 from typing import Callable, Optional
 
 from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
@@ -32,8 +35,8 @@ from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
-from . import (autostart, data_processing, delete_meeting, manual_record,
-               transcription_settings)
+from . import (autostart, data_processing, delete_meeting, manual_record, review_server,
+               transcript, transcription_settings)
 from .store import PLATFORMS, Store
 
 
@@ -376,6 +379,64 @@ def cmd_delete(a, ask=input) -> int:
     return 0
 
 
+REVIEW_IDLE_MINUTES = 30.0
+
+
+def _positive_minutes(value: str) -> float:
+    try:
+        minutes = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("%r is not a number of minutes" % value)
+    if not minutes > 0 or minutes == float("inf"):
+        raise argparse.ArgumentTypeError("give a number of minutes above 0")
+    return minutes
+
+
+def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
+    """Meeting Details (STORY-007): open one meeting's transcript in the browser to replay
+    lines and correct them. Serves until Ctrl+C, or until the page goes unused for
+    --idle-minutes. The page's link carries a one-time key, printed only if no browser opens."""
+    db = os.path.join(a.data_dir, "meetingmind.db")
+    if not os.path.exists(db):
+        print("no MeetingMind data in %s" % a.data_dir, file=sys.stderr)
+        return 1
+    store = Store(db, SystemClock())
+    try:
+        meeting = store.meeting(a.meeting_id)
+    finally:
+        store.close()
+    if meeting is None:
+        print("[MeetingMind] no meeting %s" % a.meeting_id, file=sys.stderr)
+        return 1
+    if not os.path.exists(transcript.transcript_path(a.data_dir, a.meeting_id)):
+        print("[MeetingMind] meeting %s has no saved transcript yet%s" % (
+            a.meeting_id, "; it is still being recorded (watch it with: python3 -m meetingmind "
+                          "live)" if meeting["ended_at"] is None else ""), file=sys.stderr)
+        return 1
+    server = review_server.ReviewServer(
+        a.data_dir, os.path.join(a.data_dir, "audio"), a.meeting_id,
+        lambda: Store(db, SystemClock()), keystore or KeyringKeyStore())
+    if stop is None:
+        stop = threading.Event()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, lambda *_: stop.set())
+    try:
+        opened = (open_url or webbrowser.open)(server.url)
+    except webbrowser.Error as e:
+        print("[MeetingMind] could not open a browser: %s" % e, file=sys.stderr)
+        opened = False
+    if opened:
+        print("[MeetingMind] Meeting details for %s are open in your browser. Ctrl+C stops; "
+              "it also stops after %g minutes unused." % (a.meeting_id, a.idle_minutes))
+    else:
+        print("[MeetingMind] Open this link in a browser on this Mac. It is the key to this "
+              "meeting while the review runs; do not share it:\n  %s" % server.url)
+    why = review_server.run(server, stop, a.idle_minutes * 60)
+    print("[MeetingMind] review of %s stopped%s" % (
+        a.meeting_id, " after %g minutes unused" % a.idle_minutes if why == "idle" else ""))
+    return 0
+
+
 def cmd_transcription_setup(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     if a.model is not None:
@@ -485,6 +546,11 @@ def main(argv=None) -> int:
     d.add_argument("meeting_id")
     d.add_argument("--yes", action="store_true", help="do not ask to confirm")
     d.set_defaults(func=cmd_delete)
+    rv = sub.add_parser("review", help="replay and correct a meeting's transcript in the browser")
+    rv.add_argument("meeting_id")
+    rv.add_argument("--idle-minutes", type=_positive_minutes, default=REVIEW_IDLE_MINUTES,
+                    help="stop after this long with the page unused (default 30)")
+    rv.set_defaults(func=cmd_review)
     t = sub.add_parser("transcription-setup", help="show or set the on-device Whisper model")
     t.add_argument("--model", default=None,
                    choices=[transcription_settings.AUTO] + transcription_settings.MODEL_NAMES)

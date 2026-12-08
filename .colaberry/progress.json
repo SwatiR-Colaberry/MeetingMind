@@ -410,21 +410,42 @@
       "criteria": [
         {
           "text": "Given a transcript with errors, when a user selects an audio segment, then they can replay the audio and correct the transcript.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given a corrected transcript, when the user saves changes, then the updated transcript is stored with the corrections.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: Given a correction is made, when the transcript is saved, then the system logs the correction for audit purposes.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/transcript.py",
+        "meetingmind/replay.py",
+        "meetingmind/review_server.py",
+        "meetingmind/review_page.html",
+        "meetingmind/runner.py",
+        "meetingmind/data_processing.py",
+        "docs/DATA_PROCESSING.md",
+        "docs/decisions/STORY-007-correction.md",
+        "docs/demo/STORY-007-demo.md",
+        "docs/stories/STORY-007.md",
+        "scripts/demo_story007.py",
+        ".colaberry/enrichment/STORY-007.json"
+      ],
+      "tests_added": [
+        "tests/test_transcript_correction.py",
+        "tests/test_replay.py",
+        "tests/test_review_server.py",
+        "tests/test_review_command.py",
+        "tests/test_review_page.py",
+        "tests/review-page.test.mjs",
+        "tests/test_data_processing.py"
+      ],
+      "notes": "Checked: `python3 -m meetingmind review <id>` serves one meeting on 127.0.0.1 with a one-time key; ▶ returns the line's audio (decrypted in memory, ±250 ms); text boxes are selectable and editable; Save stores the corrected text with what speech-to-text heard (original_text) and writes one transcript.corrected audit line per changed line (hashes, no words) before transcript.saved. Real meeting checked in a browser on 2026-12-09: Whisper on two returned clips matched the lines; one wrong word corrected, saved, survived a reload, audited. Made-up-data demo: scripts/demo_story007.py (docs/demo/STORY-007-demo.md). Failure paths: replay failure shows the reason and the line stays editable; a failed save (disk, busy database, server stopped) keeps the edits and says so, audited as transcript.save_failed; saves refused while the meeting is open, the live copy exists, or the page is stale. Close-out fixes: transcript files now owner-only (0600); busy database answers 500 not a dropped connection; page pings while edits are unsaved so the 30-minute idle stop cannot strand them; typing locked during a Save; time column widened. Not covered: opening the page from the menu-bar app; transcript encryption (STORY-009); live copy and retime tool (STORY-006) still write files with default permissions inside the owner-only folder.",
+      "updated_at": "2026-12-08T19:01:56Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

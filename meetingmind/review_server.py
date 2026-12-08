@@ -1,0 +1,264 @@
+"""The Meeting Details page's local server: read a transcript, replay a line, save corrections
+(STORY-007, REQ-021; decision Q45, docs/decisions/STORY-007-correction.md).
+
+It serves one meeting to the browser on this Mac and nothing else:
+
+- it listens on 127.0.0.1 only, on a port the system picks;
+- every request must carry a random token made when the server starts (in the page's URL, or
+  the X-MeetingMind-Token header), compared in constant time;
+- the Host header must be exactly 127.0.0.1:<port>, so a web page that points its own domain
+  at this machine (DNS rebinding) is refused;
+- decrypted audio exists only in memory, for the one line asked for (replay.clip);
+- requests are handled one at a time, so two saves can never interleave;
+- the request log never contains the token (it is in the query string, which is not logged);
+- run() stops it on request (Ctrl+C) or once the page has gone unused for a while, so a
+  forgotten review does not keep a port open.
+
+Saving is refused while the transcript may still be written by the live transcriber (meeting
+still open, or its .live.json copy still there): its final save would overwrite the corrections.
+
+    GET  /api/transcript            lines, the file's sha256, and whether it can be corrected
+    GET  /api/audio?line=N          the line's audio as WAV
+    GET  /api/ping                  keeps the review running while the page has unsaved edits
+    POST /api/save                  {"base_sha256", "edit_id", "edits": {"N": "text"}}
+"""
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Callable, Dict, Optional, Tuple
+from urllib.parse import parse_qs, urlsplit
+
+from . import live_transcriber, replay, transcript
+
+PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_page.html")
+MAX_BODY = 1 << 20                 # 1 MB of corrections is far more than any transcript needs
+SOCKET_TIMEOUT_S = 10              # a stuck browser connection cannot hold the server
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, reason: str, message: str):
+        super().__init__(message)
+        self.status, self.reason = status, reason
+
+
+def load_page() -> bytes:
+    """The Meeting Details page (review_page.html): self-contained, no external loads."""
+    with open(PAGE_PATH, "rb") as f:
+        return f.read()
+
+
+def _int(value, what: str) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    raise ApiError(400, "bad_request", "%s must be a line number" % what)
+
+
+class ReviewServer(HTTPServer):
+    """One meeting's review server. `store_factory()` opens a Store; it is called in the
+    serving thread for each request (SQLite connections stay in the thread that made them)."""
+
+    def __init__(self, data_dir: str, audio_dir: str, meeting_id: str,
+                 store_factory: Callable, keystore, page: Optional[bytes] = None,
+                 log=None, port: int = 0, clock: Callable[[], float] = time.monotonic):
+        super().__init__(("127.0.0.1", port), _Handler)
+        self.data_dir, self.audio_dir, self.meeting_id = data_dir, audio_dir, meeting_id
+        self.store_factory, self.keystore = store_factory, keystore
+        self.page = page if page is not None else load_page()
+        self.log = log or sys.stderr
+        self.token = secrets.token_urlsafe(32)
+        self.host = "127.0.0.1:%d" % self.server_address[1]
+        self.clock = clock
+        self.last_request = clock()     # last request that carried the token (see run())
+
+    @property
+    def url(self) -> str:
+        return "http://%s/?t=%s" % (self.host, self.token)
+
+    @property
+    def path(self) -> str:
+        return transcript.transcript_path(self.data_dir, self.meeting_id)
+
+    # -- the three operations ---------------------------------------------------------------
+
+    def _read(self) -> Tuple[bytes, Dict]:
+        try:
+            with open(self.path, "rb") as f:
+                raw = f.read()
+        except FileNotFoundError:
+            raise ApiError(404, "no_transcript", "this meeting has no saved transcript yet")
+        return raw, json.loads(raw.decode("utf-8"))
+
+    def _locked_reason(self, store) -> Optional[str]:
+        """Why the transcript cannot be corrected right now, or None."""
+        meeting = store.meeting(self.meeting_id)
+        if meeting is None:
+            raise ApiError(404, "no_meeting", "this meeting no longer exists")
+        if meeting["ended_at"] is None:
+            return "the meeting is still being recorded; correct it once it has ended"
+        if os.path.exists(live_transcriber.live_path(self.data_dir, self.meeting_id)):
+            return "the transcript is still being finished; try again in a moment"
+        return None
+
+    def transcript(self) -> Dict:
+        store = self.store_factory()
+        try:
+            locked = self._locked_reason(store)
+            meeting = store.meeting(self.meeting_id)
+        finally:
+            store.close()
+        raw, data = self._read()
+        segments = transcript.from_dict(data)
+        return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at", "ended_at")},
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "editable": locked is None, "locked_reason": locked,
+                "lines": [{"line": i, "speaker": s.speaker, "source": s.source,
+                           "start_ms": s.start_ms, "end_ms": s.end_ms,
+                           "start": transcript.fmt_ms(s.start_ms), "text": s.text,
+                           "original_text": s.original_text}
+                          for i, s in enumerate(segments)]}
+
+    def audio(self, line: int) -> Tuple[bytes, Dict]:
+        segments = transcript.from_dict(self._read()[1])
+        if not 0 <= line < len(segments):
+            raise ApiError(404, "no_line", "there is no line %d" % line)
+        s = segments[line]
+        try:
+            return replay.clip(self.audio_dir, self.keystore, self.meeting_id, s.source,
+                               s.start_ms, s.end_ms)
+        except replay.ReplayError as e:
+            raise ApiError(400 if e.reason == "bad_request" else 422, e.reason, str(e))
+
+    def save(self, body: Dict) -> Dict:
+        edits_in = body.get("edits")
+        if not isinstance(edits_in, dict) or not edits_in:
+            raise ApiError(400, "bad_request", "no corrections were sent")
+        edits = {_int(k, "edit"): v for k, v in edits_in.items()}
+        store = self.store_factory()
+        try:
+            locked = self._locked_reason(store)
+            if locked:
+                raise ApiError(409, "locked", locked)
+            if not os.path.exists(self.path):
+                raise ApiError(404, "no_transcript", "this meeting has no saved transcript yet")
+            try:
+                return transcript.correct(self.path, edits, store, body.get("base_sha256"),
+                                          body.get("edit_id"))
+            except transcript.StaleTranscriptError as e:
+                raise ApiError(409, "stale", str(e))
+            except transcript.TranscriptError as e:
+                raise ApiError(400, "bad_request", str(e))
+            except transcript.CorrectionNotSaved as e:
+                print("[MeetingMind] %s" % e, file=self.log)
+                raise ApiError(500, "not_saved", str(e))
+        finally:
+            store.close()
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server: ReviewServer
+    timeout = SOCKET_TIMEOUT_S
+    server_version = "MeetingMind"
+    sys_version = ""
+
+    def log_message(self, fmt, *args):        # path only: the token stays out of the log
+        print("[MeetingMind review] %s %s" % (self.command, urlsplit(self.path).path),
+              file=self.server.log)
+
+    def _send(self, status: int, body: bytes, ctype: str, extra: Optional[Dict] = None):
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; script-src 'unsafe-inline'; "
+                         "style-src 'unsafe-inline'; media-src blob:; "
+                         "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, data: Dict):
+        self._send(status, json.dumps(data).encode("utf-8"), "application/json")
+
+    def _allowed(self, query: Dict) -> bool:
+        if self.headers.get("Host") != self.server.host:
+            return False
+        given = self.headers.get("X-MeetingMind-Token") or (query.get("t") or [""])[0]
+        return hmac.compare_digest(given.encode("utf-8"), self.server.token.encode("utf-8"))
+
+    def _handle(self, work):
+        url = urlsplit(self.path)
+        query = parse_qs(url.query)
+        if not self._allowed(query):
+            return self._json(403, {"error": "forbidden", "message": "not allowed"})
+        self.server.last_request = self.server.clock()   # refused requests do not keep it alive
+        try:
+            work(url.path, query)
+        except ApiError as e:
+            self._json(e.status, {"error": e.reason, "message": str(e)})
+        except Exception as e:      # unreadable file, busy database...: answer, log, never drop
+            print("[MeetingMind review] %s failed: %s: %s"
+                  % (url.path, type(e).__name__, e), file=self.server.log)
+            self._json(500, {"error": "failed", "message": "%s: %s" % (type(e).__name__, e)})
+
+    def do_GET(self):
+        def work(path, query):
+            if path == "/":
+                self._send(200, self.server.page, "text/html; charset=utf-8")
+            elif path == "/api/ping":                     # the page, while edits are unsaved
+                self._json(200, {"ok": True})
+            elif path == "/api/transcript":
+                self._json(200, self.server.transcript())
+            elif path == "/api/audio":
+                wav, info = self.server.audio(_int((query.get("line") or [""])[0], "line"))
+                self._send(200, wav, "audio/wav",
+                           {"X-MeetingMind-Cut-Short": "1" if info["cut_short"] else "0"})
+            else:
+                raise ApiError(404, "not_found", "no such page")
+        self._handle(work)
+
+    def do_POST(self):
+        def work(path, query):
+            if path != "/api/save":
+                raise ApiError(404, "not_found", "no such page")
+            if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+                raise ApiError(415, "bad_request", "send the corrections as JSON")
+            length = _int(self.headers.get("Content-Length", ""), "Content-Length")
+            if length > MAX_BODY:
+                raise ApiError(413, "bad_request", "too much data")
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+            except ValueError:
+                raise ApiError(400, "bad_request", "the corrections are not valid JSON")
+            if not isinstance(body, dict):
+                raise ApiError(400, "bad_request", "the corrections are not valid JSON")
+            self._json(200, self.server.save(body))
+        self._handle(work)
+
+
+def run(server: ReviewServer, stop: threading.Event, idle_s: float, poll_s: float = 0.5) -> str:
+    """Serve until `stop` is set ("stopped") or no request with the token has come for
+    `idle_s` seconds ("idle"). The server is shut down and its port closed either way."""
+    worker = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": poll_s},
+                              name="meetingmind-review", daemon=True)
+    worker.start()
+    try:
+        while not stop.wait(poll_s):
+            if server.clock() - server.last_request >= idle_s:
+                return "idle"
+        return "stopped"
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=SOCKET_TIMEOUT_S)

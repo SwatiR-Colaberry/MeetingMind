@@ -14,11 +14,16 @@ sha256 of the file), then moves the file into place. Saving the same content aga
 same audit key and adds nothing.
 
 Encryption of the saved transcript is STORY-009; this module writes plain JSON for now.
+
+correct() (STORY-007, REQ-021) lets a person fix what speech-to-text got wrong. A corrected
+segment keeps what was heard as `original_text`, so a human edit and the machine's output stay
+distinguishable; every changed line gets a "transcript.corrected" audit entry before the file
+changes (decision Q45, docs/decisions/STORY-007-correction.md).
 """
 import hashlib
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 SPEAKERS = {"microphone": "You", "system_audio": "Remote"}    # capture's source names
@@ -29,6 +34,14 @@ class TranscriptError(ValueError):
     """A segment or transcript that would mislead: bad times, unknown source, empty text."""
 
 
+class StaleTranscriptError(TranscriptError):
+    """The corrections were made on an older copy of the transcript than the one on disk."""
+
+
+class CorrectionNotSaved(Exception):
+    """The corrected transcript could not be written; the file on disk is unchanged."""
+
+
 @dataclass(frozen=True)
 class Segment:
     start_ms: int
@@ -36,6 +49,7 @@ class Segment:
     source: str
     speaker: str
     text: str
+    original_text: Optional[str] = None     # what speech-to-text heard, kept once corrected
 
 
 def make_segment(source: str, start_ms: int, end_ms: int, text: str,
@@ -93,7 +107,14 @@ def to_dict(meeting_id: str, segments: Sequence[Segment]) -> Dict:
     ordered = merge(segments)
     return {"version": FORMAT_VERSION, "meeting_id": meeting_id,
             "speakers": sorted({s.speaker for s in ordered}),
-            "segments": [asdict(s) for s in ordered]}
+            "segments": [_seg_dict(s) for s in ordered]}
+
+
+def _seg_dict(seg: Segment) -> Dict:
+    d = asdict(seg)
+    if d["original_text"] is None:      # uncorrected transcripts keep their exact old bytes
+        del d["original_text"]
+    return d
 
 
 def from_dict(data: Dict) -> List[Segment]:
@@ -105,6 +126,11 @@ def from_dict(data: Dict) -> List[Segment]:
         if seg.speaker != d.get("speaker"):
             raise TranscriptError("segment speaker %r does not match its source %r"
                                   % (d.get("speaker"), d["source"]))
+        original = d.get("original_text")
+        if original is not None:
+            if not isinstance(original, str) or not original.strip():
+                raise TranscriptError("segment has an empty original_text")
+            seg = replace(seg, original_text=original)
         out.append(seg)
     if out != merge(out):
         raise TranscriptError("transcript segments are not in chronological order")
@@ -129,7 +155,9 @@ def save(path: str, meeting_id: str, segments: Sequence[Segment], store) -> Tupl
     digest = hashlib.sha256(body).hexdigest()
     os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # what was said: owner only
+    with os.fdopen(fd, "wb") as f:
+        os.fchmod(f.fileno(), 0o600)        # also when a stale .tmp was left with wider rights
         f.write(body)
     try:
         ordered = merge(segments)
@@ -150,3 +178,74 @@ def load(path: str) -> Tuple[str, List[Segment]]:
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
     return data["meeting_id"], from_dict(data)
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def correct(path: str, edits: Dict[int, str], store, base_sha256: str,
+            edit_id: str) -> Dict:
+    """Apply a person's corrections to the saved transcript at `path`.
+
+    edits: {line number (0-based, in the order of the file) -> corrected text}.
+    base_sha256: sha256 of the file the person was looking at; if the file has changed since,
+    StaleTranscriptError is raised and nothing is written (line numbers could point elsewhere).
+    edit_id: one id per Save; a retry of the same Save reuses it, so its audit lines are not
+    written twice.
+
+    Returns {"changed": n, "sha256": sha256 of the file now on disk}. Edits that change nothing
+    (also: the same Save sent twice) return changed=0 and write nothing.
+
+    Order: one "transcript.corrected" audit line per changed line -> save() (written aside,
+    "transcript.saved", moved into place). If any of that fails (also: the database is busy and
+    an audit line cannot be written), "transcript.save_failed" is written if it can be and
+    CorrectionNotSaved raised; the file on disk is unchanged."""
+    if not edit_id or not isinstance(edit_id, str):
+        raise TranscriptError("a correction needs an edit id")
+    with open(path, "rb") as f:
+        raw = f.read()
+    current_sha = hashlib.sha256(raw).hexdigest()
+    data = json.loads(raw.decode("utf-8"))
+    meeting_id, segments = data["meeting_id"], from_dict(data)
+
+    changes = []                       # (line, old segment, new segment)
+    for line, new_text in sorted(edits.items()):
+        if not isinstance(line, int) or not 0 <= line < len(segments):
+            raise TranscriptError("there is no line %r in this transcript" % (line,))
+        new_text = (new_text or "").strip() if isinstance(new_text, str) else ""
+        if not new_text:
+            raise TranscriptError("line %d: a corrected line cannot be empty" % line)
+        old = segments[line]
+        if new_text == old.text:
+            continue
+        original = old.original_text or old.text
+        changes.append((line, old, replace(
+            old, text=new_text, original_text=None if new_text == original else original)))
+    if not changes:
+        return {"changed": 0, "sha256": current_sha}
+    if base_sha256 != current_sha:
+        raise StaleTranscriptError("the transcript changed since it was opened; reload it")
+
+    updated = list(segments)
+    for line, _, new in changes:
+        updated[line] = new
+    try:
+        for line, old, new in changes:
+            store.audit("transcript.corrected", "ok", meeting_id,
+                        {"line": line, "source": old.source, "speaker": old.speaker,
+                         "start_ms": old.start_ms, "end_ms": old.end_ms,
+                         "before_sha256": _sha(old.text), "after_sha256": _sha(new.text),
+                         "base_sha256": current_sha, "edit_id": edit_id},
+                        event_key="transcript.corrected:%s:%s:%d" % (meeting_id, edit_id, line))
+        entry, _ = save(path, meeting_id, updated, store)
+    except Exception as e:
+        problem = "%s: %s" % (type(e).__name__, e)
+        try:
+            store.audit("transcript.save_failed", "error", meeting_id,
+                        {"error": problem, "during": "correction", "edit_id": edit_id},
+                        event_key="transcript.save_failed:%s:%s" % (meeting_id, edit_id))
+        except Exception as audit_error:
+            problem += "; could not record the failure either: %s" % audit_error
+        raise CorrectionNotSaved("corrections not saved: %s" % problem) from e
+    return {"changed": len(changes), "sha256": entry["detail"]["sha256"]}

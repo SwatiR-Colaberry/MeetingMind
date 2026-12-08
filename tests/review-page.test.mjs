@@ -1,0 +1,352 @@
+// STORY-007 Meeting Details page (REQ-021). Run with: node --test tests/*.test.mjs
+// The page's own inline script runs in a vm against a stub DOM and a scripted fetch, so these
+// check what a person sees and what is sent: a selectable, editable textarea per line, replay
+// that says why it failed, and edits that survive a failed save.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PAGE = readFileSync(path.join(ROOT, 'meetingmind/review_page.html'), 'utf8');
+const SCRIPT = PAGE.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+// ---- minimal browser stand-ins --------------------------------------------
+class El {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.text = '';
+    this.listeners = {};
+    this.attrs = {};
+    this.hidden = false; this.value = ''; this.readOnly = false; this.disabled = false;
+    const set = new Set();
+    this.classList = {
+      add: (...c) => c.forEach((x) => set.add(x)),
+      remove: (...c) => c.forEach((x) => set.delete(x)),
+      toggle: (c, on) => { const v = on === undefined ? !set.has(c) : !!on; v ? set.add(c) : set.delete(c); return v; },
+      contains: (c) => set.has(c),
+    };
+  }
+  append(...kids) { this.children.push(...kids); }
+  replaceChildren(...kids) { this.children = [...kids]; }
+  set textContent(v) { this.children = []; this.text = String(v); }
+  get textContent() { return this.text + this.children.map((c) => c.textContent).join(''); }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  addEventListener(e, f) { (this.listeners[e] ||= []).push(f); }
+  async fire(e, ev = {}) { for (const f of this.listeners[e] || []) await f(ev); }
+  find(tag) {
+    const out = [];
+    for (const c of this.children) { if (c.tagName === tag.toUpperCase()) out.push(c); out.push(...c.find(tag)); }
+    return out;
+  }
+  async play() { this.played = this.src; }
+}
+
+const DATA = () => ({
+  meeting: { id: 'm-1', platform: 'zoom', started_at: '2026-12-08T10:00:00+00:00', ended_at: '2026-12-08T10:30:00+00:00' },
+  sha256: 'sha-1', editable: true, locked_reason: null,
+  lines: [
+    { line: 0, speaker: 'You', source: 'microphone', start_ms: 100, end_ms: 600, start: '00:00', text: 'so the plan is', original_text: null },
+    { line: 1, speaker: 'Others', source: 'system_audio', start_ms: 200, end_ms: 900, start: '00:00', text: 'can you hear me', original_text: 'can you here me' },
+  ],
+});
+
+const json = (status, body, hdrs = {}) => ({
+  ok: status >= 200 && status < 300, status,
+  json: async () => body, blob: async () => ({ blob: body }),
+  headers: { get: (k) => hdrs[k] ?? null },
+});
+
+// replies: array of functions (url, opts) => response, used in order
+function setup({ token = 'tok', replies = [], data = DATA(), confirm = () => true, ping = () => json(200, { ok: true }) } = {}) {
+  const ids = {};
+  const doc = {
+    getElementById: (id) => (ids[id] ||= new El(id === 'player' ? 'audio' : 'div')),
+    createElement: (tag) => new El(tag),
+    addEventListener() {},
+  };
+  const calls = [];
+  const queue = [() => json(200, data), ...replies];
+  const pings = [];
+  const clock = { t: 1_000_000 };
+  const fetchFn = async (url, opts = {}) => {
+    if (url === '/api/ping') { pings.push(opts); return ping(url, opts); }
+    calls.push({ url, opts, body: opts.body ? JSON.parse(opts.body) : undefined });
+    const next = queue.shift();
+    if (!next) throw new Error('unexpected fetch ' + url);
+    return next(url, opts);
+  };
+  const winListeners = {};
+  const win = { confirm, addEventListener: (e, f) => { winListeners[e] = f; } };
+  let ids16 = 0;
+  const cryptoObj = { randomUUID: () => 'edit-' + (++ids16) };
+  const urlApi = { createObjectURL: () => 'blob:mm/' + calls.length, revokeObjectURL() {} };
+  const ctx = vm.createContext({ document: doc, console });
+  vm.runInContext(SCRIPT, ctx);
+  const now = () => clock.t;
+  const app = ctx.MeetingMindReview.create({ doc, fetchFn, token, cryptoObj, urlApi, win, now });
+  const $ = doc.getElementById;
+  const rows = () => $('lines').children;
+  const area = (i) => rows()[i].find('textarea')[0];
+  const type = async (i, v) => { area(i).value = v; await area(i).fire('input'); };
+  return { app, $, calls, queue, rows, area, type, winListeners, pings, clock };
+}
+
+// ---- rendering ---------------------------------------------------------------
+test('every line is an editable, selectable textarea with time, speaker and a play button', async () => {
+  const t = setup();
+  assert.equal(await t.app.load(), true);
+  assert.equal(t.calls[0].url, '/api/transcript');
+  assert.equal(t.calls[0].opts.headers['X-MeetingMind-Token'], 'tok');
+  assert.equal(t.rows().length, 2);
+  for (const [i, line] of DATA().lines.entries()) {
+    assert.equal(t.area(i).value, line.text);
+    assert.equal(t.area(i).readOnly, false);
+    assert.equal(t.rows()[i].find('button').length, 1);
+    assert.match(t.rows()[i].textContent, new RegExp(line.speaker));
+  }
+  assert.match(t.$('meta').textContent, /zoom · .* · 2 lines/);
+  assert.equal(t.$('save').hidden, true, 'nothing to save yet');
+  assert.equal(t.$('banner').hidden, true);
+});
+
+test('a corrected line shows what speech-to-text heard', async () => {
+  const t = setup();
+  await t.app.load();
+  assert.match(t.rows()[1].textContent, /edited — heard: “can you here me”/);
+  assert.doesNotMatch(t.rows()[0].textContent, /heard/);
+});
+
+test('transcript text is shown as text, never as markup', async () => {
+  const data = DATA();
+  data.lines[0].text = '<img src=x onerror=alert(1)>';
+  const t = setup({ data });
+  await t.app.load();
+  assert.equal(t.area(0).value, '<img src=x onerror=alert(1)>');
+  assert.equal(t.rows()[0].find('img').length, 0);
+});
+
+test('while the meeting is locked, lines stay selectable but read-only, with the reason shown', async () => {
+  const data = DATA();
+  data.editable = false;
+  data.locked_reason = 'the meeting is still being recorded; correct it once it has ended';
+  const t = setup({ data });
+  await t.app.load();
+  assert.equal(t.$('banner').hidden, false);
+  assert.match(t.$('banner').textContent, /still being recorded/);
+  for (const i of [0, 1]) assert.equal(t.area(i).readOnly, true);
+  await t.type(0, 'changed anyway');
+  assert.equal(t.$('save').hidden, true);
+});
+
+test('without the access key the page says so and asks for nothing', async () => {
+  const t = setup({ token: null });
+  assert.equal(await t.app.load(), false);
+  assert.equal(t.calls.length, 0);
+  assert.match(t.$('status').textContent, /access key/);
+});
+
+test('a transcript that cannot be loaded shows the server\'s reason', async () => {
+  const t = setup();
+  t.queue[0] = () => json(404, { error: 'no_transcript', message: 'this meeting has no saved transcript yet' });
+  assert.equal(await t.app.load(), false);
+  assert.match(t.$('status').textContent, /no saved transcript yet/);
+  assert.ok(t.$('status').classList.contains('error'));
+});
+
+// ---- editing and saving ------------------------------------------------------
+test('editing highlights the line and offers Save and Discard; undoing the edit hides them', async () => {
+  const t = setup();
+  await t.app.load();
+  await t.type(0, 'so the plan was');
+  assert.ok(t.rows()[0].classList.contains('changed'));
+  assert.equal(t.$('save').hidden, false);
+  assert.equal(t.$('discard').hidden, false);
+  await t.type(0, 'so the plan is  ');            // trailing spaces are not a change
+  assert.ok(!t.rows()[0].classList.contains('changed'));
+  assert.equal(t.$('save').hidden, true);
+});
+
+test('Save sends only the changed lines, the file it was based on, and an edit id; then reloads', async () => {
+  const after = DATA();
+  after.sha256 = 'sha-2';
+  after.lines[0] = { ...after.lines[0], text: 'so the plan was', original_text: 'so the plan is' };
+  const t = setup({ replies: [() => json(200, { changed: 1, sha256: 'sha-2' }), () => json(200, after)] });
+  await t.app.load();
+  await t.type(0, '  so the plan was ');
+  await t.app.save();
+  const sent = t.calls[1];
+  assert.equal(sent.url, '/api/save');
+  assert.equal(sent.opts.method, 'POST');
+  assert.equal(sent.opts.headers['Content-Type'], 'application/json');
+  assert.equal(sent.opts.headers['X-MeetingMind-Token'], 'tok');
+  assert.deepEqual(sent.body, { base_sha256: 'sha-1', edit_id: 'edit-1', edits: { 0: 'so the plan was' } });
+  assert.match(t.$('status').textContent, /Saved 1 correction\./);
+  assert.match(t.rows()[0].textContent, /edited — heard: “so the plan is”/);
+  assert.equal(t.$('save').hidden, true);
+  assert.equal(t.app.dirtyCount(), 0);
+});
+
+test('a failed save keeps the edits and the error; a retry reuses the same edit id', async () => {
+  const t = setup({ replies: [
+    () => json(500, { error: 'not_saved', message: 'corrections not saved: OSError: disk full' }),
+    () => { throw new Error('connection refused'); },
+    () => json(200, { changed: 1, sha256: 'sha-2' }), () => json(200, DATA()),
+  ] });
+  await t.app.load();
+  await t.type(1, 'can you hear me now');
+  await t.app.save();
+  assert.match(t.$('status').textContent, /Not saved: corrections not saved: OSError: disk full\. Your edits are still here/);
+  assert.ok(t.$('status').classList.contains('error'));
+  assert.equal(t.area(1).value, 'can you hear me now');
+  assert.equal(t.$('save').hidden, false);
+  await t.app.save();
+  assert.match(t.$('status').textContent, /could not reach MeetingMind \(connection refused\)/);
+  await t.app.save();
+  assert.deepEqual(t.calls.slice(1, 4).map((c) => c.body.edit_id), ['edit-1', 'edit-1', 'edit-1']);
+});
+
+test('changing the edits after a failed save makes it a new Save with a new edit id', async () => {
+  const t = setup({ replies: [
+    () => json(500, { error: 'not_saved', message: 'corrections not saved' }),
+    () => json(500, { error: 'not_saved', message: 'corrections not saved' }),
+  ] });
+  await t.app.load();
+  await t.type(0, 'first try');
+  await t.app.save();
+  await t.type(0, 'second try');
+  await t.app.save();
+  assert.deepEqual(t.calls.slice(1).map((c) => c.body.edit_id), ['edit-1', 'edit-2']);
+});
+
+test('a transcript changed elsewhere is not overwritten: the edits stay and Reload is offered', async () => {
+  const t = setup({ replies: [() => json(409, { error: 'stale', message: 'the transcript changed since it was opened; reload it' })] });
+  await t.app.load();
+  await t.type(0, 'mine');
+  await t.app.save();
+  assert.equal(t.$('reload').hidden, false);
+  assert.match(t.$('status').textContent, /changed since it was opened.*copy any you need/);
+  assert.equal(t.area(0).value, 'mine');
+});
+
+test('a refused save while the meeting is locked says why', async () => {
+  const t = setup({ replies: [() => json(409, { error: 'locked', message: 'the transcript is still being finished; try again in a moment' })] });
+  await t.app.load();
+  await t.type(0, 'mine');
+  await t.app.save();
+  assert.match(t.$('status').textContent, /still being finished/);
+  assert.equal(t.$('reload').hidden, true);
+});
+
+test('an emptied line is refused on the page and nothing is sent', async () => {
+  const t = setup();
+  await t.app.load();
+  await t.type(0, '   ');
+  await t.app.save();
+  assert.equal(t.calls.length, 1);
+  assert.match(t.$('status').textContent, /empty/);
+});
+
+test('Discard restores the saved text after asking; declining keeps the edits', async () => {
+  let answer = false;
+  const t = setup({ confirm: () => answer });
+  await t.app.load();
+  await t.type(0, 'oops');
+  t.app.discard();
+  assert.equal(t.area(0).value, 'oops');
+  answer = true;
+  t.app.discard();
+  assert.equal(t.area(0).value, 'so the plan is');
+  assert.ok(!t.rows()[0].classList.contains('changed'));
+  assert.equal(t.$('save').hidden, true);
+});
+
+test('leaving the page with unsaved edits asks first', async () => {
+  const t = setup();
+  await t.app.load();
+  let prevented = false;
+  const ev = { preventDefault: () => { prevented = true; } };
+  t.winListeners.beforeunload(ev);
+  assert.equal(prevented, false);
+  await t.type(0, 'unsaved');
+  t.winListeners.beforeunload(ev);
+  assert.equal(prevented, true);
+});
+
+// ---- replay ------------------------------------------------------------------
+test('▶ fetches the line\'s audio with the access key and plays it', async () => {
+  const t = setup({ replies: [() => json(200, 'wav-bytes', { 'X-MeetingMind-Cut-Short': '0' })] });
+  await t.app.load();
+  await t.rows()[1].find('button')[0].fire('click');
+  assert.equal(t.calls[1].url, '/api/audio?line=1');
+  assert.equal(t.calls[1].opts.headers['X-MeetingMind-Token'], 'tok');
+  assert.match(t.$('player').played, /^blob:/);
+  assert.equal(t.rows()[1].find('p')[1].textContent, '');
+});
+
+test('audio that ends early plays with a note', async () => {
+  const t = setup({ replies: [() => json(200, 'wav', { 'X-MeetingMind-Cut-Short': '1' })] });
+  await t.app.load();
+  await t.rows()[0].find('button')[0].fire('click');
+  assert.match(t.rows()[0].textContent, /recording stops before this line ends/);
+});
+
+test('audio that cannot be replayed says why, and the line can still be corrected', async () => {
+  const t = setup({ replies: [() => json(422, { error: 'no_audio', message: 'no audio was recorded for this meeting' })] });
+  await t.app.load();
+  const play = t.rows()[0].find('button')[0];
+  await play.fire('click');
+  const msg = t.rows()[0].find('p')[1];
+  assert.match(msg.textContent, /Could not play this line: no audio was recorded for this meeting\. You can still correct its text\./);
+  assert.ok(msg.classList.contains('error'));
+  assert.equal(play.disabled, false);
+  assert.equal(t.area(0).readOnly, false);
+  await t.type(0, 'still editable');
+  assert.equal(t.$('save').hidden, false);
+});
+
+test('typing unsaved edits keeps the review running (a ping at most once a minute)', async () => {
+  // failure path: corrections not saved because the review stopped as "unused" mid-edit
+  const t = setup();
+  await t.app.load();
+  await t.type(0, 'so the plan was');
+  assert.equal(t.pings.length, 0);              // just opened: no need yet
+  t.clock.t += 61_000;
+  await t.type(0, 'so the plan was this');
+  assert.equal(t.pings.length, 1);
+  assert.equal(t.pings[0].headers['X-MeetingMind-Token'], 'tok');
+  t.clock.t += 30_000;
+  await t.type(0, 'so the plan was that');
+  assert.equal(t.pings.length, 1);              // not more than once a minute
+  t.clock.t += 61_000;
+  await t.type(0, 'so the plan is');            // back to the saved text: nothing to protect
+  assert.equal(t.pings.length, 1);
+});
+
+test('if the review has stopped, typing says so while the edits can still be copied', async () => {
+  const t = setup({ ping: () => { throw new Error('connection refused'); } });
+  await t.app.load();
+  t.clock.t += 61_000;
+  await t.type(1, 'can you hear me now');
+  assert.match(t.$('status').textContent, /MeetingMind is not answering \(connection refused\)/);
+  assert.match(t.$('status').textContent, /copy your edits/);
+  assert.ok(t.$('status').classList.contains('error'));
+  assert.equal(t.area(1).value, 'can you hear me now');
+});
+
+test('lines cannot be typed into while a Save is on its way, and can again if it fails', async () => {
+  let release;
+  const t = setup({ replies: [() => new Promise((r) => { release = r; })] });
+  await t.app.load();
+  await t.type(0, 'so the plan was');
+  const saving = t.app.save();
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual([t.area(0).readOnly, t.area(1).readOnly], [true, true]);
+  release(json(500, { error: 'not_saved', message: 'corrections not saved: disk full' }));
+  await saving;
+  assert.deepEqual([t.area(0).readOnly, t.area(1).readOnly], [false, false]);
+  assert.equal(t.area(0).value, 'so the plan was');
+});

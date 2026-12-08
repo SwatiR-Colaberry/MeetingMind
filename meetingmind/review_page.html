@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeetingMind - Meeting details</title>
+<!-- STORY-007 (REQ-021, decision Q45): one meeting's transcript, served by review_server.py.
+     Self-contained: no external scripts, styles, fonts or images. Every transcript line is
+     ordinary, selectable text in a textarea; nothing here turns text selection off. -->
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea;
+          --changed: #fff4cc; --accent: #0a66c2; --err: #b3261e; --ok: #1b7f3b; --lock: #f2f2f7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1c1e; --fg: #f2f2f7; --muted: #a1a1a6; --line: #3a3a3c;
+            --changed: #3d3418; --accent: #5ea2ef; --err: #ff8a80; --ok: #7fd18b; --lock: #2c2c2e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+           padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  h1 { font-size: 17px; margin: 0; }
+  #meta { color: var(--muted); flex: 1 1 auto; }
+  #actions { display: flex; gap: 8px; }
+  button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line);
+           background: var(--bg); color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { flex-basis: 100%; min-height: 1.2em; margin: 0; }
+  #banner { margin: 0; padding: 10px 20px; background: var(--lock); border-bottom: 1px solid var(--line); }
+  .error { color: var(--err); }
+  .ok { color: var(--ok); }
+  ol { list-style: none; margin: 0; padding: 4px 20px 48px; }
+  li { display: grid; grid-template-columns: 13ch 110px 40px 1fr; gap: 4px 10px;
+       padding: 8px 6px; border-bottom: 1px solid var(--line); align-items: start; }
+  li.changed { background: var(--changed); }
+  .time { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 5px; white-space: nowrap; }
+  .speaker { font-weight: 600; padding-top: 5px; overflow-wrap: anywhere; }
+  .play { padding: 4px 0; width: 36px; }
+  textarea { width: 100%; min-height: 2.4em; resize: vertical; font: inherit; color: inherit;
+             background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; }
+  textarea:hover, textarea:focus { border-color: var(--line); }
+  textarea[readonly] { cursor: text; }
+  .note, .msg { font-size: 13px; margin: 2px 6px 0; }
+  .note { color: var(--muted); }
+  .msg:empty, .note:empty { display: none; }
+  footer { color: var(--muted); font-size: 13px; padding: 0 20px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeting details</h1>
+  <span id="meta"></span>
+  <span id="actions">
+    <button id="discard" type="button" hidden>Discard</button>
+    <button id="save" type="button" class="primary" hidden>Save</button>
+    <button id="reload" type="button" hidden>Reload</button>
+  </span>
+  <p id="status" role="status" aria-live="polite"></p>
+</header>
+<p id="banner" hidden></p>
+<ol id="lines"></ol>
+<footer>Corrections are saved on this Mac only. A corrected line keeps what speech-to-text heard,
+  so your edit and the machine's version stay distinguishable.</footer>
+<audio id="player" hidden></audio>
+<script>
+'use strict';
+const MeetingMindReview = (() => {
+  function newEditId(cryptoObj) {
+    if (cryptoObj.randomUUID) return cryptoObj.randomUUID();
+    const bytes = new Uint8Array(16);
+    cryptoObj.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function when(iso) {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+  }
+
+  const PING_MS = 60 * 1000;   // the review stops after its idle time; typing must not count as idle
+
+  // deps: doc, fetchFn, token, cryptoObj, urlApi, win (window-like: confirm, addEventListener),
+  // now (milliseconds clock)
+  function create(deps) {
+    const { doc, fetchFn, token, cryptoObj, urlApi, win } = deps;
+    const now = deps.now || (() => Date.now());
+    const $ = (id) => doc.getElementById(id);
+    const state = { data: null, rows: [], editId: null, saving: false, audioUrl: null, lastContact: now() };
+
+    function el(tag, cls, text) {
+      const e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    function setStatus(text, kind) {
+      const s = $('status');
+      s.textContent = text || '';
+      s.classList.toggle('error', kind === 'error');
+      s.classList.toggle('ok', kind === 'ok');
+    }
+
+    function headers(extra) {
+      return Object.assign({ 'X-MeetingMind-Token': token }, extra || {});
+    }
+
+    async function readJson(res) {
+      try { return await res.json(); } catch (e) {
+        return { error: 'failed', message: 'MeetingMind answered ' + res.status + ' without details (' + e.message + ')' };
+      }
+    }
+
+    // Lines whose text differs from what is saved. The server trims, so we compare trimmed.
+    function edits() {
+      const out = {};
+      for (const row of state.rows) {
+        const v = row.textarea.value.trim();
+        if (v !== row.line.text) out[String(row.line.line)] = v;
+      }
+      return out;
+    }
+
+    function dirtyCount() { return Object.keys(edits()).length; }
+
+    function updateActions() {
+      const n = state.data && state.data.editable ? dirtyCount() : 0;
+      for (const id of ['save', 'discard']) {
+        $(id).hidden = n === 0;
+        $(id).disabled = state.saving;
+      }
+      $('save').textContent = n > 1 ? 'Save ' + n + ' corrections' : 'Save';
+    }
+
+    // While there are unsaved edits, tell the server the page is in use, so its idle stop
+    // cannot strand them; if it has stopped, say so while the edits can still be copied.
+    async function keepAlive() {
+      if (!dirtyCount() || now() - state.lastContact < PING_MS) return;
+      state.lastContact = now();
+      try {
+        const res = await fetchFn('/api/ping', { headers: headers(), cache: 'no-store' });
+        if (!res.ok) throw new Error('it answered ' + res.status);
+      } catch (e) {
+        setStatus('MeetingMind is not answering (' + e.message + '), so these edits cannot be saved now: copy your edits before closing this page.', 'error');
+      }
+    }
+
+    function onEdit(row) {
+      row.li.classList.toggle('changed', row.textarea.value.trim() !== row.line.text);
+      state.editId = null;          // different edits are a different Save: a new id
+      updateActions();
+      return keepAlive();
+    }
+
+    function setTyping(allowed) {
+      for (const row of state.rows) row.textarea.readOnly = !allowed;
+    }
+
+    function renderLine(line, editable) {
+      const li = el('li');
+      const textarea = el('textarea');
+      textarea.value = line.text;
+      textarea.readOnly = !editable;
+      textarea.setAttribute('aria-label', 'Line ' + (line.line + 1) + ', ' + line.speaker + ' at ' + line.start);
+      const play = el('button', 'play', '▶');
+      play.type = 'button';
+      play.title = 'Play this line';
+      play.setAttribute('aria-label', 'Play line ' + (line.line + 1));
+      const note = el('p', 'note', line.original_text ? 'edited — heard: “' + line.original_text + '”' : '');
+      const msg = el('p', 'msg');
+      const cell = el('div');
+      cell.append(textarea, note, msg);
+      li.append(el('span', 'time', line.start), el('span', 'speaker', line.speaker), play, cell);
+      const row = { line, li, textarea, play, msg };
+      textarea.addEventListener('input', () => onEdit(row));
+      play.addEventListener('click', () => playLine(row));
+      return row;
+    }
+
+    function render(data) {
+      state.data = data;
+      state.editId = null;
+      const m = data.meeting;
+      $('meta').textContent = [m.platform, when(m.started_at),
+        data.lines.length === 1 ? '1 line' : data.lines.length + ' lines'].join(' · ');
+      const banner = $('banner');
+      banner.hidden = data.editable;
+      banner.textContent = data.editable ? '' : 'Read-only for now: ' + data.locked_reason + '. You can still select, copy and replay lines.';
+      state.rows = data.lines.map((line) => renderLine(line, data.editable));
+      $('lines').replaceChildren(...state.rows.map((r) => r.li));
+      $('reload').hidden = true;
+      if (!data.lines.length) setStatus('This meeting\'s transcript has no lines.');
+      updateActions();
+    }
+
+    async function load() {
+      if (!token) {
+        setStatus('This page needs its access key. Open it from the MeetingMind review command.', 'error');
+        return false;
+      }
+      let res;
+      try {
+        res = await fetchFn('/api/transcript', { headers: headers(), cache: 'no-store' });
+        state.lastContact = now();
+      } catch (e) {
+        setStatus('Could not reach MeetingMind (' + e.message + '). Is the review command still running?', 'error');
+        return false;
+      }
+      const body = await readJson(res);
+      if (!res.ok) {
+        setStatus('Could not load the transcript: ' + body.message, 'error');
+        return false;
+      }
+      render(body);
+      if (body.lines.length) setStatus('');
+      return true;
+    }
+
+    async function save() {
+      if (state.saving || !state.data || !state.data.editable) return;
+      const changes = edits();
+      const keys = Object.keys(changes);
+      if (!keys.length) return;
+      const empty = state.rows.find((r) => String(r.line.line) in changes && !changes[String(r.line.line)]);
+      if (empty) {
+        setStatus('The line at ' + empty.line.start + ' is empty. Type what was said, or Discard.', 'error');
+        return;
+      }
+      if (!state.editId) state.editId = newEditId(cryptoObj);   // kept across retries of this Save
+      state.saving = true;
+      setTyping(false);             // what is typed now would not be in this Save, and the reload drops it
+      updateActions();
+      setStatus('Saving…');
+      let res, body;
+      try {
+        res = await fetchFn('/api/save', {
+          method: 'POST', headers: headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ base_sha256: state.data.sha256, edit_id: state.editId, edits: changes }),
+        });
+        body = await readJson(res);
+      } catch (e) {
+        res = null;
+        body = { error: 'unreachable', message: 'could not reach MeetingMind (' + e.message + '); if the review has stopped, copy your edits before closing this page' };
+      }
+      state.saving = false;
+      setTyping(state.data.editable);
+      if (res) state.lastContact = now();
+      if (res && res.ok) {
+        const n = body.changed;
+        const saved = n === 1 ? 'Saved 1 correction.' : 'Saved ' + n + ' corrections.';
+        if (await load()) setStatus(saved, 'ok');
+        else setStatus(saved + ' ' + $('status').textContent + ' Reload the page to see them.', 'error');
+        return;
+      }
+      if (res && res.status === 409 && body.error === 'stale') {
+        $('reload').hidden = false;
+        setStatus('Not saved: ' + body.message + '. Your edits are still on the page; copy any you need, then Reload.', 'error');
+      } else {
+        setStatus('Not saved: ' + body.message + '. Your edits are still here; try Save again.', 'error');
+      }
+      updateActions();
+    }
+
+    function discard() {
+      const n = dirtyCount();
+      if (!n || !win.confirm('Discard ' + (n === 1 ? '1 unsaved correction' : n + ' unsaved corrections') + '?')) return;
+      for (const row of state.rows) {
+        row.textarea.value = row.line.text;
+        row.li.classList.remove('changed');
+      }
+      state.editId = null;
+      setStatus('');
+      updateActions();
+    }
+
+    async function playLine(row) {
+      row.play.disabled = true;
+      row.msg.classList.remove('error');
+      row.msg.textContent = 'Loading audio…';
+      try {
+        let res;
+        try {
+          res = await fetchFn('/api/audio?line=' + row.line.line, { headers: headers() });
+        } catch (e) {
+          throw new Error('MeetingMind did not answer (' + e.message + ')');
+        }
+        if (!res.ok) throw new Error((await readJson(res)).message);
+        const blob = await res.blob();
+        if (state.audioUrl) urlApi.revokeObjectURL(state.audioUrl);
+        state.audioUrl = urlApi.createObjectURL(blob);
+        const player = $('player');
+        player.src = state.audioUrl;
+        try { await player.play(); } catch (e) { throw new Error('the browser would not play it (' + e.message + ')'); }
+        row.msg.textContent = res.headers.get('X-MeetingMind-Cut-Short') === '1'
+          ? 'The recording stops before this line ends; playing what there is.' : '';
+      } catch (e) {
+        row.msg.classList.add('error');
+        row.msg.textContent = 'Could not play this line: ' + e.message + '. You can still correct its text.';
+      } finally {
+        row.play.disabled = false;
+      }
+    }
+
+    $('save').addEventListener('click', save);
+    $('discard').addEventListener('click', discard);
+    $('reload').addEventListener('click', () => {
+      if (!dirtyCount() || win.confirm('Reloading drops your unsaved corrections. Reload?')) load();
+    });
+    win.addEventListener('beforeunload', (e) => {
+      if (dirtyCount()) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    return { load, save, discard, state, dirtyCount };
+  }
+
+  return { create, newEditId };
+})();
+globalThis.MeetingMindReview = MeetingMindReview;
+
+document.addEventListener('DOMContentLoaded', () => {
+  MeetingMindReview.create({
+    doc: document, fetchFn: (url, opts) => fetch(url, opts),
+    token: new URLSearchParams(location.search).get('t'),
+    cryptoObj: crypto, urlApi: URL, win: window,
+  }).load();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+"""STORY-007: the Meeting Details server (REQ-021). A real server on 127.0.0.1, real HTTP.
+
+What it must guarantee: only the page it hands out can use it (token, exact Host); a line's
+audio plays or says why not; corrections are saved and audited, refused while the live
+transcriber may still overwrite them, and a failed save says so."""
+import hashlib
+import http.client
+import io
+import json
+import os
+import struct
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from meetingmind import audio_store as A  # noqa: E402
+from meetingmind import live_transcriber, review_server  # noqa: E402
+from meetingmind import transcript as T  # noqa: E402
+from meetingmind.clock import FakeClock  # noqa: E402
+from meetingmind.store import Store  # noqa: E402
+
+
+class ReviewServerTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.db = os.path.join(self.dir, "m.db")
+        self.audio_dir = os.path.join(self.dir, "audio")
+        store = Store(self.db, FakeClock())
+        self.mid = store.detect_meeting("zoom", "call-1")[0]["id"]
+        store.end_meeting(self.mid, "call ended")
+        T.save(T.transcript_path(self.dir, self.mid),
+               self.mid, [T.make_segment("microphone", 100, 600, "so the plan is"),
+                          T.make_segment("system_audio", 200, 900, "can you here me")], store)
+        store.close()
+        self.keys = A.MemoryKeyStore()
+        for source in ("microphone", "system_audio"):
+            w = A.EncryptedAudioWriter(A.segment_path(self.audio_dir, self.mid, source, 1),
+                                       self.keys.get_or_create(), self.mid, source, 1)
+            w.write(struct.pack("<h", 5) * A.SAMPLE_RATE)
+            w.close()
+        self.log = io.StringIO()
+        self.srv = review_server.ReviewServer(
+            self.dir, self.audio_dir, self.mid, lambda: Store(self.db, FakeClock()), self.keys,
+            page=b"<!DOCTYPE html><p>page</p>", log=self.log)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def call(self, method, path, body=None, token=True, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.srv.server_address[1], timeout=5)
+        h = dict(headers or {})
+        if token:
+            h.setdefault("X-MeetingMind-Token", self.srv.token)
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            h.setdefault("Content-Type", "application/json")
+        conn.request(method, path, body=data, headers=h)
+        r = conn.getresponse()
+        raw = r.read()
+        conn.close()
+        if r.getheader("Content-Type") == "application/json":
+            return r.status, json.loads(raw), r
+        return r.status, raw, r
+
+    def entries(self, event):
+        store = Store(self.db, FakeClock())
+        try:
+            return store.entries(self.mid, event)
+        finally:
+            store.close()
+
+    def save(self, edits, base=None, edit_id="save-1"):
+        if base is None:
+            base = self.call("GET", "/api/transcript")[1]["sha256"]
+        return self.call("POST", "/api/save",
+                         {"base_sha256": base, "edit_id": edit_id, "edits": edits})
+
+    # -- who may use it -------------------------------------------------------------------
+
+    def test_listens_on_this_mac_only(self):
+        self.assertEqual(self.srv.server_address[0], "127.0.0.1")
+        self.assertTrue(self.srv.url.startswith("http://127.0.0.1:"))
+
+    def test_no_token_or_wrong_token_is_refused(self):
+        self.assertEqual(self.call("GET", "/api/transcript", token=False)[0], 403)
+        self.assertEqual(self.call("GET", "/api/transcript",
+                                   headers={"X-MeetingMind-Token": "guess"})[0], 403)
+        self.assertEqual(self.call("GET", "/?t=" + self.srv.token, token=False)[0], 200)
+
+    def test_another_host_name_is_refused(self):
+        # DNS rebinding: a web page's own domain resolving to 127.0.0.1
+        port = self.srv.server_address[1]
+        status = self.call("GET", "/api/transcript",
+                           headers={"Host": "evil.example:%d" % port})[0]
+        self.assertEqual(status, 403)
+
+    def test_the_token_is_never_logged(self):
+        self.call("GET", "/?t=" + self.srv.token, token=False)
+        self.assertIn("GET /", self.log.getvalue())
+        self.assertNotIn(self.srv.token, self.log.getvalue())
+
+    # -- reading and replaying --------------------------------------------------------------
+
+    def test_transcript_lists_every_line_with_speaker_and_time(self):
+        status, data, _ = self.call("GET", "/api/transcript")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["editable"])
+        self.assertEqual([(l["line"], l["speaker"], l["start"]) for l in data["lines"]],
+                         [(0, "You", "00:00:00.100"), (1, "Remote", "00:00:00.200")])
+        with open(T.transcript_path(self.dir, self.mid), "rb") as f:
+            self.assertEqual(data["sha256"], hashlib.sha256(f.read()).hexdigest())
+
+    def test_a_line_plays_as_wav(self):
+        status, wav, r = self.call("GET", "/api/audio?line=1")
+        self.assertEqual((status, r.getheader("Content-Type")), (200, "audio/wav"))
+        self.assertTrue(wav.startswith(b"RIFF"))
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+
+    def test_audio_that_cannot_play_says_why(self):
+        # failure path: audio segment fails to replay
+        os.remove(A.segment_path(self.audio_dir, self.mid, "system_audio", 1))
+        status, data, _ = self.call("GET", "/api/audio?line=1")
+        self.assertEqual((status, data["error"]), (422, "no_audio"))
+        self.assertIn("call (system) audio", data["message"])
+        self.assertEqual(self.call("GET", "/api/audio?line=0")[0], 200)   # the other still plays
+        self.assertEqual(self.call("GET", "/api/audio?line=9")[0], 404)
+        self.assertEqual(self.call("GET", "/api/audio?line=x")[0], 400)
+
+    # -- saving -----------------------------------------------------------------------------
+
+    def test_corrections_are_saved_and_audited(self):
+        status, data, _ = self.save({"1": "can you hear me"})
+        self.assertEqual((status, data["changed"]), (200, 1))
+        line = self.call("GET", "/api/transcript")[1]["lines"][1]
+        self.assertEqual((line["text"], line["original_text"]),
+                         ("can you hear me", "can you here me"))
+        self.assertEqual(len(self.entries("transcript.corrected")), 1)
+
+    def test_no_saving_while_the_meeting_is_open(self):
+        store = Store(self.db, FakeClock())
+        open_id = store.detect_meeting("zoom", "call-2")[0]["id"]
+        T.save(T.transcript_path(self.dir, open_id), open_id,
+               [T.make_segment("microphone", 0, 500, "hello")], store)
+        store.close()
+        self.srv.meeting_id = open_id
+        data = self.call("GET", "/api/transcript")[1]
+        self.assertFalse(data["editable"])
+        self.assertIn("still being recorded", data["locked_reason"])
+        status, data, _ = self.save({"0": "hello there"}, base=data["sha256"])
+        self.assertEqual((status, data["error"]), (409, "locked"))
+
+    def test_no_saving_while_the_transcript_is_being_finished(self):
+        live = live_transcriber.live_path(self.dir, self.mid)
+        with open(live, "w") as f:
+            f.write("{}")
+        status, data, _ = self.save({"1": "can you hear me"})
+        self.assertEqual((status, data["error"]), (409, "locked"))
+
+    def test_a_page_opened_before_another_save_is_refused(self):
+        old = self.call("GET", "/api/transcript")[1]["sha256"]
+        self.save({"1": "can you hear me"}, base=old)
+        status, data, _ = self.save({"0": "so the plan was"}, base=old, edit_id="save-2")
+        self.assertEqual((status, data["error"]), (409, "stale"))
+
+    def test_bad_saves_are_refused(self):
+        self.assertEqual(self.save({"1": "  "})[0], 400)
+        self.assertEqual(self.save({"one": "x"})[0], 400)
+        self.assertEqual(self.save({})[0], 400)
+        self.assertEqual(self.call("POST", "/api/save", {"edits": {"1": "x"}},
+                                   headers={"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.entries("transcript.corrected"), [])
+
+    def test_a_failed_save_says_so_and_changes_nothing(self):
+        # failure path: transcript corrections are not saved
+        before = self.call("GET", "/api/transcript")[1]
+        with mock.patch.object(T.os, "replace", side_effect=OSError("disk full")):
+            status, data, _ = self.save({"1": "can you hear me"})
+        self.assertEqual((status, data["error"]), (500, "not_saved"))
+        self.assertIn("disk full", data["message"])
+        self.assertEqual(self.call("GET", "/api/transcript")[1], before)
+        self.assertEqual(len(self.entries("transcript.save_failed")), 1)
+
+
+    def test_an_unexpected_failure_still_answers_not_saved(self):
+        # failure path: corrections not saved because the database is busy; the page must get
+        # an answer it can show, not a dropped connection
+        import sqlite3
+        before = self.call("GET", "/api/transcript")[1]
+        with mock.patch.object(review_server.transcript, "correct",
+                               side_effect=sqlite3.OperationalError("database is locked")):
+            status, data, _ = self.save({"1": "can you hear me"})
+        self.assertEqual(status, 500)
+        self.assertIn("database is locked", data["message"])
+        self.assertEqual(self.call("GET", "/api/transcript")[1], before)
+        self.assertIn("database is locked", self.log.getvalue())
+
+    def test_a_ping_keeps_the_review_alive(self):
+        # unsaved edits: the page pings while you type, so the idle stop cannot strand them
+        self.srv.last_request = -1.0
+        status, data, _ = self.call("GET", "/api/ping")
+        self.assertEqual((status, data), (200, {"ok": True}))
+        self.assertGreater(self.srv.last_request, 0)
+        status, _, _ = self.call("GET", "/api/ping", token=False)
+        self.assertEqual(status, 403)
+
+if __name__ == "__main__":
+    unittest.main()

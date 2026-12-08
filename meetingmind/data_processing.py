@@ -74,6 +74,17 @@ FLOWS: List[Dict] = [
                "the meeting is being transcribed)",
      "protection": "Not encrypted yet: plain JSON readable by your user account. Encryption "
                    "is STORY-009."},
+    {"id": "transcript-review", "data": "Transcript and the audio of one line, shown in your "
+                                         "browser (Meeting Details)",
+     "where": LOCAL, "destination": None, "status": BUILT,
+     "purpose": "Lets you replay a line and correct its words (STORY-007). Served by "
+                "`python3 -m meetingmind review` on 127.0.0.1 only (this computer's private "
+                "address; nothing on the network can reach it), behind a one-time token. "
+                "Each correction is written to the audit trail.",
+     "stored": "Nothing new: corrections go into <data dir>/transcripts/<meeting_id>.json, "
+               "keeping what speech-to-text heard next to your correction.",
+     "protection": "The audio of the one line played is decrypted in memory and never written "
+                   "to disk."},
     {"id": "cloud-ai", "data": "Audio or transcripts sent to a cloud AI service",
      "where": EXTERNAL, "destination": "A cloud AI provider (none chosen yet)", "status": PLANNED,
      "purpose": "Not built. MeetingMind sends no data off this computer today. If a cloud "
