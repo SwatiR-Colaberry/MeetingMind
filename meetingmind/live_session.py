@@ -21,13 +21,12 @@ audit line says why there is no transcript, instead of a gap line every few seco
 close() waits (with a timeout) for pending saves; the runner calls it before exiting.
 """
 import os
-import shutil
 import sys
 import threading
 from functools import partial
 from typing import Callable, Dict, Optional
 
-from . import audio_store, live_transcriber, transcript
+from . import audio_store, live_transcriber, transcript, transcription_settings
 from .adapters import PAUSED, RECORDING
 from .live_transcriber import LiveTranscriber
 
@@ -41,7 +40,7 @@ def json_key(d: Dict[str, int]) -> str:
 def default_factory(data_dir: str, store_factory, engine: Optional[str] = None, log=None):
     """The real transcriber maker: whisper-cli and the live model list. Returns a function
     (meeting_id) -> LiveTranscriber, or raises TranscriptionFailed saying what is missing."""
-    engine = engine or shutil.which("whisper-cli")
+    engine = engine or transcription_settings.find_engine()
     models = live_transcriber.live_models(data_dir)
 
     def make(meeting_id: str) -> LiveTranscriber:

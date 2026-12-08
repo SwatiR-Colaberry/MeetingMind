@@ -69,10 +69,17 @@ def has_gpu() -> bool:
         return False
 
 
+# Where package managers put whisper-cli. Apps started from the Dock, Finder or at login get
+# only /usr/bin:/bin:/usr/sbin:/sbin as PATH, so a Homebrew install is not found by PATH alone
+# (seen 2026-12-08: the menu-bar app recorded a meeting with no live transcript).
+INSTALL_DIRS = ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin")
+
+
 def find_engine(configured: Optional[str] = None) -> Optional[str]:
+    """whisper-cli: the configured path, else PATH, else the usual install folders."""
     if configured:
         return configured if os.access(configured, os.X_OK) else None
-    return shutil.which(ENGINE)
+    return shutil.which(ENGINE) or shutil.which(ENGINE, path=os.pathsep.join(INSTALL_DIRS))
 
 
 # ---- the setting ---------------------------------------------------------------------------

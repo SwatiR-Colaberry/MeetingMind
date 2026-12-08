@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -82,3 +83,62 @@ class TranscriptionSettingsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FindEngineTest(unittest.TestCase):
+    """whisper-cli must be found when MeetingMind is started by the menu-bar app, whose PATH
+    has no Homebrew folder (2026-12-08: a real meeting was recorded with no live transcript)."""
+
+    APP_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"      # what an app started from the Dock gets
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="mm-engine-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.brew = self.make_engine("brew")
+        self.env = unittest.mock.patch.dict(os.environ, {"PATH": self.APP_PATH})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def make_engine(self, folder):
+        d = os.path.join(self.root, folder)
+        os.makedirs(d)
+        path = os.path.join(d, ts.ENGINE)
+        with open(path, "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(path, 0o755)
+        return d
+
+    def test_found_in_the_install_folders_when_path_lacks_them(self):
+        with unittest.mock.patch.object(ts, "INSTALL_DIRS", ("/nonexistent", self.brew)):
+            self.assertEqual(ts.find_engine(), os.path.join(self.brew, ts.ENGINE))
+
+    def test_path_wins_over_the_install_folders(self):
+        own = self.make_engine("own")
+        os.environ["PATH"] = own + os.pathsep + self.APP_PATH
+        with unittest.mock.patch.object(ts, "INSTALL_DIRS", (self.brew,)):
+            self.assertEqual(ts.find_engine(), os.path.join(own, ts.ENGINE))
+
+    def test_not_installed_anywhere_is_none(self):
+        with unittest.mock.patch.object(ts, "INSTALL_DIRS", ("/nonexistent",)):
+            self.assertIsNone(ts.find_engine())
+
+    def test_the_homebrew_folders_are_searched(self):
+        self.assertIn("/opt/homebrew/bin", ts.INSTALL_DIRS)   # Apple Silicon
+        self.assertIn("/usr/local/bin", ts.INSTALL_DIRS)      # Intel
+
+    def test_the_live_transcript_uses_the_same_lookup(self):
+        from meetingmind import live_session
+        data = tempfile.mkdtemp(prefix="mm-live-", dir=self.root)
+        with unittest.mock.patch.object(ts, "INSTALL_DIRS", ("/nonexistent",)):
+            make = live_session.default_factory(data, lambda: None)
+            with self.assertRaisesRegex(Exception, "whisper-cli not found"):
+                make("m-1")
+        with unittest.mock.patch.object(ts, "INSTALL_DIRS", (self.brew,)), \
+                unittest.mock.patch.object(live_session.live_transcriber, "live_models",
+                                           return_value=["base"]):
+            make = live_session.default_factory(data, lambda: None)
+            with unittest.mock.patch.object(live_session, "LiveTranscriber") as lt:
+                make("m-1")
+            self.assertEqual(lt.call_count, 1)
+            self.assertEqual(lt.call_args[0][2].keywords["engine"],
+                             os.path.join(self.brew, ts.ENGINE))
