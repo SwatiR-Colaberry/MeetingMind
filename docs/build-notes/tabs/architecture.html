@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump new" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump new" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -521,7 +521,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state">Closed 2026-12-07 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -577,6 +577,67 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">File first, then log (how the older model setting does it): simpler, but a failed audit write leaves an unlogged change, the failure path this story names. One database transaction for both: not possible, the file is outside the database.</div>
             <div class="field-label">Decision</div><div class="field-value muted">My call, following the failure path &ldquo;changes to data processing are not logged&rdquo;; tested both ways a write can fail.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The transcription-model setting still logs after writing; worth the same treatment when its story is next touched.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">41</span>
+          <span class="item-title">How does the transcript tell speakers apart?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">By audio source. Capture already records the user's microphone and the call's audio as two separate encrypted streams; the microphone is <strong>You</strong>, the call audio <strong>Remote</strong>. Each stream is transcribed on its own, so two people talking at once become two statements with overlapping times, both kept.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Voice clustering (sherpa-onnx) could split Remote into Remote 1, 2, 3, but needs a new dependency, a model download and uncertain accuracy on this Mac. pyannote is the best known, but needs torch and a Hugging Face token, a secret to manage. Found on the machine: Python with the standard library only; whisper's own <code class="path">-tdrz</code> marks turns but not who, English only.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's choice, 2026-12-07 (<code class="path">docs/decisions/STORY-006-transcription.md</code>, Q41).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Several remote people are all &ldquo;Remote&rdquo;. Every statement keeps its <code class="path">source</code>, so a later diarizer can split Remote into names without changing the format. Without headphones the microphone hears the call, so remote words can appear as You too.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">42</span>
+          <span class="item-title">How does the live transcript keep up with the meeting (2&ndash;5&nbsp;s)?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The <code class="path">small</code> Whisper model, about 1&nbsp;s per 3&nbsp;s window on this M2, against about 3&nbsp;s for <code class="path">large-v3-turbo</code>. Lines appeared 0.9&ndash;2.7&nbsp;s after the words ended in a real-time run; the large model is kept as a last resort live and for STORY-008's pass after the meeting.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Measured before deciding: large-v3-turbo took 2.9&ndash;4.1&nbsp;s per window with <code class="path">whisper-cli</code>, 3.0&ndash;3.5&nbsp;s with <code class="path">whisper-server</code> keeping the model loaded (loading was not the bottleneck: whisper always works on 30&nbsp;s of audio), and with <code class="path">--audio-ctx 256</code> it repeated words. With two sources the large model fell behind real time. Options: small (chosen), base (faster, weaker on names and numbers), or large with ~8&nbsp;s windows (text 8&ndash;11&nbsp;s late).</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's choice, 2026-12-08 (Q42). The 488&nbsp;MB model was downloaded from the address the app already lists and its checksum matched whisper.cpp's.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Counted from a line's first word, the delay can reach about 5.5&nbsp;s, because a window holds up to 3&nbsp;s of speech. Words can be split or misheard where a window ends.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">43</span>
+          <span class="item-title">Should <code class="path">delete</code> also remove transcripts, though it belongs to STORY-020?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes. It now removes the transcript, its live copy and half-written files, checks they are gone, and names them in <code class="path">meeting.deleted</code>; if one will not go, the meeting is not marked deleted and running it again finishes. &ldquo;Not a meeting&rdquo; removes the transcript too.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Leaving it would have broken the guardrail on permanent deletion from the moment transcripts exist. A separate STORY-020 commit was the other option.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's choice, 2026-12-08: fixed in this story, since this story creates the files (Q43).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Exports the user makes (and later stories' summaries) will need the same treatment; delete is the one place to add them.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">44</span>
+          <span class="item-title">What clock do the timestamps use, and what happens when capture or MeetingMind restarts?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The position in the meeting's recorded audio, per source, not the wall clock. That lines up with the encrypted audio files (for replay in STORY-007). When capture stops and starts again, or MeetingMind restarts during a meeting, the transcript continues the earlier part and keeps counting from the recorded audio, measured from the files themselves; a <code class="path">transcript.gap</code> line marks the break.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Wall-clock time would include paused and lost stretches that have no audio, so a statement could not be found in the recording. A fresh transcript per restart was simpler but overwrote the earlier part (found by the review).</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Design choice in this story, recorded in <code class="path">docs/decisions/STORY-006-transcription.md</code>.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The two streams are timed separately: on a 36-minute recording they differed by about 3.7&nbsp;s, so You and Remote can drift that far apart. Fixing it needs timestamps from the capture helper.</div>
           </div>
         </div>
       </details>

@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump new" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump new" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -213,7 +213,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="business-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state">Closed 2026-12-07 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-07 &middot; portal not checked yet</span></div>
@@ -223,6 +223,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">People will not trust a tool that records their calls unless they can see where the recordings and words go (REQ-067). Until now nothing in the app said what stays on the Mac and what, if anything, is sent out.</div>
           <div class="bc-label">For</div><div class="bc-value">The user deciding whether to let MeetingMind run on their calls, and anyone they need to reassure: colleagues on the call, a manager, a client.</div>
           <div class="bc-label">So that</div><div class="bc-value">One click on <strong>Data processing&hellip;</strong> in the menu bar shows every kind of data in two sections, &ldquo;Processed on this computer&rdquo; and &ldquo;Sent to external services&rdquo;, with where it is stored and how it is protected. The first line says <strong>&ldquo;Data leaving this computer today: none&rdquo;</strong>. The policy document <code class="path">docs/DATA_PROCESSING.md</code> says the same, and a test fails if it ever stops matching the code. A new setting, local-only or allow-cloud, logs every change with the old value, the new value and the time. <strong>Proven on the user's Mac, 2026-12-07:</strong> the window opened in the rebuilt app; the setting was tried in a scratch folder and the refused change was logged. <strong>Said openly:</strong> the meeting database, settings and logs are not encrypted (audio is), and cloud processing is not built, so allow-cloud is refused for now.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span><span class="verify-badge">Repo claim 2/3 &middot; closed 2026-12-08 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Until now MeetingMind recorded calls but made no words from them. A user who misses a sentence, or joins late, had nothing to read during the meeting (REQ-003), no way to see who said what (REQ-004), and no timed, ordered record of the conversation (REQ-039, REQ-040), especially when people talk over each other (REQ-041).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user on the call, following along live; and later, anyone checking what was said and by whom.</div>
+          <div class="bc-label">So that</div><div class="bc-value">While a meeting is recorded, lines like <code class="path">[00:00:03.450] You: Marketing asked for more money.</code> appear a second or three after the words, on this computer, with nothing sent anywhere. <strong>You</strong> is the user's microphone, <strong>Remote</strong> the call audio; when two people talk at once both are kept, in time order. When the meeting ends the transcript is saved with an audit line carrying its checksum. <code class="path">python3 -m meetingmind live</code> shows it as it grows. <strong>Shown so far:</strong> real speech, fed in real time to the real transcriber (lines 0.9&ndash;2.7&nbsp;s after the words ended), and the real capture code driving the test helper. <strong>Not yet:</strong> the same on the real app with a real microphone and call audio; the user runs that demo next (criterion 1 stays open until then). <strong>Said openly:</strong> all remote people are one &ldquo;Remote&rdquo;, there is no echo cancellation, and transcripts are not encrypted until STORY-009.</div>
         </div>
       </div>
     </div>

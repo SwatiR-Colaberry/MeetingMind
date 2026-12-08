@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump new" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump new" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -185,7 +185,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state">Closed 2026-12-07 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span></div>
@@ -201,6 +201,34 @@
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">All 3 criteria passed, with notes on what was checked live and what only in tests.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-005.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-005.md</div><div class="fdesc">All three boxes ticked.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/transcript.py</div><div class="fdesc">New. The transcript: a statement (<code class="path">Segment</code>) with start and end in ms, source, speaker and text; refuses bad times, an unknown source, empty text, or a time outside the audio window it came from; merges sources in time order; saves with a <code class="path">transcript.saved</code> audit line (sha256, segments, speakers); load refuses a tampered or out-of-order file.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_transcriber.py</div><div class="fdesc">New. One audio window to statements with <code class="path">whisper-cli</code> (30&nbsp;s timeout, 2 retries, then the next model); the live loop that cuts each source at its quietest moment every ~3&nbsp;s and transcribes in the background; gaps, restarts and the working copy; <code class="path">live_models()</code> puts the fast model first.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_session.py</div><div class="fdesc">New. Wraps capture so every recorded meeting is transcribed, without changing the engine: one transcriber per meeting, finish in the background on stop, delete on &ldquo;not a meeting&rdquo;, continue (never overwrite) after a capture or MeetingMind restart, one <code class="path">transcript.unavailable</code> line if whisper is missing.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/mac_capture.py</div><div class="fdesc">An <code class="path">on_audio</code> listener called with each chunk after it is written encrypted; a listener that fails is logged and recording carries on.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc"><code class="path">run</code> and <code class="path">record</code> transcribe live and wait for the save before exiting; new command <code class="path">live</code>; <code class="path">delete</code> shows and removes transcript files.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/delete_meeting.py</div><div class="fdesc">Also removes the meeting's transcript, live copy and half-written files, checks they are gone, names them in the audit line (a STORY-020 file, changed with the user's agreement).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/data_processing.py</div><div class="fdesc">Transcripts are now a built, local flow: whisper on this computer, where they are stored, not encrypted yet, removed by delete.</div></div>
+        <div class="filerow"><div class="fpath">docs/DATA_PROCESSING.md</div><div class="fdesc">Regenerated from the list.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_story006.sh</div><div class="fdesc">New. The real-app demo without anyone talking: makes two voices, records, shows the live view, prints the saved transcript and its audit lines, in a separate data folder.</div></div>
+        <div class="filerow"><div class="fpath">docs/demo/STORY-006-demo.md</div><div class="fdesc">New. The demo's dialogue, steps, expected transcript and what to do if it goes wrong.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_transcript.py</div><div class="fdesc">New. 11 tests: speakers from capture's own source names, refusals, timestamp outside its window, overlap order, save and audit, idempotent save, audit failure leaves no file, tampered file refused.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_live_transcriber.py</div><div class="fdesc">New. 18 tests: offsets to meeting time, silence, retries and fallback, misaligned time refused, the live loop with overlap, cuts in pauses, gaps, model order; 2 opt-in tests run real whisper (one checks a window takes under 2&nbsp;s).</div></div>
+        <div class="filerow"><div class="fpath">tests/test_live_session.py</div><div class="fdesc">New. 13 tests: meeting to saved transcript, capture crash and restart (also with the real capture code), stop and start again, MeetingMind restart (from memory and from the recorded audio), missing whisper, &ldquo;not a meeting&rdquo;, quitting mid-meeting, the <code class="path">live</code> view.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_mac_capture.py</div><div class="fdesc">2 new tests: the listener gets exactly the recorded audio; a crashing listener does not stop the recording.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_delete_meeting.py</div><div class="fdesc">2 new tests: transcripts go with the audio; one that will not go is audited and the retry works.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-006-transcription.md</div><div class="fdesc">New. The user's three decisions and the review's finding; Architecture 41&ndash;44.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc"><code class="path">Transcript</code> and <code class="path">TranscriptSegment</code> say what is built; segments gain <code class="path">source</code> and <code class="path">speaker</code>.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 2 and 3 passed, criterion 1 left open until the real-app demo, with notes.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-006.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-006.md</div><div class="fdesc">Boxes 2 and 3 ticked; a status line on criterion 1.</div></div>
       </div>
     </div>
 

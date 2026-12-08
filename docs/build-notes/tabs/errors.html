@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump new" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump new" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -564,7 +564,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="errors-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state">Closed 2026-12-07 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span></div>
@@ -644,6 +644,79 @@
               <div class="field-label err-label">What happened</div><div class="field-value">The menu-bar test's stand-in for Python ran <code class="path">python -m meetingmind</code> plus the app's own arguments, which already start with <code class="path">-m meetingmind</code>.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The happy-path test failed. Useful side effect: it showed the app reporting a real failure as &ldquo;unavailable: exit 2&rdquo; instead of a blank window.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The stand-in passes the arguments through unchanged; all 36 menu-bar tests pass.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The transcript used different names for the audio sources than capture does</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while updating the data processing list. Capture calls its streams <code class="path">microphone</code> and <code class="path">system_audio</code>; the transcript code expected <code class="path">mic</code> and <code class="path">system</code>. The tests used the transcript's own names, so they passed.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">In the real app every chunk would have been refused as an unknown source: no transcript would ever have been made, with every test green.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The transcript now uses capture's names, and <code class="path">test_every_source_capture_records_has_a_speaker</code> ties the two together, so a mismatch fails a test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Stopping and starting capture in one meeting replaced the first part of the transcript</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. The engine turns a pause that will not take into a stop, and resuming then calls start. The second start made a fresh transcriber whose clock began at 0 and whose save overwrote the first part.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Everything said before the pause would have disappeared from the transcript, and later times would not match the audio.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A new part continues the earlier one: same statements, time counting on; start waits for the earlier save first. Test first, failing: <code class="path">test_stop_then_start_again_in_the_same_meeting_keeps_the_first_part</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">MeetingMind restarting mid-meeting overwrote the transcript</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while writing the close-out notes, the same flaw one level up: a new MeetingMind process had nothing in memory about the earlier part, so its save replaced the file on disk.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A crash or a quit and relaunch during a meeting would have lost everything said before it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">On start, the earlier part is read from the saved or live file, and time continues from the meeting's recorded audio, measured from the encrypted files with capture's own key; a <code class="path">transcript.gap</code> line says where. Tests first, failing: <code class="path">test_meetingmind_restarting_mid_meeting_keeps_the_earlier_part</code>, then <code class="path">test_restart_of_meetingmind_continues_from_the_recorded_audio</code> with real encrypted audio.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title"><code class="path">live</code> could crash at the moment a meeting ended</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by <code class="path">/code-review</code>. Finding the current meeting listed the working copies, then read each one's time; a meeting finishing in between removed its file and the read raised <code class="path">FileNotFoundError</code>.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The live view would crash exactly when the transcript was being saved.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A file that has gone is skipped. Test first, failing: <code class="path">test_meeting_finishing_while_looking_for_it_is_not_a_crash</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Deleting a meeting would have left its transcript behind</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while wiring transcription in. <code class="path">delete</code> (STORY-020) removed only the audio folder; the new transcript files were not touched.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The guardrail says users can delete their data permanently; the words of the call would have survived a &ldquo;permanent&rdquo; delete.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">With the user's agreement (Architecture 43), delete also removes the transcript files, checks they are gone and names them in the audit line; &ldquo;not a meeting&rdquo; does the same. Tests: <code class="path">test_transcripts_are_deleted_with_the_audio</code>, <code class="path">test_transcript_that_will_not_go_is_audited_and_meeting_kept</code>.</div>
             </div>
           </div>
         </details>

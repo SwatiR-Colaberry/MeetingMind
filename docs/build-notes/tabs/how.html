@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">328 / 328 passing</span>
+        <span class="pill">374 / 374 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-005 close-out (2026-12-07, commit e13c2a6): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>300 passed</strong> (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 29 data processing, 10 delete, 44 detection engine, 28 indicator, 36 Mac capture, 6 manual record, 36 menu bar, 10 menu-bar indicator, 18 notifications, 14 runner, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-006 close-out (2026-12-08, commit fbfe1f9): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>346 passed</strong>, 2 skipped (the opt-in real-whisper tests, run separately and passing) (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 29 data processing, 12 delete, 44 detection engine, 28 indicator, 13 live session, 18 live transcriber, 38 Mac capture, 6 manual record, 36 menu bar, 10 menu-bar indicator, 18 notifications, 14 runner, 11 transcript, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump new" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump new" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -972,7 +972,7 @@ flowchart TD
       </div>
     </div>
 
-    <div class="group-head" id="how-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state new">Newest &middot; closed 2026-12-07 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s005"><span class="gh-id">STORY-005</span><span class="gh-title">Data processing transparency: local versus external</span><span class="gh-state">Closed 2026-12-07 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Data processing transparency: local versus external</h3><span class="story-id">STORY-005</span></div>
@@ -1080,6 +1080,123 @@ $ data-processing --history           2026-12-07T16:11:54.824Z  blocked  local-o
 $ data-processing                     Data leaving this computer today: none
                                       Your setting (data_processing.mode): local-only</div>
         <p class="explain">An accepted change (status <code class="path">ok</code>) is shown only by the tests: with no cloud engine, local-only is the only usable value.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  C["&lt;b&gt;Capture&lt;/b&gt;&lt;br/&gt;microphone + system audio,&lt;br/&gt;written encrypted"]
+  F["&lt;b&gt;LiveTranscriber.feed()&lt;/b&gt;&lt;br/&gt;~3 s window per source,&lt;br/&gt;cut at the quietest 100 ms"]
+  W["&lt;b&gt;whisper-cli, small model&lt;/b&gt;&lt;br/&gt;30 s timeout, 2 retries,&lt;br/&gt;then the next model"]
+  S["&lt;b&gt;Statements&lt;/b&gt;&lt;br/&gt;You / Remote, times from the audio"]
+  L["&lt;b&gt;live&lt;/b&gt;&lt;br/&gt;[00:00:03.450] You: …"]
+  V["&lt;b&gt;Saved on stop&lt;/b&gt;&lt;br/&gt;&lt;i&gt;audit: transcript.saved sha256&lt;/i&gt;"]
+  G["&lt;b&gt;transcript.gap&lt;/b&gt;&lt;br/&gt;window failed, capture or&lt;br/&gt;MeetingMind restarted"]
+  U["&lt;b&gt;transcript.unavailable&lt;/b&gt;&lt;br/&gt;no whisper: still recording"]
+  C --&gt; F
+  F --&gt; W
+  W --&gt; S
+  S --&gt; L
+  S --&gt; V
+  W --&gt;|failed| G
+  C --&gt;|no whisper| U
+  class V good
+  class L good
+  class G bad
+  class U bad
+  class S accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="Capture writes each audio chunk encrypted and hands it to the live transcriber, which cuts each source into about 3 second windows and runs whisper with the small model. Statements labelled You or Remote, timed from the audio, go to the live view and are saved with an audit line when capture stops. A failed window or a restart becomes a transcript gap line; missing whisper is one transcript unavailable line while recording goes on.">
+          <defs>
+            <marker id="arrow-s006" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Capture</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">mic + system, encrypted</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="32" font-size="11">feed(): ~3 s windows</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">cut at the quietest 100 ms</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">whisper-cli, small</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">30 s timeout, 2 retries</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" class="diagram-accent"></rect>
+          <text x="560" y="32" font-size="11" class="diagram-accent-text">You / Remote</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">times from the audio</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s006)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s006)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s006)"></line>
+          <line x1="90" y1="70" x2="110" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s006)"></line>
+          <line x1="450" y1="70" x2="330" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s006)"></line>
+          <line x1="600" y1="70" x2="510" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s006)"></line>
+          <line x1="660" y1="70" x2="660" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s006)"></line>
+          <rect x="10" y="170" width="200" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="20" y="192" font-size="11" class="diagram-bad-text">transcript.unavailable</text>
+          <text x="20" y="210" font-size="9.5" class="diagram-eg">no whisper: still recording</text>
+          <rect x="230" y="170" width="200" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="240" y="192" font-size="11" class="diagram-bad-text">transcript.gap</text>
+          <text x="240" y="210" font-size="9.5" class="diagram-eg">failed window, restart</text>
+          <rect x="450" y="170" width="120" height="56" rx="4" class="diagram-good"></rect>
+          <text x="460" y="192" font-size="11" class="diagram-good-text">live view</text>
+          <text x="460" y="210" font-size="9.5" class="diagram-eg">1&#8211;3 s after words</text>
+          <rect x="590" y="170" width="120" height="56" rx="4" class="diagram-good"></rect>
+          <text x="600" y="192" font-size="11" class="diagram-good-text">Saved on stop</text>
+          <text x="600" y="210" font-size="9.5" class="diagram-eg">transcript.saved</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>When a meeting's capture starts, <code class="path">TranscribingCapture</code> (<code class="path">meetingmind/live_session.py</code>) makes its live transcriber first, so no audio is missed. If whisper or a model is missing, recording goes ahead and one <code class="path">transcript.unavailable</code> line says why.</li>
+        <li>Capture writes each chunk encrypted, then hands the same bytes to <code class="path">feed()</code>. Each source is buffered on its own; every ~3&nbsp;s it is cut at the quietest 100&nbsp;ms of the last second, so a word is not split. <em>e.g.</em> a pause at 3.4&nbsp;s becomes the cut.</li>
+        <li>A background thread runs <code class="path">whisper-cli -oj</code> with the <code class="path">small</code> model on each window: 30&nbsp;s timeout, at most 2 retries, then the next model. A quiet window is a pause and is skipped. Whisper's offsets plus the window's position give meeting time; a statement more than 0.5&nbsp;s outside its window is refused. <em>e.g.</em> offset 1,200&nbsp;ms in the window starting at 8,000&nbsp;ms is <code class="path">00:00:09.200</code>.</li>
+        <li>The speaker is the source: <code class="path">microphone</code> is <strong>You</strong>, <code class="path">system_audio</code> is <strong>Remote</strong>. All statements are kept in one list sorted by start time; overlapping speech stays as two statements.</li>
+        <li>After every window the working copy <code class="path">transcripts/&lt;id&gt;.live.json</code> is rewritten; <code class="path">python3 -m meetingmind live</code> prints new lines from it. A window whisper cannot do is a <code class="path">transcript.gap</code> line with its time range, and the next window goes on.</li>
+        <li>When capture stops, the rest is transcribed and the transcript saved: file written aside, <code class="path">transcript.saved</code> line (sha256, statements, speakers, time range), file moved in. If capture or MeetingMind restarts during the meeting, the transcript continues the earlier part, timed from the recorded audio, with a gap line marking the break.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">2 of 3 criteria &middot; 46 new tests &middot; real whisper in real time</span>
+        </div>
+        <p class="explain">The story's tests at the close-out, 2026-12-08 (fake whisper unless marked; nothing records):</p>
+        <div class="log"><span class="k">✔</span> speaker from capture's own source names &middot; misleading statements refused
+<span class="k">✔</span> a statement outside its audio window is refused (timestamps not aligned)
+<span class="k">✔</span> overlapping speech: both kept, in time order, the same order every time
+<span class="k">✔</span> saved file has speakers and times &middot; audit line with its sha256 &middot; same content twice adds nothing
+<span class="k">✔</span> audit failure leaves no file &middot; a tampered file is refused on load
+<span class="k">✔</span> retries then the next model &middot; every try failing is an error, never an empty result
+<span class="k">✔</span> live loop: windows back to back per source, cut in the pause, failed window is a gap and later ones go on
+<span class="k">✔</span> real capture code with the test helper: the listener gets exactly the recorded audio
+<span class="k">✔</span> capture crash ("device lost") and restart: a gap line, both sides of it transcribed
+<span class="k">✔</span> stop and start again, and MeetingMind restarting: the earlier part kept, time continues from the recorded audio (review fixes)
+<span class="k">✔</span> no whisper: still recording, one transcript.unavailable &middot; "not a meeting" deletes the transcript
+<span class="k">✔</span> real whisper (opt-in): a spoken clip transcribed as You &middot; a 3 s window in under 2 s
+46 new tests · OK</div>
+        <p class="explain">Real speech fed at real speed (100&nbsp;ms chunks) to the real transcriber with the <code class="path">small</code> model, 2026-12-08: Remote cuts in on You at 2.5&nbsp;s and they talk over each other, then a pause:</p>
+        <div class="log">[00:00:00.000] You: Good morning, today we review the budget for the    (shown 1.9 s after the words ended)
+[00:00:02.050] Remote: Thanks. I have the spreadsheet open.             (1.0 s)
+[00:00:02.450] You: second quarter, marketing asked for more money.     (1.6 s)
+[00:00:05.000] Remote: Spending went up by 12%.                         (1.6 s)
+[00:00:05.200] You: I think we should look at the numbers first.        (2.4 s)
+[00:00:07.350] Remote: Most of it was travel. We can cut that next      (1.2 s)
+[00:00:07.450] You: Then we decide.                                     (2.7 s)
+[00:00:10.100] Remote: month.                                           (1.9 s)
+[00:00:11.550] You: Okay, one more time.                                (1.5 s)
+[00:00:13.900] You: before we finish.                                   (0.9 s)
+saved: 10 statements, speakers ["Remote", "You"], 7 overlapping pairs kept
+audit: transcript.saved ok {"segments": 10, "speakers": ["Remote", "You"], "sha256": "847d61a9…", "first_ms": 0, "last_ms": 15310}</div>
+        <p class="explain">&ldquo;one more <em>time</em>&rdquo; was &ldquo;one more <em>thing</em>&rdquo;: a word misheard where a window ended. <strong>Criterion 1 is not ticked:</strong> this has not yet run on the real app with a real microphone and call audio. <code class="path">scripts/demo_story006.sh</code> does that without anyone talking (<code class="path">docs/demo/STORY-006-demo.md</code>); the user runs it next.</p>
       </div>
     </div>
 
