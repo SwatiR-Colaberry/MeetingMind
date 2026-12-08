@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">374 / 374 passing</span>
+        <span class="pill">464 / 464 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-006 close-out (2026-12-08, commit fbfe1f9): <code class="path">node --test</code> &rarr; <strong>28 passed</strong> (13 Command Center, 15 demo); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>346 passed</strong>, 2 skipped (the opt-in real-whisper tests, run separately and passing) (14 mic detection, 23 audit trail, 12 autostart, 12 close-out tools, 29 data processing, 12 delete, 44 detection engine, 28 indicator, 13 live session, 18 live transcriber, 38 Mac capture, 6 manual record, 36 menu bar, 10 menu-bar indicator, 18 notifications, 14 runner, 11 transcript, 8 transcription settings). <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump new" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump new" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1083,7 +1083,7 @@ $ data-processing                     Data leaving this computer today: none
       </div>
     </div>
 
-    <div class="group-head" id="how-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="how-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -1197,6 +1197,117 @@ flowchart TD
 saved: 10 statements, speakers ["Remote", "You"], 7 overlapping pairs kept
 audit: transcript.saved ok {"segments": 10, "speakers": ["Remote", "You"], "sha256": "847d61a9…", "first_ms": 0, "last_ms": 15310}</div>
         <p class="explain">&ldquo;one more <em>time</em>&rdquo; was &ldquo;one more <em>thing</em>&rdquo;: a word misheard where a window ended. <strong>Criterion 1 is not ticked:</strong> this has not yet run on the real app with a real microphone and call audio. <code class="path">scripts/demo_story006.sh</code> does that without anyone talking (<code class="path">docs/demo/STORY-006-demo.md</code>); the user runs it next.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  R["&lt;b&gt;review &amp;lt;meeting id&amp;gt;&lt;/b&gt;&lt;br/&gt;127.0.0.1, one-time key,&lt;br/&gt;exact Host"]
+  P["&lt;b&gt;Meeting Details page&lt;/b&gt;&lt;br/&gt;time, speaker, &#9654;, text box"]
+  A["&lt;b&gt;&#9654; /api/audio?line=N&lt;/b&gt;&lt;br/&gt;decrypted in memory,&lt;br/&gt;line &#177; 250 ms as WAV"]
+  S["&lt;b&gt;Save /api/save&lt;/b&gt;&lt;br/&gt;base sha256 + edit id"]
+  C["&lt;b&gt;transcript.corrected&lt;/b&gt;&lt;br/&gt;&lt;i&gt;per line: times, hashes, no words&lt;/i&gt;"]
+  V["&lt;b&gt;transcript.saved&lt;/b&gt;&lt;br/&gt;text + original_text, 0600"]
+  X["&lt;b&gt;Refused (409)&lt;/b&gt;&lt;br/&gt;meeting open, live copy,&lt;br/&gt;or an older copy"]
+  F["&lt;b&gt;Not saved (500)&lt;/b&gt;&lt;br/&gt;edits stay on the page,&lt;br/&gt;transcript.save_failed"]
+  R --&gt; P
+  P --&gt; A
+  P --&gt; S
+  S --&gt; C
+  C --&gt; V
+  S --&gt;|locked or stale| X
+  C --&gt;|disk or database fails| F
+  class V good
+  class C accent
+  class X bad
+  class F bad
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="The review command serves one meeting's page on 127.0.0.1 with a one-time key. The play button asks for one line's audio, decrypted in memory and sent as WAV. Save sends the edits with the file's sha256 and an edit id; each changed line gets a transcript.corrected audit line without its words, then the transcript is saved with what was heard kept beside the correction. Saves are refused while the meeting is open or the page is stale, and a failed save keeps the edits and is audited.">
+          <defs>
+            <marker id="arrow-s007" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">review &lt;meeting id&gt;</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">127.0.0.1, one-time key</text>
+          <rect x="190" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="200" y="32" font-size="11">Meeting Details page</text>
+          <text x="200" y="50" font-size="9.5" class="diagram-eg">&#9654; and a text box per line</text>
+          <rect x="370" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="380" y="32" font-size="11">Save: sha256 + edit id</text>
+          <text x="380" y="50" font-size="9.5" class="diagram-eg">only the changed lines</text>
+          <rect x="550" y="10" width="160" height="60" rx="4" class="diagram-accent"></rect>
+          <text x="560" y="32" font-size="11" class="diagram-accent-text">transcript.corrected</text>
+          <text x="560" y="50" font-size="9.5" class="diagram-eg">hashes, no words</text>
+          <line x1="170" y1="40" x2="188" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s007)"></line>
+          <line x1="350" y1="40" x2="368" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s007)"></line>
+          <line x1="530" y1="40" x2="548" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s007)"></line>
+          <line x1="250" y1="70" x2="110" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s007)"></line>
+          <line x1="450" y1="70" x2="330" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s007)"></line>
+          <line x1="600" y1="70" x2="510" y2="168" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s007)"></line>
+          <line x1="660" y1="70" x2="660" y2="168" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s007)"></line>
+          <rect x="10" y="170" width="200" height="56" rx="4" class="diagram-good"></rect>
+          <text x="20" y="192" font-size="11" class="diagram-good-text">&#9654; the line&#8217;s audio</text>
+          <text x="20" y="210" font-size="9.5" class="diagram-eg">decrypted in memory, &#177; 250 ms</text>
+          <rect x="230" y="170" width="200" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="240" y="192" font-size="11" class="diagram-bad-text">Refused (409)</text>
+          <text x="240" y="210" font-size="9.5" class="diagram-eg">meeting open or page stale</text>
+          <rect x="450" y="170" width="120" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="460" y="192" font-size="11" class="diagram-bad-text">Not saved</text>
+          <text x="460" y="210" font-size="9.5" class="diagram-eg">edits kept, audited</text>
+          <rect x="590" y="170" width="120" height="56" rx="4" class="diagram-good"></rect>
+          <text x="600" y="192" font-size="11" class="diagram-good-text">transcript.saved</text>
+          <text x="600" y="210" font-size="9.5" class="diagram-eg">text + original_text</text>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">python3 -m meetingmind review &lt;meeting id&gt;</code> (<code class="path">meetingmind/runner.py</code>) checks the meeting and its saved transcript exist before any port opens, then starts <code class="path">ReviewServer</code> (<code class="path">meetingmind/review_server.py</code>) on <code class="path">127.0.0.1</code>, on a port the system picks, with a random key made for this run. It opens the browser; the link is printed only if no browser opens.</li>
+        <li>Every request must carry the key (the link&rsquo;s <code class="path">?t=</code> or the <code class="path">X-MeetingMind-Token</code> header, compared in constant time) and the exact <code class="path">Host: 127.0.0.1:&lt;port&gt;</code>, so another web page cannot read the audio or write the transcript. Requests are handled one at a time; the log never holds the key.</li>
+        <li>The page (<code class="path">meetingmind/review_page.html</code>, self-contained, no outside loads) lists every line: time, speaker, &#9654; and a selectable text box. While the meeting is still recorded or its live copy exists, the lines are read-only with the reason shown.</li>
+        <li>&#9654; asks for <code class="path">/api/audio?line=N</code>. <code class="path">replay.clip()</code> decrypts that source&rsquo;s parts in memory, cuts the line plus 250&nbsp;ms either side and returns a WAV; nothing decrypted is written to disk. <em>e.g.</em> a line at 01:02:34.574 comes back as a 3.15&nbsp;s clip. If it cannot play, the line says why and stays editable.</li>
+        <li>Editing a line highlights it and shows Save and Discard; leaving the page warns. While edits are unsaved, typing pings the server at most once a minute, so its 30-minute idle stop cannot strand them.</li>
+        <li>Save sends only the changed lines, the sha256 of the file the page showed, and an edit id kept across retries. <code class="path">transcript.correct()</code> refuses an older copy (409), writes one <code class="path">transcript.corrected</code> line per changed line (times, speaker, hashes before and after, no words), then saves the file (written aside owner-only, <code class="path">transcript.saved</code>, moved in). The line keeps what was heard as <code class="path">original_text</code>. If anything fails, the file is unchanged, <code class="path">transcript.save_failed</code> is written if it can be, and the page keeps the edits.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 of 3 criteria &middot; 76 new tests &middot; a real meeting in the browser</span>
+        </div>
+        <p class="explain">The story&rsquo;s tests at the close-out, 2026-12-09 (made-up meetings and audio; nothing records):</p>
+        <div class="log"><span class="k">✔</span> only the page it hands out can use it: wrong or missing key, other Host refused; the key never logged
+<span class="k">✔</span> a line plays as WAV: right source, ±250 ms, across capture parts; the end of the recording is said, not guessed
+<span class="k">✔</span> audio that cannot play says why (missing, damaged, wrong key, not recorded) and the line stays editable
+<span class="k">✔</span> a correction is stored and keeps what was heard &middot; correcting twice keeps the first heard text &middot; back to the original clears the mark
+<span class="k">✔</span> one transcript.corrected line per changed line, without its words &middot; the same Save twice adds nothing
+<span class="k">✔</span> refused while the meeting is open, while the live copy exists, and on an older copy of the file
+<span class="k">✔</span> a failed save (disk, busy database) changes nothing, is audited, answers "not saved"; the retry works (review fixes)
+<span class="k">✔</span> saved transcripts are readable by their owner only (review fix)
+<span class="k">✔</span> page: a selectable textarea per line, text never as markup, edits survive a failed save, a retry reuses the edit id
+<span class="k">✔</span> page: Discard asks first &middot; leaving with unsaved edits warns &middot; pings while edits are unsaved &middot; no typing during a Save (review fixes)
+<span class="k">✔</span> review command: no port for a missing meeting or transcript; stops on Ctrl+C or when unused
+76 new tests (55 Python, 21 JavaScript) · OK</div>
+        <p class="explain">Made-up data through the real server, <code class="path">python3 scripts/demo_story007.py</code> (<code class="path">docs/demo/STORY-007-demo.md</code>):</p>
+        <div class="log">1. transcript: line 0 You 00:00:01.000 'lets meat on friday' · line 1 Remote 00:00:02.600 'friday works for me'
+   replay line 0: HTTP 200, WAV 2.00 s, 16000 Hz
+2. save: HTTP 200 {"changed": 1, ...}
+   stored: text="let's meet on Friday" original_text='lets meat on friday'
+   same Save sent again: HTTP 200 {"changed": 0, ...}
+3. audit transcript.corrected: {"line": 0, "speaker": "You", "start_ms": 1000, "end_ms": 2500, "edit_id": "demo-1"} words in audit: False
+   audit lines: corrected=1 saved=2 · file mode: 600
+   failure path, no such line: HTTP 404 {"error": "no_line", "message": "there is no line 5"}</div>
+        <p class="explain">A real meeting (800 lines) in the browser, 2026-12-09: Whisper run on two returned clips heard the same words as a Remote line, and showed a wrong word on a You line; that word was corrected and saved, the line showed &ldquo;edited &mdash; heard: &hellip;&rdquo; after a reload, the file had <code class="path">original_text</code> on that line only, and the audit had <code class="path">transcript.corrected</code> (no words) then <code class="path">transcript.saved</code>. Meeting words are not copied here.</p>
       </div>
     </div>
 

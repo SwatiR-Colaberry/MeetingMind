@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump new" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump new" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -204,7 +204,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -229,6 +229,35 @@
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 2 and 3 passed, criterion 1 left open until the real-app demo, with notes.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-006.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-006.md</div><div class="fdesc">Boxes 2 and 3 ticked; a status line on criterion 1.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/transcript.py</div><div class="fdesc"><code class="path">correct()</code>: applies a Save&rsquo;s edits, refuses an older copy, keeps what was heard as <code class="path">original_text</code>, one <code class="path">transcript.corrected</code> audit line per changed line (hashes, no words), then <code class="path">save()</code>; any failure is <code class="path">CorrectionNotSaved</code> with the file unchanged. <code class="path">save()</code> now writes the file owner-only (0600).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/replay.py</div><div class="fdesc">New. <code class="path">clip()</code>: one line&rsquo;s audio from the encrypted parts, decrypted in memory, &#177;250&nbsp;ms, as WAV; every way it cannot play is a <code class="path">ReplayError</code> with a reason.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/review_server.py</div><div class="fdesc">New. The local server: 127.0.0.1 only, one-time key, exact Host, one request at a time; transcript, audio, ping and save; saves refused while the meeting is open, the live copy exists, or the page is stale; every failure answers in JSON and is logged.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/review_page.html</div><div class="fdesc">New. The Meeting Details page, self-contained: time, speaker, &#9654; and a text box per line; highlights, Save and Discard, leave warning, &ldquo;edited &mdash; heard&rdquo; note, keep-alive ping while edits are unsaved.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">New command <code class="path">review &lt;meeting id&gt;</code> with <code class="path">--idle-minutes</code> (default 30).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/data_processing.py</div><div class="fdesc">A new local flow, <code class="path">transcript-review</code>: the server on this computer only (Q46).</div></div>
+        <div class="filerow"><div class="fpath">docs/DATA_PROCESSING.md</div><div class="fdesc">Regenerated from the list.</div></div>
+        <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc"><code class="path">TranscriptSegment</code>: <code class="path">original_text</code> replaces the planned <code class="path">corrected_text</code>, as built.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_story007.py</div><div class="fdesc">New. The three criteria on made-up data through the real server.</div></div>
+        <div class="filerow"><div class="fpath">docs/demo/STORY-007-demo.md</div><div class="fdesc">New. The demo&rsquo;s output and the real-meeting check in the browser.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-007-correction.md</div><div class="fdesc">New. The user&rsquo;s two decisions (Q45, Q46) and the review command&rsquo;s build choices; Architecture 45&ndash;47.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_transcript_correction.py</div><div class="fdesc">New. 12 tests: stored with what was heard, audited without words, the same Save twice, refusals, older copy, failed save and busy database leave the file, owner-only file.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_replay.py</div><div class="fdesc">New. 10 tests: the right moment across parts, padding, recording ends early, missing, damaged or wrong-key audio, bad requests.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_review_server.py</div><div class="fdesc">New. 15 tests over real HTTP: key, Host, log, transcript, audio, save and audit, locks, stale page, failed save, busy database, ping.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_review_command.py</div><div class="fdesc">New. 10 tests: missing meeting or transcript, browser or printed link, idle and Ctrl+C stops.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_review_page.py</div><div class="fdesc">New. 7 tests: no outside loads, no <code class="path">user-select: none</code>, a textarea per line, the script parses.</div></div>
+        <div class="filerow"><div class="fpath">tests/review-page.test.mjs</div><div class="fdesc">New. 21 tests of the page&rsquo;s script against a stub page: what is shown and what is sent.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_data_processing.py</div><div class="fdesc">The no-network guard allows exactly two import lines in <code class="path">review_server.py</code>; a test that the flow is listed and binds to this computer only.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">All three criteria passed, with notes.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-007.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-007.md</div><div class="fdesc">All three boxes ticked.</div></div>
       </div>
     </div>
 

@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump new" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump new" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -582,7 +582,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -638,6 +638,53 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Wall-clock time would include paused and lost stretches that have no audio, so a statement could not be found in the recording. A fresh transcript per restart was simpler but overwrote the earlier part (found by the review).</div>
             <div class="field-label">Decision</div><div class="field-value muted">Design choice in this story, recorded in <code class="path">docs/decisions/STORY-006-transcription.md</code>.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The two streams are timed separately: on a 36-minute recording they differed by about 3.7&nbsp;s, so You and Remote can drift that far apart. Fixing it needs timestamps from the capture helper.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">45</span>
+          <span class="item-title">Where does the correction screen live?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">In a local web page. A small Python server (standard library only) serves a Meeting Details page for one meeting: every line has &#9654; to play its audio and a text box to correct it, and Save stores the edits. It is opened by <code class="path">python3 -m meetingmind review &lt;meeting id&gt;</code> for now; a menu-bar item and the STORY-018 dashboard can open the same page later. It listens on 127.0.0.1 only, with a one-time key per run, and decrypts audio in memory only for the line being played.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A native window in the menu-bar app needs a large SwiftUI addition, and every change a rebuild and a Screen &amp; System Audio permission reset. The command line alone does not really let a user select a line, hear it and fix it. The page needs no new dependency and gets text selection, editing and playback from the browser.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-08 (<code class="path">docs/decisions/STORY-007-correction.md</code>, Q45).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A local server is a new surface: it is guarded by the key, the exact Host check (against DNS rebinding) and 127.0.0.1, and it stops when unused. The link holds the key, so it is printed only when no browser opens.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">46</span>
+          <span class="item-title">How does a local server fit the STORY-005 promise that nothing leaves this computer?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">With one named, local-only exception, listed in the transparency report. The STORY-005 test fails on any network import; <code class="path">review_server.py</code> may use exactly two import lines, <code class="path">http.server</code> (to listen) and <code class="path">urllib.parse</code> (to split URLs). Any client import (<code class="path">http.client</code>, <code class="path">urllib.request</code>, <code class="path">requests</code>&hellip;) anywhere still fails. A new local flow, <code class="path">transcript-review</code>, is in the data processing list and <code class="path">docs/DATA_PROCESSING.md</code>, and a test checks it is listed and binds to this computer only.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Dropping the guard for the module would have hidden future network code; leaving the server unlisted would have made the report untrue. Changing STORY-005&rsquo;s files was the cost.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-08 (Q46); the STORY-005 files changed with the user&rsquo;s approval.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The guard checks import lines, not behaviour: a future change that sends data from inside the allowed module would need its own review.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">47</span>
+          <span class="item-title">When does the review stop, and what happens to edits not yet saved?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">It stops on Ctrl+C or after 30 minutes unused (<code class="path">--idle-minutes</code> changes it). Only requests with the key count as use, so a refused request cannot keep the port open. While the page has unsaved edits, typing pings the server at most once a minute, so a long correction session is not cut off; if the server has stopped anyway, the page keeps the edits and says to copy them before closing.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Never stopping would leave a forgotten review listening; stopping on a timer alone stranded edits made without pressing &#9654; or Save (found by the review). Pinging all the time would keep a forgotten tab alive forever, so it pings only while there is something to lose.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Build choice in this story, recorded in <code class="path">docs/decisions/STORY-007-correction.md</code>.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A page left open with unsaved edits keeps the server running as long as someone types. A review restarted gets a new key, so an old tab cannot save; reopening the new link is the way back.</div>
           </div>
         </div>
       </details>

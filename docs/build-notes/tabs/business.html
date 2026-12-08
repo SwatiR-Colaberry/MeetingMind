@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump new" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump new" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -227,7 +227,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="business-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span><span class="verify-badge">Repo claim 2/3 &middot; closed 2026-12-08 &middot; portal not checked yet</span></div>
@@ -237,6 +237,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">Until now MeetingMind recorded calls but made no words from them. A user who misses a sentence, or joins late, had nothing to read during the meeting (REQ-003), no way to see who said what (REQ-004), and no timed, ordered record of the conversation (REQ-039, REQ-040), especially when people talk over each other (REQ-041).</div>
           <div class="bc-label">For</div><div class="bc-value">The user on the call, following along live; and later, anyone checking what was said and by whom.</div>
           <div class="bc-label">So that</div><div class="bc-value">While a meeting is recorded, lines like <code class="path">[00:00:03.450] You: Marketing asked for more money.</code> appear a second or three after the words, on this computer, with nothing sent anywhere. <strong>You</strong> is the user's microphone, <strong>Remote</strong> the call audio; when two people talk at once both are kept, in time order. When the meeting ends the transcript is saved with an audit line carrying its checksum. <code class="path">python3 -m meetingmind live</code> shows it as it grows. <strong>Shown so far:</strong> real speech, fed in real time to the real transcriber (lines 0.9&ndash;2.7&nbsp;s after the words ended), and the real capture code driving the test helper. <strong>Not yet:</strong> the same on the real app with a real microphone and call audio; the user runs that demo next (criterion 1 stays open until then). <strong>Said openly:</strong> all remote people are one &ldquo;Remote&rdquo;, there is no echo cancellation, and transcripts are not encrypted until STORY-009.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-09 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Speech-to-text gets words wrong, and until now the transcript could only be read. A user could not hear what was really said at a line, or fix it, so a wrong word stayed in the record (REQ-021).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user after a meeting, checking and tidying its transcript; and anyone who later relies on that transcript being right.</div>
+          <div class="bc-label">So that</div><div class="bc-value"><code class="path">python3 -m meetingmind review &lt;meeting id&gt;</code> opens the meeting&rsquo;s transcript in the browser, served only to this Mac. Every line has its time, speaker, a &#9654; button that plays that moment of the recording, and a text box. A corrected line keeps what speech-to-text heard beside it (&ldquo;edited &mdash; heard: &hellip;&rdquo;), so a person&rsquo;s edit is never mistaken for the machine&rsquo;s output, and every correction is an audit line with hashes, not words. <strong>Shown:</strong> on a real 800-line meeting, replay played the right moment for both speakers (checked by running Whisper on the clips), one wrong word was corrected, saved, survived a reload and was audited. <strong>Said openly:</strong> the page opens from the command line, not yet from the menu bar; transcripts are owner-only files but not encrypted until STORY-009.</div>
         </div>
       </div>
     </div>

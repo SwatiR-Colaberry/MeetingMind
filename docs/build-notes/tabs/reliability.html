@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump new" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump new" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -142,7 +142,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="reliability-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -152,6 +152,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">Each audio window: one whisper run with a 30&nbsp;s timeout, at most 2 retries, then the same with the next downloaded model. Capture restarts are the engine's (STORY-001). Nothing else retries by itself.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">A window that cannot be transcribed: a <code class="path">transcript.gap</code> line with its source and time range, and the next window goes on. Missing whisper or model: the meeting is still recorded, with one <code class="path">transcript.unavailable</code> line saying why. Capture restarted, or MeetingMind restarted: a <code class="path">transcript.gap</code> line saying where; the transcript continues from the earlier part, timed from the recorded audio, never overwritten. A statement outside its window is refused, not placed at the wrong time. Save: written aside, audit line, then moved in; an audit failure leaves the old file untouched. Quitting waits up to 120&nbsp;s for transcripts to be saved.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">Echo: without headphones the microphone hears the call, and remote words can also appear as &ldquo;You&rdquo;. Several remote people are one &ldquo;Remote&rdquo;. You and Remote are timed by separate streams and can drift a few seconds apart over a long meeting. Words still buffered when MeetingMind crashes are not transcribed (STORY-010). Transcripts are not encrypted (STORY-009). Not yet run on the real app with a real microphone and call.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">the audio is missing, damaged or its key is wrong; the line lies after the end of the recording; the meeting is still being recorded or its transcript is being finished; the file changed since the page was opened; the disk or the database fails during a save; the review command stopped; another page or site tries to use the server.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">None by itself. A failed Save is retried by the user with the same edit id, so its audit lines are not written twice; the same Save sent again changes nothing. Socket reads time out after 10&nbsp;s, so a stuck browser cannot hold the server.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">Audio that cannot play: the line says why and can still be corrected. Locked: lines read-only with the reason, still selectable and playable. Older copy: refused (409), the edits stay, Reload is offered. Disk or database failure: the file is unchanged, <code class="path">transcript.save_failed</code> is written if it can be, the edits stay, Save again. Unsaved edits ping the server so it does not stop as unused; if it has stopped, the page says to copy them. Leaving with unsaved edits warns first.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Opening the page from the menu-bar app (command line only). Two reviews of the same meeting at once: the second Save is refused as stale, not merged. A line late in a long meeting decrypts every earlier part of that source first, so it starts slower. Transcripts are owner-only but not encrypted (STORY-009). The live copy and the retime tool (STORY-006) still write with default permissions inside the owner-only folder.</div>
         </div>
       </div>
     </div>

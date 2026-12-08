@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump new" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump new" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -650,7 +650,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -717,6 +717,79 @@
               <div class="field-label err-label">What happened</div><div class="field-value">Found while wiring transcription in. <code class="path">delete</code> (STORY-020) removed only the audio folder; the new transcript files were not touched.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The guardrail says users can delete their data permanently; the words of the call would have survived a &ldquo;permanent&rdquo; delete.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">With the user's agreement (Architecture 43), delete also removes the transcript files, checks they are gone and names them in the audit line; &ldquo;not a meeting&rdquo; does the same. Tests: <code class="path">test_transcripts_are_deleted_with_the_audio</code>, <code class="path">test_transcript_that_will_not_go_is_audited_and_meeting_kept</code>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>
+      <div class="rows">
+        <details class="item" open>
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The time ran into the speaker&rsquo;s name</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found on the real meeting in the browser. The time column was 64&nbsp;px, sized for short times; real lines show <code class="path">00:52:50.450</code>, which overflowed into &ldquo;Remote&rdquo;.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Every line of a real transcript was hard to read, though every test passed: they used short made-up times.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The column is now 13 characters wide and the time never wraps; checked again in the browser after a restart.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Saved transcripts could be read by other accounts on the Mac</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while checking the saved file. <code class="path">transcript.save()</code> (from STORY-006) wrote the file with the default permissions, <code class="path">rw-r--r--</code>. The folders around it are owner-only, so no other account could reach it yet.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It holds what was said in a meeting; one copy or move out of the folder would have exposed it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The file is written owner-only (0600), also over a stale half-written file. Test first, failing: <code class="path">test_a_saved_transcript_is_readable_by_its_owner_only</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A busy database dropped the connection instead of saying &ldquo;not saved&rdquo;</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. The audit lines for corrections were written outside the failure handling, and the server caught only some error types; a <code class="path">database is locked</code> error (the menu-bar app holds the same database) escaped both.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The page would have shown a vague network error, and nothing recorded that the save had failed.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Writing the correction lines is now part of the save: any failure is &ldquo;not saved&rdquo;, the file unchanged, the failure audited if it can be. The server answers every unexpected error in JSON and logs it. Tests first, failing: <code class="path">test_an_audit_that_cannot_be_written_means_not_saved</code>, <code class="path">test_an_unexpected_failure_still_answers_not_saved</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The idle stop could strand unsaved edits</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. The server stops after 30 minutes without a request, and typing sends none. Someone correcting a long transcript without pressing &#9654; or Save would find the server gone, and a new review has a new key, so the open page could never save.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Half an hour of corrections could not have been saved, only copied out by hand.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">While there are unsaved edits, typing pings the server at most once a minute; if it does not answer, the page says to copy the edits before closing. Tests first, failing: <code class="path">typing unsaved edits keeps the review running</code>, <code class="path">if the review has stopped, typing says so</code>, <code class="path">test_a_ping_keeps_the_review_alive</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Text typed while a Save was on its way was lost</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the review. A Save sends the edits as they are when it starts, and after it succeeds the page reloads the transcript. Anything typed in between was in neither.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A quick correction typed right after pressing Save would have disappeared without a word.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The text boxes are read-only while a Save is on its way and editable again if it fails. Test first, failing: <code class="path">lines cannot be typed into while a Save is on its way</code>.</div>
             </div>
           </div>
         </details>
