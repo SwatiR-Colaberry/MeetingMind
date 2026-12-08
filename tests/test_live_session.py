@@ -271,6 +271,59 @@ class RealCaptureCrashTests(Case):
         gap = self.entries("transcript.gap")[0]["detail"]
         self.assertEqual(gap["times"], "from the recorded audio")
 
+    def test_restart_after_untranscribed_audio_starts_the_clock_after_it(self):
+        """2026-12-08: whisper-cli was not found, so the first 52.8 minutes were recorded with
+        no transcript; after a restart the transcript began at 0 and replay played audio from
+        52.8 minutes earlier than every line. Times must count from the recorded audio."""
+        from unittest import mock
+        from meetingmind.audio_store import MemoryKeyStore, read_audio
+        from meetingmind.mac_capture import MacCapture
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_mac_capture import FAKE, _spawn_fake
+        keys, audio = MemoryKeyStore(os.urandom(32)), os.path.join(self.dir, "audio")
+
+        def no_whisper(m):
+            raise live_transcriber.TranscriptionFailed("whisper-cli not found")
+
+        def new_process(make=None):
+            self.inner = MacCapture(audio, keys, helper=FAKE, spawn=_spawn_fake,
+                                    start_timeout_s=2.0)
+            return self.wrap(make)
+        with mock.patch.dict(os.environ, {"FAKE_MMCAPTURE_MODE": "normal"}):
+            first = new_process(no_whisper)                     # records, cannot transcribe
+            first.start(self.mid, ["microphone", "system_audio"])
+            time.sleep(0.4)
+            first.stop(self.mid)
+            first.close(timeout_s=10)
+            self.assertFalse(os.path.exists(transcript.transcript_path(self.dir, self.mid)))
+            heard = {src: len(read_audio(os.path.join(audio, self.mid, src + "-001.mma"),
+                                         keys.key)[1]) * 1000 // 32000
+                     for src in ("microphone", "system_audio")}
+            self.assertTrue(all(heard.values()), "the first run recorded audio")
+            second = new_process()                              # restarted, whisper found
+            second.start(self.mid, ["microphone", "system_audio"])
+            time.sleep(0.4)
+            second.stop(self.mid)
+            second.close(timeout_s=10)
+        _, segs = transcript.load(transcript.transcript_path(self.dir, self.mid))
+        for src, after_ms in heard.items():
+            lines = [x for x in segs if x.source == src]
+            self.assertTrue(lines, src)
+            self.assertEqual(lines[0].start_ms, after_ms,
+                             "%s: first line starts after the untranscribed audio" % src)
+        gap = self.entries("transcript.gap")[0]["detail"]
+        self.assertEqual(gap["earlier_segments"], 0)
+        self.assertEqual(gap["after_ms"], heard)
+        self.assertIn("not transcribed", gap["reason"])
+
+    def test_a_fresh_meeting_still_starts_at_zero(self):
+        cap = self.wrap()
+        self.inner.audio_dir, self.inner.keystore = os.path.join(self.dir, "audio"), object()
+        cap.start(self.mid, ["microphone"])          # no audio folder yet: nothing earlier
+        self.assertEqual(self.entries("transcript.gap"), [])
+        cap.stop(self.mid)
+        cap.close(timeout_s=10)
+
 
 class FollowLiveTests(Case):
     def test_prints_lines_while_live_then_stops_when_saved(self):

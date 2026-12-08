@@ -131,7 +131,8 @@ class TranscribingCapture:
     def _earlier_on_disk(self, meeting_id: str):
         """MeetingMind restarted while this meeting was open: continue the transcript it left
         (saved or live copy, whichever has more), instead of overwriting it. Returns
-        (segments, positions in bytes) or None when there is nothing earlier."""
+        (segments, positions in bytes), ([], positions) when the earlier audio has no
+        transcript, or None when nothing was recorded before."""
         found = []
         for path in (transcript.transcript_path(self.data_dir, meeting_id),
                      live_transcriber.live_path(self.data_dir, meeting_id)):
@@ -146,7 +147,7 @@ class TranscribingCapture:
                     print("[MeetingMind] earlier transcript %s unreadable (%s); kept as %s"
                           % (path, e, aside), file=self.log)
         if not found:
-            return None
+            return self._untranscribed_earlier(meeting_id)
         earlier = max(found, key=len)
         positions, how = self._recorded_bytes(meeting_id), "from the recorded audio"
         if positions is None:
@@ -166,6 +167,26 @@ class TranscribingCapture:
                      "after_ms": after, "earlier_segments": len(earlier), "times": how},
                     "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
         return earlier, positions
+
+    def _untranscribed_earlier(self, meeting_id: str):
+        """MeetingMind restarted during a meeting whose earlier audio has no transcript (e.g.
+        whisper-cli was not found then). The transcript must still count time from the start
+        of the meeting's recorded audio, or every line points at the wrong audio (2026-12-08:
+        52.8 min off). Returns ([], positions) or None when nothing was recorded before."""
+        positions = self._recorded_bytes(meeting_id)
+        if not positions or not any(positions.values()):
+            return None
+        after = {src: b * 1000 // audio_store.BYTES_PER_SECOND
+                 for src, b in sorted(positions.items())}
+        print("[MeetingMind] the earlier audio of %s has no transcript; the transcript starts "
+              "after it (times %s ms)" % (meeting_id, after), file=self.log)
+        self._audit("transcript.gap", "error", meeting_id,
+                    {"reason": "the meeting's earlier audio was recorded but not transcribed; "
+                               "the transcript starts after it",
+                     "after_ms": after, "earlier_segments": 0,
+                     "times": "from the recorded audio"},
+                    "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
+        return [], positions
 
     def _recorded_bytes(self, meeting_id: str) -> Optional[Dict[str, int]]:
         """Audio already recorded for this meeting, per source, from capture's encrypted files.
