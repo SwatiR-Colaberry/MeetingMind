@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump new" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump new" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -650,7 +650,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -721,9 +721,64 @@
           </div>
         </details>
       </div>
+      <p class="explain"><strong>Second close-out, 2026-12-09:</strong> what the first real meeting, the demo and the second review found.</p>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The menu-bar app could not find whisper, so a real call had no live transcript</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The first real meeting on the menu-bar app (a 153-minute Zoom call, 2026-12-08). The app starts its watcher with the Dock's PATH, which has no Homebrew folder, so <code class="path">whisper-cli</code> was &ldquo;not found&rdquo;. The call was recorded, but the first 53 minutes had no transcript; a restart from the terminal then found it.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Every test ran from a terminal, where PATH has Homebrew, so all were green while the real app made no transcript at all. Only a <code class="path">transcript.unavailable</code> line said so.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted"><code class="path">find_engine()</code> falls back to the usual install folders (commit a9813fe), with <code class="path">tests/test_transcription_settings.py</code>. Checked on the menu-bar app on 2026-12-09: no &ldquo;not found&rdquo;.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">After a restart, the transcript's times were 53 minutes off</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Same call. After the restart the transcript counted time from 0, though 52.8 minutes of audio were already recorded without a transcript. Every line pointed 52.8 minutes too early. Running whisper on 5 replayed lines: 0.00&ndash;0.25 match as played, 0.93&ndash;1.00 when shifted.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Meeting Details (STORY-007) would replay the wrong words for every line, and the record of when things were said was wrong.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted"><code class="path">live_session._untranscribed_earlier</code> starts the clock after the recorded audio, with a <code class="path">transcript.gap</code> line (commit 1777a0f, test <code class="path">test_restart_after_untranscribed_audio_starts_the_clock_after_it</code>). That night's transcript was repaired with <code class="path">python3 -m meetingmind.retime</code> (audited, old file kept); replay then matched (0.81&ndash;1.00). Checked on 2026-12-09: after a mid-call restart the times carried on at 66.9&nbsp;s.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Found in the second review: unmeasurable earlier audio was timed from 0 without an audit line</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">If the audio recorded before a restart cannot be read (a damaged part, a key that will not open it), the new code got nothing to measure and the transcript started at 0 again, with only a line in the log.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The same wrong-times fault as above, in a rarer case, with nothing in the audit trail to show the times may be wrong.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">It is now a <code class="path">transcript.gap</code> error line (&ldquo;could not be measured; times start at 0 and may not match the audio&rdquo;). Test <code class="path">test_unreadable_earlier_audio_is_audited_not_silently_timed_from_zero</code> failed first.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The demo script stopped when QuickTime was closed, and left the recorder running</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The first run of <code class="path">scripts/demo_story006.sh</code> on 2026-12-09 failed with &ldquo;QuickTime Player got an error: Application isn't running (-600)&rdquo;: AppleScript cannot open a file in QuickTime before it has started. The script stopped there, but the recorder it had already started went on in the background.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The demo could not be run, and a recorder kept recording with nobody watching it (only the demo's own folder; stopped by hand, it saved an empty 41&nbsp;s test meeting).</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The script opens QuickTime and waits for it first, and stops the recorder on any early exit. Checked by hand from a cold start; the demo then ran to the end.</div>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
 
-    <div class="group-head" id="errors-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="errors-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state">Closed 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>

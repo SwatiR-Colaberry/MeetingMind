@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump new" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump new" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -219,7 +219,7 @@
           <div class="fields">
             <div class="field-label">Answer</div><div class="field-value">No. It is part of macOS. It captures audio from macOS 13, so that is the minimum. Users grant one permission (&ldquo;Screen &amp; System Audio Recording&rdquo;) and get the helper already built and signed; nobody needs Xcode.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">Core Audio process taps (macOS 14.2+) ask for an audio-only permission and can record just the call app, but drop macOS 13.</div>
-            <div class="field-label">Decision</div><div class="field-value muted">Asked by the user. Kept ScreenCaptureKit for r0; process taps can come later behind the same adapter.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Asked by the user. Kept ScreenCaptureKit for r0; process taps can come later behind the same adapter. <strong>Changed 2026-12-09:</strong> switching to process taps (48).</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The permission goes to whichever app starts the helper (VS Code during development), and needs a restart of that app.</div>
           </div>
         </div>
@@ -582,7 +582,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -643,7 +643,39 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+    <p class="explain"><strong>Second close-out, 2026-12-09:</strong> the user's questions after the first real meeting, from <code class="path">docs/decisions/2026-12-09-real-meeting-findings.md</code>.</p>
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">48</span>
+          <span class="item-title">How should MeetingMind capture the call's sound? (the badges on every window)</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Audio only, with Core Audio process taps. ScreenCaptureKit needs a video stream, even a 2&times;2 one that is thrown away, so macOS treats MeetingMind as recording the screen: an indicator in the menu bar naming MeetingMind and, on macOS 27, a badge over every window's close and minimise buttons for the whole call. The user could not close windows by clicking. The badges went when the call ended.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Keep ScreenCaptureKit (decision 16, chosen for r0 to support macOS 13), or except every window from its filter (small, but relies on how macOS draws the badge, and new windows have to be added). Process taps record sound only and drop the Screen Recording permission, but need macOS 14.2+ and a new &ldquo;System Audio Recording&rdquo; prompt.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user's choice, 2026-12-09 morning; confirmed in the afternoon after seeing the badges in the restart check (<code class="path">docs/decisions/2026-12-09-real-meeting-findings.md</code>, Q47). Behind the same helper and pipe, so the Python side does not change. Decided, not built yet.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Drops macOS 13&ndash;14.1. The browser helper processes the app filter caught (Safari's WebKit GPU process) must still be caught. Ends the stale Screen Recording permission after each rebuild.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">49</span>
+          <span class="item-title">What should happen to echo, when the microphone hears the call?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">In the first real call, 316 of 412 &ldquo;You&rdquo; lines repeated a &ldquo;Remote&rdquo; line spoken at the same moment: without headphones the microphone hears the other side through the speakers. No line overlapped another from the same source, so this is echo, not a timing fault.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A: leave it and advise headphones (today). B: mark a You line that repeats a simultaneous Remote line as likely echo, dimmed, kept in the file. C: leave such lines out of the transcript (audio kept), with an audit count. D: echo cancellation on the microphone before transcription (macOS voice processing), which changes what is recorded.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Open, for the user. Recommendation: B now (nothing is lost, and the user decides per line in Meeting Details), D later if B is not enough.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">With headphones (the demo) there was no echo; most real calls are on speakers.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state">Closed 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">

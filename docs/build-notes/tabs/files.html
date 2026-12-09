@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump new" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump new" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -204,7 +204,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -226,13 +226,26 @@
         <div class="filerow"><div class="fpath">tests/test_delete_meeting.py</div><div class="fdesc">2 new tests: transcripts go with the audio; one that will not go is audited and the retry works.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-006-transcription.md</div><div class="fdesc">New. The user's three decisions and the review's finding; Architecture 41&ndash;44.</div></div>
         <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc"><code class="path">Transcript</code> and <code class="path">TranscriptSegment</code> say what is built; segments gain <code class="path">source</code> and <code class="path">speaker</code>.</div></div>
-        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 2 and 3 passed, criterion 1 left open until the real-app demo, with notes.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 2 and 3 passed at the first close-out; criterion 1 on 2026-12-09, with notes on what was checked and what was not.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-006.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
-        <div class="filerow"><div class="fpath">docs/stories/STORY-006.md</div><div class="fdesc">Boxes 2 and 3 ticked; a status line on criterion 1.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-006.md</div><div class="fdesc">Boxes 2 and 3 ticked; box 1 on 2026-12-09, with the status line saying how.</div></div>
+      </div>
+      <p class="explain"><strong>Second close-out, 2026-12-09:</strong> the fixes from the first real meeting, the demo that proved criterion 1, and the review fix.</p>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/transcription_settings.py</div><div class="fdesc">Changed. <code class="path">find_engine()</code> also looks for whisper-cli in <code class="path">/opt/homebrew/bin</code>, <code class="path">/usr/local/bin</code> and <code class="path">/opt/local/bin</code>, because an app started from the Dock gets no Homebrew on its PATH.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_session.py</div><div class="fdesc">Changed. After a restart, a transcript whose earlier audio has no transcript starts its clock after that audio; earlier audio that cannot be measured is a <code class="path">transcript.gap</code> audit line, not a silent start at 0.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/retime.py</div><div class="fdesc">New. <code class="path">python3 -m meetingmind.retime &lt;id&gt; --after-part N</code> moves a transcript's lines later by the length of the recording parts before it: audit line first, old file kept as <code class="path">.before-retime</code>, safe to run twice.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_transcription_settings.py</div><div class="fdesc">New. whisper-cli found on PATH, in the install folders, or reported missing.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_retime.py</div><div class="fdesc">New. The repair moves each source by its own parts, refuses a move past the recorded audio, does nothing the second time and finishes a half-done run.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_live_session.py</div><div class="fdesc">Changed. Three restart tests: clock after untranscribed audio, a fresh meeting still at 0, unmeasurable audio audited.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_story006.sh</div><div class="fdesc">Changed. Opens QuickTime and waits for it before playing (it failed with error -600 when QuickTime was closed), stops the recorder if the script exits early, and <code class="path">--speak</code> prompts the You lines for a test without a phone.</div></div>
+        <div class="filerow"><div class="fpath">docs/demo/STORY-006-demo.md</div><div class="fdesc">Changed. The no-phone option and the QuickTime error.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/2026-12-09-real-meeting-findings.md</div><div class="fdesc">New. What the first real meeting showed, the two fixes, and the user's questions on audio capture and echo (Architecture 48&ndash;49).</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-006.json</div><div class="fdesc">Changed. The whisper lookup, the restart clock and the audio-only capture decision; the window badges and echo as limits.</div></div>
       </div>
     </div>
 
-    <div class="group-head" id="files-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state">Closed 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>

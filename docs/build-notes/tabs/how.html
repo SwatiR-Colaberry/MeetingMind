@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">464 / 464 passing</span>
+        <span class="pill">465 / 465 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump new" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump new" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1083,7 +1083,7 @@ $ data-processing                     Data leaving this computer today: none
       </div>
     </div>
 
-    <div class="group-head" id="how-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed 2026-12-08 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="how-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -1167,7 +1167,7 @@ flowchart TD
       <div class="proof">
         <div class="proof-head">
           <h4>Proof it actually works</h4>
-          <span class="pill">2 of 3 criteria &middot; 46 new tests &middot; real whisper in real time</span>
+          <span class="pill">3 of 3 criteria &middot; real microphone and call audio &middot; restart checked</span>
         </div>
         <p class="explain">The story's tests at the close-out, 2026-12-08 (fake whisper unless marked; nothing records):</p>
         <div class="log"><span class="k">✔</span> speaker from capture's own source names &middot; misleading statements refused
@@ -1196,11 +1196,35 @@ flowchart TD
 [00:00:13.900] You: before we finish.                                   (0.9 s)
 saved: 10 statements, speakers ["Remote", "You"], 7 overlapping pairs kept
 audit: transcript.saved ok {"segments": 10, "speakers": ["Remote", "You"], "sha256": "847d61a9…", "first_ms": 0, "last_ms": 15310}</div>
-        <p class="explain">&ldquo;one more <em>time</em>&rdquo; was &ldquo;one more <em>thing</em>&rdquo;: a word misheard where a window ended. <strong>Criterion 1 is not ticked:</strong> this has not yet run on the real app with a real microphone and call audio. <code class="path">scripts/demo_story006.sh</code> does that without anyone talking (<code class="path">docs/demo/STORY-006-demo.md</code>); the user runs it next.</p>
+        <p class="explain">&ldquo;one more <em>time</em>&rdquo; was &ldquo;one more <em>thing</em>&rdquo;: a word misheard where a window ended. At that close-out criterion 1 stayed open: it had not yet run on the real app with a real microphone and call audio.</p>
+        <p class="explain"><strong>Second close-out, 2026-12-09: criterion 1.</strong> <code class="path">scripts/demo_story006.sh --speak</code> on the real recorder: the Mac played the Remote voice into earphones (recorded as system audio) while the user read the You lines into the microphone. Its own data folder; the user watched each line appear a few seconds after it was spoken. Times start at 6.4&nbsp;s because of the script's start-up and countdown:</p>
+        <div class="log">[00:00:06.450] You: Good morning everyone.
+[00:00:08.500] You: Today we review the
+[00:00:10.250] Remote: The spreadsheet open.
+[00:00:10.550] You: budget for the second quarter.
+[00:00:15.850] You: Great marketing aspect.
+[00:00:18.450] Remote: Spending went up by 12%.
+[00:00:18.700] You: for more money this quarter.
+[00:00:20.700] Remote: Most of it was travel.
+[00:00:28.800] You: Then let us go travel next month.
+[00:00:28.900] Remote: Agreed. I will see.
+[00:00:31.250] Remote: Send the numbers on Friday.
+[00:00:36.650] You: Thanks everyone.
+[00:00:39.200] You: This is all for today.
+audit: transcript.saved ok {"segments": 13, "first_ms": 6450, "last_ms": 41090, "sha256": "51bda5c7…"}
+every microphone line is You, every system_audio line is Remote</div>
+        <p class="explain">Lost: the start of the first Remote line (&ldquo;Sorry to jump in. I have&hellip;&rdquo;); misheard: &ldquo;aspect&rdquo; for &ldquo;asked for&rdquo;, &ldquo;go&rdquo; for &ldquo;cut&rdquo;. <strong>The two fixes from the first real meeting</strong>, checked the same day on the menu-bar app with a short Zoom call, MeetingMind quit and reopened mid-call (audit trail, times UTC, words left out):</p>
+        <div class="log">10:57:24 meeting.detected {"platform": "zoom"} &middot; 10:57:26 capture.started
+10:58:26 capture.paused {"cause": "quit"} &middot; transcript.saved {"segments": 4, "last_ms": 58050}
+10:58:44 app.started &middot; 10:58:45 transcript.gap {"reason": "MeetingMind restarted while the meeting was open", "after_ms": {"microphone": 60193, "system_audio": 60560}}
+10:58:46 capture.resumed
+11:00:28 transcript.saved ok {"segments": 11, "first_ms": 13900, "last_ms": 112943}
+first line after the restart: 66,943 ms, not 0 &middot; no "whisper-cli not found" in the log</div>
+        <p class="explain">New tests since the first close-out: whisper-cli found outside PATH (<code class="path">tests/test_transcription_settings.py</code>), the clock after untranscribed audio and after unmeasurable audio (<code class="path">tests/test_live_session.py</code>), and the retime repair (<code class="path">tests/test_retime.py</code>).</p>
       </div>
     </div>
 
-    <div class="group-head" id="how-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state new">Newest &middot; closed 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state">Closed 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Manual transcript correction and audio replay</h3><span class="story-id">STORY-007</span></div>
