@@ -7,6 +7,130 @@
   "truth_revision": 1,
   "files": [
     {
+      "path": ".colaberry/plan.json",
+      "sha256": "1d3e9dcd5becb616825a16136e83d74a464b8dbae0ee49e41a8788d6a7d22315"
+    },
+    {
+      "path": ".colaberry/profile.json",
+      "sha256": "23a23259ef9033421479380c44c0c928276bb7066f34ef0fee30bb7661a46e88"
+    },
+    {
+      "path": ".colaberry/progress.json",
+      "sha256": "e12262500aae0c9eff25aaded29d049d11a522d7419f495bb25b8ce9fc3ef3c6"
+    },
+    {
+      "path": ".nojekyll",
+      "sha256": "d217e70c3bf6e6d9e36bf665911518f42d770a37127ccdef341cdd48fd3ece4b"
+    },
+    {
+      "path": "CLAUDE.md",
+      "sha256": "64a39885590af3a12d4ca7f9b2e53dec853305a44229ce0276dcf6cc0e16e796"
+    },
+    {
+      "path": "artifacts/INDEX.md",
+      "sha256": "7db10271f9144aeab5490d6d09204971709252913cef3261d7ffc18d59a58821"
+    },
+    {
+      "path": "artifacts/week-00/01-master-project-specification.docx",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/01-master-project-specification.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/acceptance-checklist.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/build-notes-map.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/enterprise-portal-build-prompt.txt",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/owner-decisions.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/owner-questions.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st0-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st1-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st2-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st2-rules-v2.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st3-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st3-rules-v2.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st3-rules-v3.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st4-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st4-rules-v2.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st5-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-00/st6-rules-v1.md",
+      "sha256": "7029322b5f069ea8a48c99115fc192f2f729ee363fd055fa578b316b02f28366"
+    },
+    {
+      "path": "artifacts/week-01/ai-agent-vs-chat-tool.md",
+      "sha256": "4b185c8828a3a15680c7078bc06c97fdd947d549a563aa7f2bb7ad3a5efcdd93"
+    },
+    {
+      "path": "artifacts/week-02/skill-development-best-practices.pdf",
+      "sha256": "6b1ad69f5eb95d85d3b6d2a607970b0a967cac921337856b2c254102fcc15348"
+    },
+    {
+      "path": "artifacts/week-03/lab-setup-summary.md",
+      "sha256": "a283ffab99ee336f985db47fa798cdf21c44b5762a519b87aad23f6b368eb7d1"
+    },
+    {
+      "path": "artifacts/week-04/prompt-library-week4-lab.docx",
+      "sha256": "ebb6f88ba7e5953c868bfe2085d10e720b1d950cb3c6d820b258237fe3b22c7c"
+    },
+    {
+      "path": "artifacts/week-05/mcp-server-documentation.md",
+      "sha256": "3a99fa867bed4b7720b9533d1ec29aa9e4248a6b76b78265196185eeeddabc24"
+    },
+    {
+      "path": "artifacts/week-06/enterprise-prompt-library.md",
+      "sha256": "892de0ca20d47d2dcc3063baedaae37fbe1900413a63254a5df101f02f43514c"
+    },
+    {
+      "path": "docs/DATA_CONTRACT.md",
+      "sha256": "f40e4c188037375d1a26fa99184eb5a550e81a492723e28e98f37d33deb02b72"
+    },
+    {
       "path": "docs/REQUIREMENTS.md",
       "sha256": "806ff42507ee5d86d601d679703ce49b28777f25b64524f83dd66c90272cf5cd"
     },
@@ -19,20 +143,32 @@
       "sha256": "cef9885b16f6a96462781e261606ab0b674e253408d182d8d3ccbde21da377bc"
     },
     {
-      "path": "docs/DATA_CONTRACT.md",
-      "sha256": "f40e4c188037375d1a26fa99184eb5a550e81a492723e28e98f37d33deb02b72"
-    },
-    {
-      "path": "CLAUDE.md",
-      "sha256": "64a39885590af3a12d4ca7f9b2e53dec853305a44229ce0276dcf6cc0e16e796"
-    },
-    {
       "path": "docs/agent/README.md",
       "sha256": "d505a1cb65080cccaeb1309179099c72bafbb60f86b4ad28d71e5293c4d79826"
     },
     {
       "path": "docs/agent/capability.md",
       "sha256": "21c003d5fa56a4da809ffc5deacbc557aa692ae7518e59feae278010d1836263"
+    },
+    {
+      "path": "docs/demo-kit/DEMO_SPEC_CONTRACT.md",
+      "sha256": "29a6e12eb3a8fba0ac6e810bb6ba146aa34456dbc78c30b3309ae811958ab8cb"
+    },
+    {
+      "path": "docs/demo-kit/build-standalone.mjs",
+      "sha256": "ce53c3642e9858c1d6f4034a2be0443c885454f97370978261072f16c906cd57"
+    },
+    {
+      "path": "docs/demo-kit/index.html",
+      "sha256": "c2e6a954ac32e72f91a9002a67882f0520d819274309cb85ed6ec99f628ae2d1"
+    },
+    {
+      "path": "docs/demo-kit/scaffold-demo-spec.mjs",
+      "sha256": "fbbb1c7388d13bf281cf0d3cd4342038a858d6a10f08174626eeb1b76337d678"
+    },
+    {
+      "path": "docs/stories/STORY-000.md",
+      "sha256": "2b7ad4254dd334bea8a4a28958a686721bc402309fae8e52bb86b6dd0a9845d5"
     },
     {
       "path": "docs/stories/STORY-001.md",
@@ -275,44 +411,8 @@
       "sha256": "8ad2939518dcf480366ac376046f35e4cf02e9f1d8ab56d1eb843e6c4a65926d"
     },
     {
-      "path": "docs/stories/STORY-000.md",
-      "sha256": "2b7ad4254dd334bea8a4a28958a686721bc402309fae8e52bb86b6dd0a9845d5"
-    },
-    {
       "path": "docs/stories/STORY-900.md",
       "sha256": "be438610f3320c8f3ff7848d2a63991586afcab515f354701be66fbfdd257399"
-    },
-    {
-      "path": "docs/demo-kit/index.html",
-      "sha256": "c2e6a954ac32e72f91a9002a67882f0520d819274309cb85ed6ec99f628ae2d1"
-    },
-    {
-      "path": "docs/demo-kit/scaffold-demo-spec.mjs",
-      "sha256": "fbbb1c7388d13bf281cf0d3cd4342038a858d6a10f08174626eeb1b76337d678"
-    },
-    {
-      "path": "docs/demo-kit/build-standalone.mjs",
-      "sha256": "ce53c3642e9858c1d6f4034a2be0443c885454f97370978261072f16c906cd57"
-    },
-    {
-      "path": "docs/demo-kit/DEMO_SPEC_CONTRACT.md",
-      "sha256": "29a6e12eb3a8fba0ac6e810bb6ba146aa34456dbc78c30b3309ae811958ab8cb"
-    },
-    {
-      "path": ".colaberry/plan.json",
-      "sha256": "1d3e9dcd5becb616825a16136e83d74a464b8dbae0ee49e41a8788d6a7d22315"
-    },
-    {
-      "path": ".colaberry/progress.json",
-      "sha256": "e12262500aae0c9eff25aaded29d049d11a522d7419f495bb25b8ce9fc3ef3c6"
-    },
-    {
-      "path": ".colaberry/profile.json",
-      "sha256": "23a23259ef9033421479380c44c0c928276bb7066f34ef0fee30bb7661a46e88"
-    },
-    {
-      "path": ".nojekyll",
-      "sha256": "d217e70c3bf6e6d9e36bf665911518f42d770a37127ccdef341cdd48fd3ece4b"
     }
   ]
 }
