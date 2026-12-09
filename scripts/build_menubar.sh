@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the menu-bar app (STORY-002) into build/MeetingMind.app, macOS 13+, ad-hoc signed.
+# Build the menu-bar app (STORY-002) into build/MeetingMind.app, macOS 14.2+, ad-hoc signed.
 #   scripts/build_menubar.sh [OUT_DIR]     default OUT_DIR: build
 # The app runs the watcher from this repo with this machine's python3, so both paths are
 # written into the bundle's Info.plist (an app started at login has no working folder).
@@ -17,7 +17,7 @@ mkdir -p "$APP/Contents/MacOS"
 cp native/macos/MenuBar-Info.plist "$APP/Contents/Info.plist"
 plutil -insert MMRepoRoot -string "$REPO" "$APP/Contents/Info.plist"
 plutil -insert MMPython -string "$PY" "$APP/Contents/Info.plist"
-swiftc -O -swift-version 5 -target "$ARCH-apple-macos13.0" \
+swiftc -O -swift-version 5 -target "$ARCH-apple-macos14.2" \
   native/macos/menubar.swift -o "$APP/Contents/MacOS/MeetingMind"
 codesign --force --sign - --identifier com.meetingmind.app "$APP"
 echo "built $APP"

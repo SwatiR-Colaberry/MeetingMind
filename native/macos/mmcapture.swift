@@ -17,20 +17,29 @@
 //
 // Exit codes: 0 stopped, 2 bad usage or permission missing, 3 capture failed, 4 parent gone,
 // 5 audio-activity unsupported (macOS before 14), 6 audio-activity could not be read.
-// Built for macOS 13+ (ScreenCaptureKit captures audio from 13). See scripts/build_mmcapture.sh.
+// Built for macOS 14.2+: system audio comes from a Core Audio process tap, which is audio only
+// (decision Q47, docs/decisions/2026-12-09-real-meeting-findings.md). ScreenCaptureKit, used
+// before, needs a video stream, so macOS showed MeetingMind as sharing the screen and badged
+// every window. See scripts/build_mmcapture.sh.
 
 import AVFoundation
 import CoreAudio
-import CoreGraphics
-import CoreMedia
 import Foundation
-import ScreenCaptureKit
 
 let FRAME_EVENT: UInt8 = 0x45   // 'E'
 let FRAME_MIC: UInt8 = 0x4D     // 'M'
 let FRAME_SYSTEM: UInt8 = 0x53  // 'S'
-let MIC_SILENCE_LIMIT_S = 5.0   // the microphone always delivers buffers, even in silence
+let SILENCE_LIMIT_S = 5.0       // both sources deliver buffers all the time, even in silence
 let START_LIMIT_S = 8.0
+
+struct CaptureFailure: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}
+
+func check(_ status: OSStatus, _ what: String) throws {
+    if status != noErr { throw CaptureFailure(message: "could not \(what) (OSStatus \(status))") }
+}
 
 let outLock = NSLock()
 let DEBUG = ProcessInfo.processInfo.environment["MMCAPTURE_DEBUG"] != nil
@@ -88,8 +97,43 @@ func microphoneStatus() -> String {
     }
 }
 
+// System audio is the "System Audio Recording Only" permission (TCC service
+// kTCCServiceAudioCapture). macOS has no public call that checks or asks for it, so the TCC
+// framework's own preflight and request are loaded at run time. If they cannot be loaded the
+// answer is "unknown", which the Python side treats as not granted: recording never starts on
+// a guess. Without the permission a tap still runs but delivers silence, so this check is the
+// only honest signal.
+let TCC_AUDIO_CAPTURE = "kTCCServiceAudioCapture" as CFString
+typealias TCCPreflightFn = @convention(c) (CFString, CFDictionary?) -> Int
+typealias TCCRequestFn = @convention(c) (CFString, CFDictionary?,
+                                          @escaping @convention(block) (Bool) -> Void) -> Void
+let tccHandle = dlopen("/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC", RTLD_NOW)
+
+func tccFunction<T>(_ name: String, _ type: T.Type) -> T? {
+    guard let handle = tccHandle, let symbol = dlsym(handle, name) else {
+        FileHandle.standardError.write("mmcapture: \(name) unavailable, system audio permission unknown\n"
+            .data(using: .utf8)!)
+        return nil
+    }
+    return unsafeBitCast(symbol, to: type)
+}
+
 func systemAudioStatus() -> String {
-    return CGPreflightScreenCaptureAccess() ? "granted" : "denied"
+    guard let preflight = tccFunction("TCCAccessPreflight", TCCPreflightFn.self) else { return "unknown" }
+    switch preflight(TCC_AUDIO_CAPTURE, nil) {
+    case 0: return "granted"
+    case 1: return "denied"
+    default: return "not_determined"
+    }
+}
+
+// macOS asks once; after a refusal only System Settings can change it (the menu opens it).
+func requestSystemAudio() {
+    if systemAudioStatus() != "not_determined" { return }
+    guard let request = tccFunction("TCCAccessRequest", TCCRequestFn.self) else { return }
+    let done = DispatchSemaphore(value: 0)
+    request(TCC_AUDIO_CAPTURE, nil) { _ in done.signal() }
+    _ = done.wait(timeout: .now() + 120)       // the user is answering a system prompt
 }
 
 func printPermissions() {
@@ -104,9 +148,7 @@ func requestPermissions() {
         AVCaptureDevice.requestAccess(for: .audio) { _ in done.signal() }
         _ = done.wait(timeout: .now() + 120)   // the user is answering a system prompt
     }
-    if !CGPreflightScreenCaptureAccess() {
-        _ = CGRequestScreenCaptureAccess()      // opens the prompt; takes effect after relaunch
-    }
+    requestSystemAudio()
     printPermissions()
 }
 
@@ -146,26 +188,107 @@ final class Converter {
     }
 }
 
-func pcmBuffer(from sample: CMSampleBuffer) -> AVAudioPCMBuffer? {
-    guard let description = CMSampleBufferGetFormatDescription(sample),
-          let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(description) else {
-        return nil
+// ---- system audio: a Core Audio process tap ---------------------------------------------
+//
+// One global tap mixes every process's output to mono, except this helper's own. A global tap
+// is not tied to an output device, so switching to headphones does not stop it, and it hears
+// audio a browser plays from a background helper process (Safari's com.apple.WebKit.GPU,
+// found 2026-12-01) without the per-app list ScreenCaptureKit needed. The tap is read through
+// a private aggregate device that holds only the tap: no microphone of a headset can end up
+// in its input. Nothing here is visible to other apps, and nothing is written to disk.
+
+func processObject(for pid: pid_t) -> AudioObjectID? {
+    var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject,
+                                             mScope: kAudioObjectPropertyScopeGlobal,
+                                             mElement: kAudioObjectPropertyElementMain)
+    var pidValue = pid
+    var object = AudioObjectID(kAudioObjectUnknown)
+    var size = UInt32(MemoryLayout<AudioObjectID>.size)
+    let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                            UInt32(MemoryLayout<pid_t>.size), &pidValue, &size, &object)
+    return status == noErr && object != kAudioObjectUnknown ? object : nil
+}
+
+final class SystemTap {
+    private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var aggregateID = AudioObjectID(kAudioObjectUnknown)
+    private var procID: AudioDeviceIOProcID?
+
+    /// Starts the tap; `onBuffer` runs on `queue` for every IO cycle, silence included. The
+    /// buffer is valid only during the call. On failure everything made so far is undone.
+    func start(queue: DispatchQueue, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+        do {
+            try create(queue: queue, onBuffer: onBuffer)
+        } catch {
+            stop()
+            throw error
+        }
     }
-    var streamDescription = asbd.pointee
-    guard let format = AVAudioFormat(streamDescription: &streamDescription) else { return nil }
-    let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sample))
-    guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else {
-        return nil
+
+    private func create(queue: DispatchQueue, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+        let excluded = [getpid()].compactMap(processObject(for:))
+        let description = CATapDescription(monoGlobalTapButExcludeProcesses: excluded)
+        description.uuid = UUID()
+        description.name = "MeetingMind system audio"
+        description.isPrivate = true
+        description.muteBehavior = .unmuted     // the user keeps hearing the call
+        try check(AudioHardwareCreateProcessTap(description, &tapID), "create the system audio tap")
+
+        guard var asbd = audioProperty(tapID, kAudioTapPropertyFormat, AudioStreamBasicDescription()),
+              let format = AVAudioFormat(streamDescription: &asbd) else {
+            throw CaptureFailure(message: "could not read the system audio tap's format")
+        }
+        debugLog("system audio tap format=\(format) excluded=\(excluded)")
+
+        let aggregate: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "MeetingMind system audio",
+            kAudioAggregateDeviceUIDKey: "com.meetingmind.mmcapture.\(UUID().uuidString)",
+            kAudioAggregateDeviceIsPrivateKey: true,
+            kAudioAggregateDeviceTapAutoStartKey: true,
+            kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString,
+                                               kAudioSubTapDriftCompensationKey: true]],
+        ]
+        try check(AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateID),
+                  "create the system audio device")
+        try check(AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { _, input, _, _, _ in
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: input,
+                                                deallocator: nil) else {
+                debugLog("system audio buffer could not be read")
+                return
+            }
+            onBuffer(buffer)
+        }, "attach to the system audio device")
+        try check(AudioDeviceStart(aggregateID, procID), "start the system audio device")
     }
-    buffer.frameLength = frames
-    let status = CMSampleBufferCopyPCMDataIntoAudioBufferList(
-        sample, at: 0, frameCount: Int32(frames), into: buffer.mutableAudioBufferList)
-    return status == noErr ? buffer : nil
+
+    /// Undoes whatever exists, in reverse order. Safe to call twice. A failure is reported,
+    /// not hidden; the next step still runs so nothing is left behind.
+    func stop() {
+        func report(_ status: OSStatus, _ what: String) {
+            if status != noErr {
+                FileHandle.standardError.write("mmcapture: \(what) failed (OSStatus \(status))\n"
+                    .data(using: .utf8)!)
+            }
+        }
+        if let proc = procID {
+            report(AudioDeviceStop(aggregateID, proc), "stopping the system audio device")
+            report(AudioDeviceDestroyIOProcID(aggregateID, proc), "detaching from the system audio device")
+            procID = nil
+        }
+        if aggregateID != kAudioObjectUnknown {
+            report(AudioHardwareDestroyAggregateDevice(aggregateID), "removing the system audio device")
+            aggregateID = AudioObjectID(kAudioObjectUnknown)
+        }
+        if tapID != kAudioObjectUnknown {
+            report(AudioHardwareDestroyProcessTap(tapID), "removing the system audio tap")
+            tapID = AudioObjectID(kAudioObjectUnknown)
+        }
+    }
 }
 
 // ---- the recorder -----------------------------------------------------------------------
 
-final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
+final class Recorder: NSObject {
     let wantMic: Bool
     let wantSystem: Bool
     private let lock = NSLock()
@@ -173,11 +296,12 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
     private var stopping = false
     private var pendingAnnounce: String? = "recording"   // sent once audio really flows
     private var micSeen = false
-    private var systemStarted = false
+    private var systemSeen = false
     private var lastMic = Date()
+    private var lastSystem = Date()
     private var phaseStarted = Date()
     private var engine: AVAudioEngine?
-    private var stream: SCStream?
+    private var systemTap: SystemTap?
     private let micConverter = Converter()
     private let systemConverter = Converter()
     private let audioQueue = DispatchQueue(label: "mmcapture.system-audio")
@@ -210,7 +334,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
     func begin() {
         Task {
             do {
-                try await self.startSources()
+                try self.startSources()
             } catch {
                 fail("could not start capture: \(error.localizedDescription)", code: 3)
             }
@@ -218,99 +342,41 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    private func startSources() async throws {
+    private func startSources() throws {
         locked {
             micSeen = !wantMic
-            systemStarted = !wantSystem
+            systemSeen = !wantSystem
             lastMic = Date()
+            lastSystem = Date()
             phaseStarted = Date()
         }
-        if wantSystem { try await startSystemAudio() }
+        if wantSystem { try startSystemAudio() }
         if wantMic { try startMicrophone() }
         announceIfReady()
     }
 
-    private func stopSources() async {
+    private func stopSources() {
         if let engine = engine {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
             self.engine = nil
         }
-        if let stream = stream {
-            do {
-                try await stream.stopCapture()
-            } catch {
-                FileHandle.standardError.write(
-                    "mmcapture: stopCapture failed: \(error.localizedDescription)\n".data(using: .utf8)!)
-            }
-            self.stream = nil
+        if let tap = systemTap {
+            tap.stop()
+            systemTap = nil
         }
     }
 
-    private var filterApps: [String] = []
-    private var healthTicks = 0
-
-    private func appFilter(_ content: SCShareableContent, _ display: SCDisplay)
-        -> (SCContentFilter, [String]) {
-        let me = ProcessInfo.processInfo.processIdentifier
-        let apps = content.applications.filter { $0.processID != me }
-        let names = apps.map { "\($0.bundleIdentifier):\($0.processID)" }.sorted()
-        return (SCContentFilter(display: display, including: apps, exceptingWindows: []), names)
-    }
-
-    // Apps opened after capture started (a browser launched to join a call) are added to the
-    // filter every 10 s. A failed refresh keeps the current filter and says so on stderr.
-    private func refreshApps() {
-        Task {
-            guard let stream = self.stream else { return }
-            do {
-                let content = try await SCShareableContent.excludingDesktopWindows(
-                    false, onScreenWindowsOnly: true)
-                guard let display = content.displays.first else { return }
-                let (filter, names) = self.appFilter(content, display)
-                if names == self.locked({ self.filterApps }) { return }
-                try await stream.updateContentFilter(filter)
-                self.locked { self.filterApps = names }
-                debugLog("system audio filter refreshed: \(names.count) apps")
-            } catch {
-                FileHandle.standardError.write(
-                    "mmcapture: could not refresh the app list: \(error.localizedDescription)\n"
-                        .data(using: .utf8)!)
-            }
-        }
-    }
-
-    // System audio: ScreenCaptureKit. It delivers buffers only while something plays, so
-    // "started" means startCapture() returned, and a failure arrives via didStopWithError.
-    private func startSystemAudio() async throws {
-        if !CGPreflightScreenCaptureAccess() {
+    // System audio: a Core Audio process tap (SystemTap). Like the microphone it delivers
+    // buffers all the time, silence included, so "started" means the first buffer arrived and
+    // the watchdog reports a tap that stops delivering.
+    private func startSystemAudio() throws {
+        if systemAudioStatus() != "granted" {
             fail("permission missing: system_audio", code: 2)
         }
-        let content = try await SCShareableContent.excludingDesktopWindows(
-            false, onScreenWindowsOnly: true)
-        guard let display = content.displays.first else {
-            fail("no display found for system audio capture", code: 3)
-        }
-        // Filter by application, not by display: a display filter misses audio that a
-        // browser plays from a background helper process (Safari's com.apple.WebKit.GPU,
-        // found 2026-12-01). The app list is refreshed while recording (refreshApps).
-        let (filter, names) = appFilter(content, display)
-        debugLog("system audio filter: \(names.count) apps: \(names.joined(separator: ", "))")
-        locked { filterApps = names }
-        let config = SCStreamConfiguration()
-        config.capturesAudio = true
-        config.excludesCurrentProcessAudio = true
-        config.sampleRate = 16000
-        config.channelCount = 1
-        config.width = 2                    // video is required by the API; keep it tiny
-        config.height = 2
-        config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
-        let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioQueue)
-        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: audioQueue)
-        try await stream.startCapture()
-        self.stream = stream
-        locked { systemStarted = true }
+        let tap = SystemTap()
+        try tap.start(queue: audioQueue) { [weak self] buffer in self?.systemBuffer(buffer) }
+        systemTap = tap
     }
 
     private func startMicrophone() throws {
@@ -369,14 +435,14 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer,
-                of type: SCStreamOutputType) {
-        guard type == .audio, sample.isValid else { return }
-        if locked({ paused || stopping }) { return }
-        guard let buffer = pcmBuffer(from: sample) else {
-            debugLog("system audio buffer could not be read")
-            return
+    private func systemBuffer(_ buffer: AVAudioPCMBuffer) {
+        let skip: Bool = locked {
+            lastSystem = Date()
+            systemSeen = true
+            return paused || stopping
         }
+        if skip { return }
+        announceIfReady()
         guard let data = systemConverter.convert(buffer) else {
             debugLog("system audio conversion failed for \(buffer.format)")
             return
@@ -385,14 +451,9 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         if !data.isEmpty { writeFrame(FRAME_SYSTEM, data) }
     }
 
-    func stream(_ stream: SCStream, didStopWithError error: Error) {
-        if locked({ stopping || paused }) { return }
-        fail("system audio stopped: \(error.localizedDescription)", code: 3)
-    }
-
     private func announceIfReady() {
         let name: String? = locked {
-            guard let pending = pendingAnnounce, micSeen, systemStarted else { return nil }
+            guard let pending = pendingAnnounce, micSeen, systemSeen else { return nil }
             pendingAnnounce = nil
             return pending
         }
@@ -418,20 +479,21 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
             if pendingAnnounce != nil {
                 // Starting or resuming: audio has not flowed yet.
                 if Date().timeIntervalSince(phaseStarted) > START_LIMIT_S {
-                    return "no microphone audio within \(Int(START_LIMIT_S)) s of starting"
+                    let missing = [micSeen ? nil : "microphone", systemSeen ? nil : "system"]
+                        .compactMap { $0 }.joined(separator: " or ")
+                    return "no \(missing) audio within \(Int(START_LIMIT_S)) s of starting"
                 }
                 return nil
             }
-            if wantMic && Date().timeIntervalSince(lastMic) > MIC_SILENCE_LIMIT_S {
-                return "no microphone audio for \(Int(MIC_SILENCE_LIMIT_S)) s"
+            if wantMic && Date().timeIntervalSince(lastMic) > SILENCE_LIMIT_S {
+                return "no microphone audio for \(Int(SILENCE_LIMIT_S)) s"
+            }
+            if wantSystem && Date().timeIntervalSince(lastSystem) > SILENCE_LIMIT_S {
+                return "no system audio for \(Int(SILENCE_LIMIT_S)) s"
             }
             return nil
         }
         if let problem = problem { fail(problem, code: 3) }
-        healthTicks += 1
-        if wantSystem && healthTicks % 10 == 0 && !locked({ paused || stopping }) {
-            refreshApps()
-        }
     }
 
     // ---- commands from the parent ----
@@ -454,7 +516,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         locked { paused = true }
         Task {
-            await self.stopSources()
+            self.stopSources()
             event("paused")
         }
     }
@@ -470,7 +532,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         Task {
             do {
-                try await self.startSources()
+                try self.startSources()
             } catch {
                 fail("could not resume capture: \(error.localizedDescription)", code: 3)
             }
@@ -487,7 +549,7 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
         if already { return }
         watchdog?.cancel()
         Task {
-            await self.stopSources()
+            self.stopSources()
             event("stopped")
             exit(0)
         }

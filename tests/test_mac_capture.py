@@ -466,6 +466,44 @@ class PermissionsTest(CaptureCase):
         self.assertEqual(len(calls), 3)
 
 
+    def test_unknown_system_audio_permission_counts_as_denied(self):
+        # The helper answers "unknown" when macOS's permission check cannot be loaded (Q47):
+        # recording must never start on a guess.
+        with mock.patch.dict(os.environ, {"FAKE_MMCAPTURE_PERMS":
+                                          '{"microphone": "granted", "system_audio": "unknown"}'}):
+            capture = MacCapture(self.audio, self.keys, helper=FAKE, run=_run_fake)
+            self.assertEqual(capture.permissions(),
+                             {"microphone": GRANTED, "system_audio": DENIED})
+
+
+class AudioOnlyHelperTest(unittest.TestCase):
+    """Q47: system audio through a Core Audio tap, audio only. ScreenCaptureKit needs a video
+    stream, so macOS showed MeetingMind as sharing the screen and badged every window."""
+    NATIVE = Path(__file__).resolve().parent.parent / "native" / "macos"
+
+    def test_helper_uses_a_process_tap_not_screen_capture(self):
+        src = (self.NATIVE / "mmcapture.swift").read_text()
+        self.assertIn("AudioHardwareCreateProcessTap", src)
+        self.assertIn("monoGlobalTapButExcludeProcesses", src)
+        for gone in ("import ScreenCaptureKit", "SCStream", "CGPreflightScreenCaptureAccess",
+                     "CGRequestScreenCaptureAccess"):
+            self.assertNotIn(gone, src)
+
+    def test_both_bundles_explain_the_audio_capture_permission(self):
+        import plistlib
+        for name in ("Info.plist", "MenuBar-Info.plist"):
+            with open(self.NATIVE / name, "rb") as f:
+                info = plistlib.load(f)
+            self.assertIn("NSAudioCaptureUsageDescription", info, name)
+            self.assertIn("NSMicrophoneUsageDescription", info, name)
+
+    def test_builds_target_the_first_macos_with_process_taps(self):
+        scripts = Path(__file__).resolve().parent.parent / "scripts"
+        for name in ("build_mmcapture.sh", "build_menubar.sh"):
+            text = (scripts / name).read_text()
+            self.assertIn("-apple-macos14.2", text, name)
+            self.assertNotIn("macos13.0", text, name)
+
 # ---- the engine driving real capture code ------------------------------------------------
 
 class EngineWithMacCaptureTest(CaptureCase):

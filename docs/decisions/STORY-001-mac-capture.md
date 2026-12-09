@@ -107,6 +107,14 @@ Python encrypts with `cryptography`, key in the OS store via `keyring`).
 virtual audio drivers such as BlackHole (every user installs a driver and changes sound
 settings).
 
+**Changed 2026-12-09 (Q47, docs/decisions/2026-12-09-real-meeting-findings.md):** system audio
+now comes from a Core Audio process tap (macOS 14.2+), not ScreenCaptureKit. ScreenCaptureKit
+needs a video stream, so macOS showed MeetingMind as sharing the screen and put a badge over
+every window's close buttons for the whole call. The tap is audio only; its permission is
+"System Audio Recording Only". The reasons for a Swift helper above still hold (Core Audio taps
+are as far out of Python's reach), and the helper's pipe protocol did not change. macOS 13 to
+14.1 are no longer supported.
+
 ## Q6. Is there an alternative to the Swift helper already installed on our systems?
 
 **Answer.** No. Nothing built into macOS records the other people in the call. Checked on the

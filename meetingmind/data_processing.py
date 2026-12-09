@@ -29,9 +29,10 @@ FIELDS = ("id", "data", "where", "destination", "status", "purpose", "stored", "
 FLOWS: List[Dict] = [
     {"id": "call-audio", "data": "Call audio (what the other people on the call say)",
      "where": LOCAL, "destination": None, "status": BUILT,
-     "purpose": "Captured from the call app's audio output by the mmcapture helper, once "
-                "macOS permissions are granted and a consent record is written for the "
-                "meeting.",
+     "purpose": "Captured from what your Mac plays (every app's sound except MeetingMind's "
+                "own) by the mmcapture helper, through a Core Audio tap: audio only, never "
+                "the screen. Only once macOS permissions are granted and a consent record is "
+                "written for the meeting.",
      "stored": "<data dir>/audio/<meeting_id>/system_audio-*.mma",
      "protection": "Encrypted (AES-256-GCM). The key is kept in the macOS Keychain."},
     {"id": "mic-audio", "data": "Your microphone audio",

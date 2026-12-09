@@ -28,7 +28,7 @@
 // are for tests.
 //
 // Permissions: the app runs `meetingmind permissions --json` at launch, when the menu opens and
-// every PERMS_RECHECK_S. If the microphone or system audio (Screen & System Audio Recording) is
+// every PERMS_RECHECK_S. If the microphone or system audio (System Audio Recording Only) is
 // not allowed, the icon shows a warning, the menu says "Not recording: permissions missing" and
 // offers "Grant permissions…": that shows the macOS prompts, then opens System Settings at the
 // first permission still missing. The watcher keeps running either way; it already refuses to
@@ -80,6 +80,8 @@ let PERM_NAMES = ["microphone": "microphone", "system_audio": "system audio"]
 let PERM_ORDER = ["microphone", "system_audio"]
 let PERM_SETTINGS = [
     "microphone": "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+    // System audio is a Core Audio tap (Q47): its "System Audio Recording Only" list sits in the
+    // Screen & System Audio Recording pane, which this anchor opens.
     "system_audio": "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
 ]
 let NO_ALERTS = ProcessInfo.processInfo.environment["MM_NO_ALERTS"] != nil
@@ -1071,7 +1073,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             NSWorkspace.shared.open(URL(string: url)!)
             self.tell("Allow MeetingMind in System Settings",
                       "Still missing: \(names). In Privacy & Security, turn MeetingMind on under "
-                      + "Microphone and under Screen & System Audio Recording. If macOS offers "
+                      + "Microphone, and under Screen & System Audio Recording in the \"System Audio "
+                      + "Recording Only\" list. If macOS offers "
                       + "\"Quit & Reopen\", choose it. The menu updates within a minute.")
         }
     }

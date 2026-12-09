@@ -6,5 +6,7 @@
   <key>CFBundleName</key><string>MeetingMind capture</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>MeetingMind records your side of a call so it can be transcribed. It records only after a call is detected and consent is in place.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>MeetingMind records what the other people on a call say, from your Mac's sound output, so it can be transcribed. It records only after a call is detected and consent is in place.</string>
 </dict>
 </plist>

@@ -18,7 +18,7 @@ is coming.
 
 | Data | Status | Why | Stored | Protection |
 |---|---|---|---|---|
-| Call audio (what the other people on the call say) | built | Captured from the call app's audio output by the mmcapture helper, once macOS permissions are granted and a consent record is written for the meeting. | `<data dir>/audio/<meeting_id>/system_audio-*.mma` | Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. |
+| Call audio (what the other people on the call say) | built | Captured from what your Mac plays (every app's sound except MeetingMind's own) by the mmcapture helper, through a Core Audio tap: audio only, never the screen. Only once macOS permissions are granted and a consent record is written for the meeting. | `<data dir>/audio/<meeting_id>/system_audio-*.mma` | Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. |
 | Your microphone audio | built | Captured alongside the call audio so your side of the call is included. | `<data dir>/audio/<meeting_id>/microphone-*.mma` | Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. |
 | Which call apps are running and whether call audio is flowing | built | Read every few seconds to notice that a call started or ended. | Not stored. Only the platform name (e.g. zoom) is kept with the meeting record. | Held in memory only. |
 | Meeting records, consent answers, capture gaps, audit trail | built | Shows what was recorded, when, and with whose consent. | `<data dir>/meetingmind.db` (SQLite) | Not encrypted. Holds times, platform names and events; no audio or words. |

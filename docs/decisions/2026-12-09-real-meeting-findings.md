@@ -40,6 +40,20 @@ menu-bar indicator named MeetingMind, and the badges went when the call ended. T
 whether the badge could be removed and confirmed: audio only. To be built after STORY-006 is
 closed, as its own commit under the capture story.
 
+**Built (2026-12-09 evening, under STORY-001):** `native/macos/mmcapture.swift` now makes one
+mono global tap that excludes only the helper itself (`CATapDescription(monoGlobalTapButExcludeProcesses:)`),
+read through a private aggregate device that holds only the tap. Not tied to an output device,
+so headphones do not stop it, and it hears browser helper processes without the old per-app
+list. The pipe protocol is unchanged, so `meetingmind/mac_capture.py` is unchanged. Two things
+to know:
+- macOS has no public call to check or ask for "System Audio Recording Only". The helper loads
+  the TCC framework's own preflight and request at run time; if they ever cannot be loaded it
+  answers "unknown", which counts as not granted. Without the permission a tap delivers silence,
+  so this check is the only signal.
+- A tap delivers buffers all the time, silence included (ScreenCaptureKit delivered only while
+  something played). System audio now has the same 5-second "no audio" watchdog as the
+  microphone, and its byte positions now follow the clock.
+
 ## Q48: What to do about echo? (open, for the user)
 
 **What happened:** 316 of 412 "You" lines repeated a "Remote" line spoken at the same moment.

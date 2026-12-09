@@ -9,13 +9,16 @@
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1</string>
   <key>CFBundleVersion</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.2</string>
   <!-- A menu-bar app: no Dock icon, no main window (REQ-026, "run quietly"). -->
   <key>LSUIElement</key><true/>
-  <!-- The watcher it starts records through mmcapture, so macOS asks for the microphone in
-       this app's name. -->
+  <!-- The watcher it starts records through mmcapture, so macOS asks for the microphone and
+       for system audio (System Audio Recording Only, a Core Audio tap; 14.2+) in this app's
+       name. -->
   <key>NSMicrophoneUsageDescription</key>
   <string>MeetingMind records your side of a call so it can be transcribed. It records only after a call is detected and consent is in place.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>MeetingMind records what the other people on a call say, from your Mac's sound output, so it can be transcribed. It records only after a call is detected and consent is in place.</string>
   <!-- scripts/build_menubar.sh adds MMRepoRoot and MMPython here at build time. -->
 </dict>
 </plist>

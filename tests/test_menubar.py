@@ -153,6 +153,8 @@ class MenuBarAppTest(unittest.TestCase):
         self.assertEqual(info["CFBundleIdentifier"], "com.meetingmind.app")
         self.assertEqual(info["MMRepoRoot"], str(REPO))
         self.assertIn("NSMicrophoneUsageDescription", info)
+        self.assertIn("NSAudioCaptureUsageDescription", info)   # system audio, Q47
+        self.assertEqual(info["LSMinimumSystemVersion"], "14.2")  # process taps
 
     def test_shows_icon_and_starts_the_watcher_in_automatic_mode(self):
         app = self.start("--startup", "automatic")
