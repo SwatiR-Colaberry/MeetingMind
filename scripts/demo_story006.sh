@@ -3,6 +3,7 @@
 #
 #   scripts/demo_story006.sh            make the audio, then run the demo
 #   scripts/demo_story006.sh --audio    only make the audio files (to copy you.m4a to a phone)
+#   scripts/demo_story006.sh --speak    no phone: you read the "You" lines aloud when prompted
 #
 # Setup (see docs/demo/STORY-006-demo.md):
 #   - headphones on the Mac, so the microphone does not hear the "Remote" voice;
@@ -11,6 +12,7 @@
 # the "You" lines into the microphone (-> "You"). A separate data folder keeps your real
 # meetings and audit trail untouched; it borrows your downloaded whisper models.
 set -euo pipefail
+zmodload zsh/datetime                       # EPOCHREALTIME, for the --speak prompts
 REPO=${0:A:h:h}
 OUT=${DEMO_DIR:-$HOME/MeetingMind-demo}
 DATA=$OUT/data
@@ -50,11 +52,14 @@ for who, name in (("You", "you"), ("Remote", "remote")):
     t = tracks[who]; t.extend(b"\0" * (end - len(t)))
     with wave.open(os.path.join(out, name + ".wav"), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(bytes(t))
+with open(os.path.join(out, "you_lines.tsv"), "w") as f:   # the prompts for --speak
+    f.writelines("%s\t%s\n" % (start, text) for start, who, text in LINES if who == "You")
 subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", os.path.join(out, "you.wav"),
                 os.path.join(out, "you.m4a")], check=True, timeout=60)
 print("audio: %s/remote.wav (Mac) and %s/you.m4a (phone), %.0f s each" % (out, out, end / 32000))
 EOF
 [[ "${1:-}" == "--audio" ]] && exit 0
+SPEAK=0; [[ "${1:-}" == "--speak" ]] && SPEAK=1
 LENGTH=$(python3 -c "import wave;w=wave.open('$OUT/remote.wav');print(int(w.getnframes()/w.getframerate())+1)")
 
 # ---- 2. record, watch the live transcript, play "Remote" ------------------------------------
@@ -62,6 +67,13 @@ cd "$REPO"
 LOG=$OUT/record.log
 python3 -m meetingmind --data-dir "$DATA" record --label story6-demo --platform zoom > "$LOG" 2>&1 &
 REC=$!
+LIVE=""
+cleanup() {                                 # on any early exit, do not leave a recorder running
+  [[ -n "$LIVE" ]] && kill $LIVE 2>/dev/null
+  kill -INT $REC 2>/dev/null && wait $REC 2>/dev/null
+  return 0
+}
+trap cleanup EXIT
 MID=""
 for _ in {1..40}; do                        # up to 20 s for capture to start
   MID=$(grep -oE "RECORDING [0-9a-f-]+" "$LOG" | awk '{print $2}' || true)
@@ -73,9 +85,25 @@ if [[ -z "$MID" ]]; then
   echo "recording did not start:"; cat "$LOG"; kill $REC 2>/dev/null || true; exit 1
 fi
 echo "recording meeting $MID"
-echo ">>> START THE PHONE NOW (you.m4a). The Mac starts the Remote voice in 3 s."
+open -g -a "QuickTime Player"               # AppleScript fails with -600 until QuickTime is running
+for _ in {1..20}; do pgrep -xq "QuickTime Player" && break; sleep 0.5; done
+pgrep -xq "QuickTime Player" || { echo "QuickTime Player did not start"; exit 1; }
+sleep 1
+if (( SPEAK )); then
+  echo ">>> Read each line marked SAY aloud as it appears. Starting in 3 s; your first line:"
+  echo ">>>   $(head -n 1 "$OUT/you_lines.tsv" | cut -f2)"
+else
+  echo ">>> START THE PHONE NOW (you.m4a). The Mac starts the Remote voice in 3 s."
+fi
 sleep 3
 osascript -e "tell application \"QuickTime Player\" to play (open POSIX file \"$OUT/remote.wav\")" >/dev/null
+if (( SPEAK )); then                        # same clock as remote.wav, so the turns line up
+  ( t0=$EPOCHREALTIME
+    while IFS=$'\t' read -r at text; do
+      wait_s=$(( at - (EPOCHREALTIME - t0) )); (( wait_s > 0 )) && sleep $wait_s
+      echo ">>> SAY: $text"
+    done < "$OUT/you_lines.tsv" ) &
+fi
 python3 -m meetingmind --data-dir "$DATA" live --meeting "$MID" &
 LIVE=$!
 sleep $LENGTH
@@ -83,6 +111,7 @@ osascript -e 'tell application "QuickTime Player" to close every document saving
 kill -INT $REC                              # same as Ctrl+C: stop and save
 wait $REC || true
 wait $LIVE || true
+trap - EXIT
 
 # ---- 3. what was saved ------------------------------------------------------------------------
 echo; echo "== record log"; cat "$LOG"

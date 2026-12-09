@@ -26,6 +26,11 @@ echo cancellation yet).
 5. Watch the lines appear. After ~35 s it stops recording by itself (like Ctrl+C), then prints
    the saved transcript and its `transcript.saved` audit line.
 
+**No phone?** Run `scripts/demo_story006.sh --speak` instead, with earphones on the Mac. Do not
+play `you.m4a` on the Mac itself: anything the Mac plays is recorded as Remote, and its microphone
+hears its own speakers, so both voices would appear under both names. With `--speak` the script
+shows each You line as `>>> SAY: ...` at its moment; read it aloud into the microphone.
+
 The demo uses its own data folder, `~/MeetingMind-demo/data`, so your real meetings and audit
 trail are not touched. It borrows your downloaded whisper models.
 
@@ -82,4 +87,7 @@ the meeting is where these get better.
   Audio Recording to the terminal (System Settings > Privacy & Security), then run it again.
 - No `You` lines: the phone was too quiet or too far from the microphone.
 - `Remote` words also appear as `You`: the Mac's speakers are on; use headphones.
+- `QuickTime Player got an error: Application isn't running (-600)`: fixed; the script now
+  opens QuickTime and waits for it before playing. If it still appears, open QuickTime once, then
+  run the script again.
 - `transcript.unavailable`: no whisper model found in `~/Library/Application Support/MeetingMind/models`.
