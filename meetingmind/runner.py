@@ -24,7 +24,7 @@ import sys
 import threading
 import traceback
 import webbrowser
-from typing import Callable, Optional
+from typing import Callable, Dict, List, Optional
 
 from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
                        ProcessDetector)
@@ -36,7 +36,7 @@ from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
 from . import (autostart, data_processing, delete_meeting, manual_record, review_server,
-               transcript, transcription_settings)
+               transcript, transcription_settings, user_requests)
 from .store import PLATFORMS, Store
 
 
@@ -47,7 +47,8 @@ def default_data_dir() -> str:
 def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
              max_ticks: Optional[int] = None, log=sys.stderr,
              parent_alive: Optional[Callable[[], bool]] = None,
-             show_state: Optional[Callable[[], None]] = None) -> int:
+             show_state: Optional[Callable[[], None]] = None,
+             handle_requests: Optional[Callable[[], None]] = None) -> int:
     """Ticks until stop is set. A failing tick is logged and written to the audit trail once
     per distinct error (not every few seconds), and the loop carries on.
 
@@ -57,7 +58,10 @@ def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
 
     show_state, when given, publishes the activity indicator (STORY-004) after every tick,
     whether the tick worked or not, and once more after capture is stopped on the way out, so
-    the file never keeps saying "recording" after a clean quit."""
+    the file never keeps saying "recording" after a clean quit.
+
+    handle_requests, when given, acts on the menu-bar app's requests (Stop recording) just
+    before every tick; a failure there is handled like a failing tick."""
     ticks, last_error, recording = 0, None, set()
     last_show_error = [None]
 
@@ -95,6 +99,8 @@ def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
                 break
             ticks += 1
             try:
+                if handle_requests is not None:
+                    handle_requests()
                 engine.tick()
                 now = set(capture.active())
                 for meeting_id in sorted(now - recording):
@@ -178,6 +184,25 @@ def parent_check(parent_pid: Optional[int], getppid=os.getppid) -> Optional[Call
     return lambda: getppid() == parent_pid
 
 
+def watch_parent(parent_alive: Optional[Callable[[], bool]], stop: threading.Event,
+                 every_s: float = 1.0, log=sys.stderr) -> Optional[threading.Thread]:
+    """For record --parent-pid: set stop once the menu-bar app is gone, so a recording started
+    from its menu never goes on without its icon (the same rule as the watcher)."""
+    if parent_alive is None:
+        return None
+
+    def check() -> None:
+        while not stop.wait(every_s):
+            if not parent_alive():
+                print("[MeetingMind] parent gone: the menu-bar app is no longer running; "
+                      "stopping the recording", file=log)
+                stop.set()
+
+    t = threading.Thread(target=check, name="parent-watch", daemon=True)
+    t.start()
+    return t
+
+
 def log_startup(store, mode: str, log=None) -> None:
     """One app.started line per launch, saying how it was started (STORY-002 trust criterion).
     "automatic" only comes from the login LaunchAgent (autostart.py); anything else is manual.
@@ -186,6 +211,24 @@ def log_startup(store, mode: str, log=None) -> None:
         raise ValueError("startup mode must be one of %s" % ", ".join(STARTUP_MODES))
     store.audit("app.started", "ok", None, {"startup": mode, "pid": os.getpid()})
     print("[MeetingMind] started (%s)" % mode, file=log or sys.stderr)
+
+
+def handle_requests(engine, store, data_dir: str, log=sys.stderr, now=None) -> List[Dict]:
+    """Acts on the menu-bar app's requests (STORY-046, Q3). Each one gets one audit line
+    (keyed by its id) naming what it stopped, which may be nothing."""
+    done = []
+    for req in user_requests.take_requests(data_dir, store, now=now, log=log):
+        if req["action"] == "stop":
+            ended = engine.stop_by_user()
+            print("[MeetingMind] Stop recording chosen in the menu: %s"
+                  % ("ended %s" % ", ".join(ended) if ended
+                     else "no detected call was being recorded"), file=log)
+            store.audit("user.stop_requested", "ok",
+                        detail={"id": req["id"], "requested_at": req["requested_at"],
+                                "ended": ended},
+                        event_key="request:%s" % req["id"])
+            done.append({"id": req["id"], "action": "stop", "ended": ended})
+    return done
 
 
 def cmd_run(a) -> int:
@@ -201,9 +244,10 @@ def cmd_run(a) -> int:
         capture.prepare()
         perms = capture.permissions()
         print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
-        open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()}
-        engine = Engine(store, choose_detector(capture.helper, open_calls=open_calls), capture,
-                        Notifier(store, outbox_dir(a.data_dir)))
+        open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()
+                      if not manual_record.is_manual(m)}
+        detector = choose_detector(capture.helper, open_calls=open_calls)
+        engine = Engine(store, detector, capture, Notifier(store, outbox_dir(a.data_dir)))
         stop = threading.Event()
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.set())
@@ -213,7 +257,9 @@ def cmd_run(a) -> int:
         run_loop(engine, capture, store, a.interval, stop,
                  parent_alive=parent_check(a.parent_pid),
                  show_state=lambda: indicator.publish(
-                     current_state(store, capture, a.data_dir)))
+                     current_state(store, capture, a.data_dir),
+                     calls_using_mic=getattr(detector, "mic_platforms", None)),
+                 handle_requests=lambda: handle_requests(engine, store, a.data_dir))
     finally:
         if capture is not None:
             capture.close()                 # wait for the last transcripts to be saved
@@ -231,6 +277,7 @@ def cmd_record(a) -> int:
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
+    watch_parent(parent_check(a.parent_pid), stop)
     try:
         ended = manual_record.record(store, capture, stop,
                                      sources=manual_record.sources_for(a.mic_only),
@@ -530,6 +577,8 @@ def main(argv=None) -> int:
     m.add_argument("--label", default=None, help="a name for this recording")
     m.add_argument("--platform", default="discord", choices=PLATFORMS)
     m.add_argument("--mic-only", action="store_true", help="record only your microphone")
+    m.add_argument("--parent-pid", type=int, default=None,
+                   help="stop when this process (the menu-bar app) is gone")
     m.set_defaults(func=cmd_record)
     lv = sub.add_parser("live", help="show the transcript of the meeting being recorded")
     lv.add_argument("--meeting", default=None, help="meeting id (default: the current one)")

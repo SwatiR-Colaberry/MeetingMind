@@ -30,7 +30,7 @@ import os
 import sys
 import uuid
 from contextlib import contextmanager
-from typing import Dict, Iterator, Optional, Set
+from typing import Dict, Iterator, List, Optional, Set
 
 from .adapters import RECORDING
 from .store import format_ts
@@ -171,8 +171,11 @@ class Indicator:
         else:
             self.state, self.since = None, None
 
-    def publish(self, state: str) -> Optional[Dict]:
-        """Write the file; return the audit line if the state changed, else None."""
+    def publish(self, state: str, calls_using_mic: Optional[List[str]] = None) -> Optional[Dict]:
+        """Write the file; return the audit line if the state changed, else None.
+
+        calls_using_mic: the call apps (platforms) with the microphone running, for the menu's
+        Start recording (STORY-046, Q6); None when unknown. Not audited: it is not a state."""
         if state not in STATES:
             raise ValueError("unknown indicator state %r" % state)
         entry = None
@@ -182,7 +185,8 @@ class Indicator:
                   % (self.state or "none", state, entry["recorded_at"]), file=self.log)
             self.state, self.since = state, entry["recorded_at"]
         self._write({"state": state, "since": self.since,
-                     "written_at": format_ts(self.store.clock.now())})
+                     "written_at": format_ts(self.store.clock.now()),
+                     "calls_using_mic": calls_using_mic})
         return entry
 
     def _write(self, data: Dict) -> None:

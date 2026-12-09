@@ -208,6 +208,10 @@ class AudioActivityDetector:
         self.monotonic = monotonic or time.monotonic
         self.wall = wall or time.time
         self._calls: Dict[str, dict] = {}   # platform -> {"id", "app", "last_input"}
+        # Platforms whose app has the microphone running at the last poll, excluded ones
+        # (Discord) included; None until a poll worked or after one failed. The menu offers
+        # Start recording only while this is not empty (STORY-046, Q6).
+        self.mic_platforms: Optional[List[str]] = None
         for platform, call_id in (open_calls or {}).items():
             # Counted as just heard: if the call is really over, the grace period ends it.
             self._calls[platform] = {"id": call_id, "app": platform,
@@ -229,6 +233,7 @@ class AudioActivityDetector:
 
     def poll(self) -> List[CallSignal]:
         now = self.monotonic()
+        self.mic_platforms = None           # unknown until this reading works
         mic: Dict[str, str] = {}            # platform -> app, microphone running now
         sound: Set[str] = set()             # platforms with any audio running now
         for row in self._activity():
@@ -245,6 +250,7 @@ class AudioActivityDetector:
                 if s.in_call:               # Zoom's CptHost: in a call even if muted
                     mic.setdefault(s.platform, s.app)
                     sound.add(s.platform)
+        self.mic_platforms = sorted(mic)
         for platform, app in mic.items():
             call = self._calls.get(platform)
             if call is None:

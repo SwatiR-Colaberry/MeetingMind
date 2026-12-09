@@ -27,9 +27,19 @@ MIC_ONLY_NOTE = ("Microphone only: your own voice. Use earphones so other people
 MIC_ONLY_NOTICE = "only the user's own microphone is recorded; no other participant's audio"
 
 
+MANUAL_CALL_PREFIX = "manual-"
+
+
 def manual_call_id(now: Optional[datetime] = None) -> str:
     now = now or datetime.now(timezone.utc)
-    return "manual-%s" % now.strftime("%Y%m%dT%H%M%SZ")
+    return MANUAL_CALL_PREFIX + now.strftime("%Y%m%dT%H%M%SZ")
+
+
+def is_manual(meeting: Dict) -> bool:
+    """A meeting the record command owns (it runs in its own process). The watcher must leave
+    it alone: it has no call signal for it, so it would otherwise end it after end_silence_s
+    while the audio is still being recorded."""
+    return str(meeting.get("call_id") or "").startswith(MANUAL_CALL_PREFIX)
 
 
 def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,

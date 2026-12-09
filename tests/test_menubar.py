@@ -23,7 +23,9 @@ REPO = Path(__file__).resolve().parent.parent
 # $MM_TEST_PERMS (both granted if it does not exist), or fails if MM_TEST_PERMS_FAIL is set;
 # with --request and MM_TEST_REQUEST_GRANTS set, it grants both (the user said yes).
 # "data-processing" runs the real command, fails if MM_TEST_DP_FAIL is set, or prints nothing
-# if MM_TEST_DP_EMPTY is set. Anything else is the watcher.
+# if MM_TEST_DP_EMPTY is set. "record" (Start recording in the menu) appends its arguments to
+# $MM_TEST_ARGS.record and runs until SIGTERM ("TERM" appended), or fails at once if
+# MM_TEST_RECORD_FAIL is set. Anything else is the watcher.
 GRANTED_JSON = '{"microphone": "granted", "system_audio": "granted"}'
 FAKE_WATCHER = """#!/bin/sh
 if [ "$5" = data-processing ]; then
@@ -40,6 +42,12 @@ if [ "$5" = permissions ]; then
   if [ -n "$MM_TEST_PERMS_FAIL" ]; then echo "cannot check permissions: test" >&2; exit 1; fi
   if [ -f "$MM_TEST_PERMS" ]; then cat "$MM_TEST_PERMS"; else echo '%(granted)s'; fi
   exit 0
+fi
+if [ "$5" = record ]; then
+  echo "$*" >> "$MM_TEST_ARGS.record"
+  if [ -n "$MM_TEST_RECORD_FAIL" ]; then echo "NOT RECORDING: permission missing: test" >&2; exit 1; fi
+  trap 'echo TERM >> "$MM_TEST_ARGS.record"; exit 0' TERM
+  while true; do sleep 0.1; done
 fi
 trap 'echo TERM >> "$MM_TEST_ARGS"; exit 0' TERM
 echo "$@" > "$MM_TEST_ARGS"

@@ -18,6 +18,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED, PAUSED,
                        RECORDING, STOPPED, UNSUPPORTED)
+from .manual_record import is_manual
 from .notify import gap_reminder_text
 
 LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
@@ -120,8 +121,8 @@ class Engine:
         self._dismissed &= seen_calls
 
         for meeting in self.store.open_meetings():
-            if meeting["id"] in live:
-                continue
+            if meeting["id"] in live or is_manual(meeting):
+                continue                    # a manual recording ends when its process says so
             state = self._state(meeting["id"], now)
             if (now - state.last_active).total_seconds() >= self.settings.end_silence_s:
                 self._end(meeting["id"], "no call audio and no in-call state for %ds"
@@ -283,13 +284,29 @@ class Engine:
         self.store.end_meeting(meeting_id, "not a meeting", final_status="done")
         self._calls.pop(meeting_id, None)
 
+    # ---- the user stops recording from the menu bar (STORY-046, Q3) ------------------
+
+    def stop_by_user(self) -> List[str]:
+        """End every call this watcher is handling, now, keeping what was recorded. Each call
+        is then ignored until it is over (like "not a meeting"), so it is not detected again
+        while the user is still in it. Manual recordings are not ours: their process stops
+        them. Returns the meetings ended; none is fine (nothing was being recorded here)."""
+        ended = []
+        for meeting in self.store.open_meetings():
+            if is_manual(meeting):
+                continue
+            self._dismissed.add((meeting["platform"], meeting["call_id"]))
+            self._end(meeting["id"], "stopped by user", stop_reason="stopped by the user")
+            ended.append(meeting["id"])
+        return ended
+
     # ---- the end of a call (D4, P3) --------------------------------------------------
 
-    def _end(self, meeting_id: str, reason: str) -> None:
+    def _end(self, meeting_id: str, reason: str, stop_reason: str = "call ended") -> None:
         was_capturing = self.capture.state(meeting_id) != STOPPED
         stopped = self._halt(meeting_id, stop=True)
         if was_capturing and stopped:
-            self.store.audit("capture.stopped", "ok", meeting_id, {"reason": "call ended"},
+            self.store.audit("capture.stopped", "ok", meeting_id, {"reason": stop_reason},
                              event_key="%s:capture_stopped" % meeting_id)
         self.store.end_meeting(meeting_id, reason)
         self._calls.pop(meeting_id, None)

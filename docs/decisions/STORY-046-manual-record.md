@@ -37,3 +37,62 @@ For the 2026-12-01 Discord call the user records only their own voice, during th
   closes (`capture.resumed`). After 3 failed restarts it stops trying, says NOT RECORDING, and
   the gap closes when the user presses Ctrl+C.
 - Fixed on the way: a dead helper being replaced was never reaped (one zombie per restart).
+
+## Q3. Can the app itself start and stop a recording? (2026-12-09)
+
+Asked after the first real Zoom call with the rebuilt app: the red dot stayed on for about a
+minute after leaving, and the user is always in a muted Discord call (a company rule), which
+MeetingMind never detects (`excluded_apps = ("discord",)`, engine.py).
+
+**Decision (user).** Both, from the menu bar, for any call:
+
+- **Start recording…** for a call MeetingMind does not detect (Discord and the like). It runs
+  the same manual recording as `meetingmind record`, as a child of the app (`--parent-pid`, so
+  it never records on after the app is gone). Platform `other`: the app cannot tell which call
+  app it is. Offered only while nothing is recording.
+- **Stop recording** ends what is recording now: the app's own manual recording (SIGTERM, the
+  same as Ctrl+C), or a detected call (Zoom). For a detected call the app leaves a request file
+  in `<data dir>/requests/`; the watcher acts on it at its next tick, ends the meeting
+  ("stopped by user"), and ignores that call until it is over, so it is not picked up again
+  while the user is still in it. A request older than 30 s is dropped with an audit line, so a
+  click while the watcher was down cannot stop a later call.
+
+## Q4. What does Start ask first? (2026-12-09)
+
+**Decision (user).** Ask every time, with the same two choices as the terminal command (Q1, Q2):
+"Both sides: everyone on the call agreed" (reminder, `confirmed_by_user`) or "Only my voice"
+(microphone only, `own_voice_only`), or Cancel.
+
+## Q5. Why does the red dot stay on after a call, and can it end sooner? (2026-12-09)
+
+**Answer.** After the in-call signal goes, a call stays open for 60 s (`end_silence_s`), because
+some apps switch the microphone off while muted and a mute must not split one meeting. What is
+known: Meet in a browser, Webex and most desktop apps keep the microphone on while muted; some
+browser apps with a "true" software mute switch it off. Zoom does not need the wait: its
+in-call process (CptHost) runs until the user leaves, muted or not.
+
+**Decision.** Open: the user may measure their other call apps first (a probe that prints which
+apps hold the microphone). Recommended: Zoom ends a few seconds after its in-call process goes;
+other apps keep 60 s until measured. Stop recording (Q3) ends any call at once meanwhile.
+
+## Q6. Should Start be offered when no call app is in a call? (2026-12-09)
+
+Asked after trying Start with only Discord open: Start was offered whatever was running, and
+recorded the microphone call or no call. STORY-046 lists "start without a detected meeting" as
+a failure path.
+
+**Decision (user).** Offer Start only while a call app or browser has the microphone running
+(Discord included: it is not auto-detected, but it is a call). Otherwise it is greyed out:
+"Start recording… (no call app is using the microphone)".
+
+- The watcher already reads which apps hold the microphone every tick; it now writes the call
+  apps among them into `indicator.json` (`calls_using_mic`), which the app reads every second.
+  No extra process when the menu opens.
+- Unknown is not "no call": when the watcher is not reporting, its reading failed, or it is the
+  process-list fallback (no microphone information), Start stays offered.
+- Found on the way: the menu enables its items itself, so `isEnabled = false` was ignored
+  (also for "Grant permissions…" while waiting for macOS). Greying out is now done in
+  `validateMenuItem`.
+
+Also seen: a recording of 11 s stopped from the menu showed no grey dot. Expected: its
+transcript was finished within the same second, and the menu checks the state once a second.

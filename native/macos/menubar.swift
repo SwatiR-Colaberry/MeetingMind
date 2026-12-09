@@ -39,7 +39,8 @@
 //
 // Test switches: MM_NO_ALERTS (no windows, no System Settings), MM_PERMS_RECHECK_S, MM_ALERT_SHOW_S, and
 // MM_TEST_HOOKS, with which SIGUSR1 stands in for choosing "Grant permissions…" and SIGUSR2
-// for "Data processing…".
+// for "Data processing…", and <data dir>/test-menu-action ("start" or "stop") for Start and
+// Stop recording, whose consent answer then comes from MM_TEST_RECORD_CHOICE.
 //
 // Where things are: Info.plist keys MMRepoRoot and MMPython (set by scripts/build_menubar.sh),
 // overridable with the environment variables MM_REPO, MM_PYTHON and MM_DATA_DIR (used by
@@ -85,6 +86,7 @@ let PERM_SETTINGS = [
     "system_audio": "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
 ]
 let NO_ALERTS = ProcessInfo.processInfo.environment["MM_NO_ALERTS"] != nil
+let TEST_HOOKS = ProcessInfo.processInfo.environment["MM_TEST_HOOKS"] != nil
 let AGENT_PLIST = FileManager.default.homeDirectoryForCurrentUser.path
     + "/Library/LaunchAgents/com.meetingmind.agent.plist"   // see meetingmind/autostart.py
 
@@ -222,12 +224,14 @@ func parseUTC(_ text: String) -> Date? {
 }
 
 /// One reading of indicator.json: the state with its write time, or why it cannot be used.
-func parseIndicator(_ data: Data) -> (state: String, writtenAt: Date)? {
+/// callsOnMic: the call apps with the microphone running (STORY-046, Q6); nil when the watcher
+/// cannot tell (no reading, or an older watcher that does not write it).
+func parseIndicator(_ data: Data) -> (state: String, writtenAt: Date, callsOnMic: [String]?)? {
     guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
           let state = obj["state"] as? String, INDICATOR_STATES.contains(state),
           let written = obj["written_at"] as? String, let at = parseUTC(written)
     else { return nil }
-    return (state, at)
+    return (state, at, obj["calls_using_mic"] as? [String])
 }
 
 // ---- notifications (STORY-003) -------------------------------------------------------------
@@ -436,12 +440,18 @@ final class StateBadge {
 // ---- the app -------------------------------------------------------------------------------
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
+                         NSMenuItemValidation,
                          UNUserNotificationCenterDelegate {
     let mode: String
     var statusItem: NSStatusItem!
     var statusLine: NSMenuItem!
     var restartItem: NSMenuItem!
     var grantItem: NSMenuItem!
+    var startRecItem: NSMenuItem!
+    var stopRecItem: NSMenuItem!
+    var recorder: Process?                              // a recording started from the menu
+    var stoppingRecorder = false
+    var callsOnMic: [String]? = nil                     // nil: unknown (see parseIndicator)
     var loginItem: NSMenuItem!
     var missingPerms: [String]? = nil                   // nil: not checked yet, or unknown
     var checkingPerms = false
@@ -478,6 +488,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
                                keyEquivalent: "")
         grantItem.isHidden = true
         menu.addItem(grantItem)
+        startRecItem = NSMenuItem(title: "Start recording…", action: #selector(startRecordingChosen),
+                                  keyEquivalent: "")
+        menu.addItem(startRecItem)
+        stopRecItem = NSMenuItem(title: "Stop recording", action: #selector(stopRecordingChosen),
+                                 keyEquivalent: "")
+        stopRecItem.isHidden = true
+        menu.addItem(stopRecItem)
         menu.addItem(NSMenuItem.separator())
         loginItem = NSMenuItem(title: "Start at login", action: #selector(toggleLogin),
                                keyEquivalent: "")
@@ -505,6 +522,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             [weak self] _ in
             self?.checkOutbox()
             self?.checkIndicator()
+            self?.checkTestMenuAction()
         }
         // Also in the modal modes: a message window (runModal) must not freeze notifications or
         // the indicator. Found in the STORY-004 demo: with the hidden-icon window open, a
@@ -841,6 +859,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     func menuWillOpen(_ menu: NSMenu) {
         refreshLoginItem()
+        refreshRecordItems()
         checkPermissions()                              // the menu updates when it answers
     }
 
@@ -987,6 +1006,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         let fm = FileManager.default
         var state: String? = nil
         var why = ""
+        var fresh: [String]? = nil                      // only a fresh file says who uses the mic
         let grace = now.timeIntervalSince(started) <= INDICATOR_STALE_S
         if !fm.fileExists(atPath: indicatorPath) {
             if !grace { state = "unknown"; why = "no indicator.json since the watcher started" }
@@ -999,10 +1019,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
                 why = "indicator.json last written \(Int(age)) s ago (says \(r.state))"
             } else {
                 state = r.state
+                fresh = r.callsOnMic
             }
         } else {
             state = "unknown"
             why = "indicator.json cannot be read"
+        }
+        if fresh != callsOnMic {
+            callsOnMic = fresh
+            log("call apps using the microphone: " + (fresh.map {
+                $0.isEmpty ? "none" : $0.joined(separator: ", ") } ?? "unknown"))
+            refreshRecordItems()
         }
         if state != indicatorState {
             indicatorState = state
@@ -1039,6 +1066,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     /// The watcher is running: say whether it can record.
     func showWatchingState() {
+        refreshRecordItems()
         if let s = indicatorState, s != "off", let look = INDICATOR_LOOK[s] {
             // Activity wins over the permissions line: a live recording is never hidden.
             setIcon(look)
@@ -1157,6 +1185,203 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         }
     }
 
+    // ---- Start and Stop recording from the menu (STORY-046, decisions Q3 and Q4) --------------
+    //
+    // Start runs the manual recording (`meetingmind record`, the same as in a terminal) as a
+    // child of this app, after the user says who agreed. Stop ends that child with SIGTERM (its
+    // Ctrl+C), or, for a call the watcher detected, leaves a request file the watcher acts on at
+    // its next tick (<data dir>/requests/, meetingmind/user_requests.py).
+
+    /// Recording now, as far as the app knows: its own child, or the watcher says so.
+    var recordingNow: Bool {
+        recorder != nil || indicatorState == "recording" || indicatorState == "paused"
+    }
+
+    /// Q6: Start is offered only while a call app (Discord included) has the microphone
+    /// running. Known to be none: greyed out, saying why. Unknown (the watcher is not reporting,
+    /// or cannot see the microphone): offered, since nothing says there is no call.
+    var noCallOnMic: Bool { callsOnMic?.isEmpty == true }
+
+    func refreshRecordItems() {
+        guard startRecItem != nil else { return }
+        startRecItem.isHidden = recordingNow
+        startRecItem.title = noCallOnMic
+            ? "Start recording… (no call app is using the microphone)" : "Start recording…"
+        stopRecItem.isHidden = !recordingNow
+        stopRecItem.title = stoppingRecorder ? "Stopping…" : "Stop recording"
+    }
+
+    /// The menu enables items itself (autoenablesItems), which ignores isEnabled: say here which
+    /// are greyed out.
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item === startRecItem { return !recordingNow && !noCallOnMic }
+        if item === stopRecItem { return !stoppingRecorder }
+        if item === grantItem { return !granting }
+        return true
+    }
+
+    @objc func startRecordingChosen() {
+        if recordingNow {
+            log("Start recording chosen while already recording; nothing started")
+            return
+        }
+        if noCallOnMic {
+            // The item is greyed out then; this is for anything that calls it anyway.
+            log("Start recording refused: no call app is using the microphone")
+            return
+        }
+        log("Start recording chosen by the user")
+        askWhoAgreed { [weak self] choice in
+            guard let self = self else { return }
+            switch choice {
+            case "both": self.startRecorder(micOnly: false)
+            case "mine": self.startRecorder(micOnly: true)
+            default: log("Start recording cancelled; nothing recorded")
+            }
+        }
+    }
+
+    /// "both", "mine" or "cancel". With MM_NO_ALERTS (tests) the answer comes from
+    /// MM_TEST_RECORD_CHOICE, and is "cancel" without it: never record without an answer.
+    func askWhoAgreed(_ then: @escaping (String) -> Void) {
+        if NO_ALERTS {
+            let choice = ProcessInfo.processInfo.environment["MM_TEST_RECORD_CHOICE"] ?? "cancel"
+            log("who agreed: \(choice) (not asked: MM_NO_ALERTS)")
+            then(choice)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = "Start recording this call?"
+        alert.informativeText = "Both sides records your microphone and the call's sound: only "
+            + "when everyone on the call agreed. Tell them it is being recorded.\n\n"
+            + "Only my voice records your microphone alone. Use earphones so other people's "
+            + "voices do not reach it."
+        alert.addButton(withTitle: "Both sides: everyone agreed")
+        alert.addButton(withTitle: "Only my voice")
+        alert.addButton(withTitle: "Cancel")
+        present(alert) { r in
+            then(r == .alertFirstButtonReturn ? "both"
+                 : r == .alertSecondButtonReturn ? "mine" : "cancel")
+        }
+    }
+
+    func startRecorder(micOnly: Bool) {
+        guard recorder == nil else { return }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: python)
+        // --parent-pid: if this app dies, the recording stops; it never goes on unseen.
+        var args = ["-m", "meetingmind", "--data-dir", dataDir, "record", "--platform", "other",
+                    "--label", "Started from the menu bar", "--parent-pid", String(getpid())]
+        if micOnly { args.append("--mic-only") }
+        p.arguments = args
+        p.currentDirectoryURL = URL(fileURLWithPath: repoRoot)
+        var env = ProcessInfo.processInfo.environment
+        env["PYTHONUNBUFFERED"] = "1"
+        p.environment = env
+        p.standardOutput = logHandle
+        p.standardError = logHandle
+        p.terminationHandler = { [weak self] proc in
+            DispatchQueue.main.async { self?.recorderEnded(proc) }
+        }
+        do {
+            try p.run()
+        } catch {
+            log("could not start the recording (\(python) in \(repoRoot)): \(error)")
+            tell("Recording did not start", "Nothing was recorded. The log says why:\n" + logPath)
+            return
+        }
+        recorder = p
+        stoppingRecorder = false
+        log("recording started from the menu (\(micOnly ? "only my voice" : "both sides")), "
+            + "pid \(p.processIdentifier)")
+        refreshRecordItems()
+    }
+
+    func recorderEnded(_ p: Process) {
+        let asked = stoppingRecorder
+        recorder = nil
+        stoppingRecorder = false
+        let code = p.terminationStatus
+        log("recording from the menu ended (exit \(code)\(asked ? ", stopped by the user" : ""))")
+        refreshRecordItems()
+        if quitting { return }
+        if code != 0 {
+            // e.g. a permission is missing: the record command ended the meeting and said why.
+            tell("Recording did not start or stopped early",
+                 "MeetingMind is not recording this call. The log says why:\n" + logPath)
+        } else if !asked {
+            tell("Recording stopped", "The recording started from the menu has stopped. "
+                 + "The log says why:\n" + logPath)
+        }
+    }
+
+    @objc func stopRecordingChosen() {
+        log("Stop recording chosen by the user")
+        if let r = recorder, r.isRunning {
+            stoppingRecorder = true
+            refreshRecordItems()
+            r.terminate()                               // SIGTERM: stops capture and saves
+            log("stopping the recording started from the menu (pid \(r.processIdentifier))")
+            return
+        }
+        guard watcher != nil else {
+            log("Stop recording: the watcher is not running, so it is not recording a call")
+            tell("Nothing to stop", "MeetingMind is not watching, so it is not recording a call.")
+            return
+        }
+        do {
+            let id = try writeRequest("stop")
+            log("Stop recording: asked the watcher to end the call (request \(id))")
+        } catch {
+            log("Stop recording: could not ask the watcher: \(error)")
+            tell("Could not stop recording",
+                 "Quit MeetingMind to stop it. The log says why:\n" + logPath)
+        }
+    }
+
+    /// One JSON file per request, written under a temp name and renamed, so the watcher never
+    /// reads half a file. The format is meetingmind/user_requests.py's.
+    func writeRequest(_ action: String) throws -> String {
+        let fm = FileManager.default
+        let dir = dataDir + "/requests"
+        try fm.createDirectory(atPath: dir, withIntermediateDirectories: true,
+                               attributes: [.posixPermissions: 0o700])
+        let id = UUID().uuidString.lowercased()
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+        let body: [String: String] = ["id": id, "action": action,
+                                      "requested_at": f.string(from: Date())]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let tmp = dir + "/." + id + ".tmp"
+        try data.write(to: URL(fileURLWithPath: tmp))
+        try fm.moveItem(atPath: tmp, toPath: dir + "/" + id + ".json")
+        return id
+    }
+
+    /// MM_TEST_HOOKS: <data dir>/test-menu-action holding "start" or "stop" stands in for
+    /// choosing that menu item (the menu cannot be clicked from a test).
+    func checkTestMenuAction() {
+        guard TEST_HOOKS else { return }
+        let path = dataDir + "/test-menu-action"
+        guard let data = FileManager.default.contents(atPath: path),
+              let action = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        do {
+            try FileManager.default.removeItem(atPath: path)
+        } catch {
+            log("test hook: could not remove \(path) (\(error)); not acting on it")
+            return                                      // acting would repeat every second
+        }
+        log("test hook: \(action)")
+        switch action {
+        case "start": startRecordingChosen()
+        case "stop": stopRecordingChosen()
+        default: log("test hook: unknown action \(action)")
+        }
+    }
+
     // ---- a second launch ---------------------------------------------------------------------
 
     /// A second copy (a double-click while this one runs) cannot take the lock and exits; it
@@ -1226,6 +1451,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
 
     func watcherEnded(_ p: Process) {
         watcher = nil
+        refreshRecordItems()
         if indicatorState != nil {
             // Nothing reports the state now; the warning icon below takes over.
             log("indicator shown: none (the watcher stopped; it said \(indicatorState!))")
@@ -1280,6 +1506,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     @objc func quit() {
         if quitting { return }
         quitting = true
+        if let r = recorder, r.isRunning {
+            // SIGTERM is Ctrl+C for it: it stops capture and saves. Not killed if slow: it is
+            // already stopping, and --parent-pid stops it anyway once this app is gone.
+            log("quitting: stopping the recording started from the menu")
+            r.terminate()
+            let deadline = Date().addingTimeInterval(QUIT_WAIT_S)
+            while r.isRunning && Date() < deadline { usleep(50_000) }
+            if r.isRunning { log("the recording is still saving; it finishes on its own") }
+        }
         if let p = watcher, p.isRunning {
             log("quitting: stopping the watcher")
             p.terminate()                               // SIGTERM: it records its quit gap

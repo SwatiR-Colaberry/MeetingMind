@@ -1781,9 +1781,22 @@
           "passed": false
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
+      "files_touched": [
+        "meetingmind/user_requests.py",
+        "meetingmind/engine.py",
+        "meetingmind/runner.py",
+        "meetingmind/manual_record.py",
+        "meetingmind/adapters.py",
+        "meetingmind/indicator.py",
+        "native/macos/menubar.swift",
+        "docs/decisions/STORY-046-manual-record.md"
+      ],
+      "tests_added": [
+        "tests/test_menu_recording.py",
+        "tests/test_menubar_recording.py",
+        "tests/test_menubar.py"
+      ],
+      "notes": "Start/Stop recording from the menu bar (decisions Q3, Q4, Q6). Start asks who agreed every time and is offered only while a call app (Discord included) uses the microphone; Stop ends a menu recording or asks the watcher (requests/ folder, taken once, 30 s expiry) to end the detected call. Fixed: the watcher ended a manual recording after 60 s. Q5 (shorter end delay) still open. Criteria not yet confirmed.",
       "updated_at": null,
       "verification": {
         "state": "not_started",
