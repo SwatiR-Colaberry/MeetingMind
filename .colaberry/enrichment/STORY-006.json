@@ -3,8 +3,8 @@
   "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
   "storyId": "STORY-006",
   "projectTruthBaseRevision": 1,
-  "observedAt": "2026-12-08T11:30:00Z",
-  "sourceCommitSha": "70f35fd1847c7753b3c014d166fd97f25cc85930",
+  "observedAt": "2026-12-09T11:30:00Z",
+  "sourceCommitSha": "2d7276b15ff114f1b7415ecdb805c2ca7412d1d6",
   "factProposals": [
     {
       "dimension": "systems",
@@ -57,6 +57,21 @@
       "statement": "Timestamps are positions in the meeting's recorded audio, not wall-clock time, and continue across capture restarts and MeetingMind restarts.",
       "rationale": "They then line up with the encrypted audio files (for replay in STORY-007), and a restart never overwrites or re-times the earlier part.",
       "evidence": "meetingmind/live_session.py"
+    },
+    {
+      "statement": "whisper-cli is looked for on PATH and then in /opt/homebrew/bin, /usr/local/bin and /opt/local/bin.",
+      "rationale": "Apps started from the Dock or at login get a PATH without Homebrew, so the first real meeting on the menu-bar app was recorded with no live transcript.",
+      "evidence": "meetingmind/transcription_settings.py"
+    },
+    {
+      "statement": "After a restart, a transcript counts time from the end of the meeting's recorded audio, even when that audio has no transcript; a transcript whose times are already wrong is repaired with an audited, repeatable 'retime' command that keeps the old file.",
+      "rationale": "In the first real meeting every line pointed 52.8 minutes too early, so replay played the wrong words.",
+      "evidence": "meetingmind/retime.py"
+    },
+    {
+      "statement": "System audio will be captured audio-only with Core Audio process taps instead of ScreenCaptureKit (user's decision, Q47; confirmed again 2026-12-09 after the window badges were seen).",
+      "rationale": "ScreenCaptureKit needs a video stream, so macOS shows MeetingMind as sharing the screen and badges every window over its close buttons; process taps record sound only and drop the Screen Recording permission.",
+      "evidence": "docs/decisions/2026-12-09-real-meeting-findings.md"
     }
   ],
   "limitations": [
@@ -77,8 +92,12 @@
       "evidence": "docs/demo/STORY-006-demo.md"
     },
     {
-      "statement": "Criterion 1 has not yet been shown on the real app with a real microphone and call audio; the demo script for it is ready.",
-      "evidence": "scripts/demo_story006.sh"
+      "statement": "While recording, system audio is taken through ScreenCaptureKit, so macOS 27 marks every window as captured (a badge over its close and minimise buttons) for the whole call; the switch to audio-only Core Audio process taps is decided (Q47) but not built.",
+      "evidence": "docs/decisions/2026-12-09-real-meeting-findings.md"
+    },
+    {
+      "statement": "Without headphones about three in four 'You' lines in a real call repeated a simultaneous 'Remote' line (echo); how to handle it is open (Q48).",
+      "evidence": "docs/decisions/2026-12-09-real-meeting-findings.md"
     }
   ],
   "demonstrationEvidence": [
@@ -105,6 +124,18 @@
     {
       "kind": "file",
       "ref": "docs/demo/STORY-006-demo.md"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_retime.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_transcription_settings.py"
+    },
+    {
+      "kind": "file",
+      "ref": "scripts/demo_story006.sh"
     }
   ],
   "measurementEvents": []

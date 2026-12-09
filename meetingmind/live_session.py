@@ -174,6 +174,15 @@ class TranscribingCapture:
         of the meeting's recorded audio, or every line points at the wrong audio (2026-12-08:
         52.8 min off). Returns ([], positions) or None when nothing was recorded before."""
         positions = self._recorded_bytes(meeting_id)
+        if positions is None and self._has_recorded_parts(meeting_id):
+            # Earlier audio exists but cannot be measured: the times will start at 0 and may
+            # not match the audio. Say so in the audit trail, not only in the log.
+            self._audit("transcript.gap", "error", meeting_id,
+                        {"reason": "the meeting's earlier audio could not be measured; the "
+                                   "transcript's times start at 0 and may not match the audio",
+                         "after_ms": None, "earlier_segments": 0, "times": "unknown"},
+                        "transcript.gap:%s:unmeasured" % meeting_id)
+            return None
         if not positions or not any(positions.values()):
             return None
         after = {src: b * 1000 // audio_store.BYTES_PER_SECOND
@@ -187,6 +196,12 @@ class TranscribingCapture:
                      "times": "from the recorded audio"},
                     "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
         return [], positions
+
+    def _has_recorded_parts(self, meeting_id: str) -> bool:
+        audio_dir = getattr(self.inner, "audio_dir", None)
+        folder = os.path.join(audio_dir, meeting_id) if isinstance(audio_dir, str) else None
+        return bool(folder and os.path.isdir(folder)
+                    and any(n.endswith(".mma") for n in os.listdir(folder)))
 
     def _recorded_bytes(self, meeting_id: str) -> Optional[Dict[str, int]]:
         """Audio already recorded for this meeting, per source, from capture's encrypted files.

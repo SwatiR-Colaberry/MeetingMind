@@ -34,6 +34,12 @@ permission granted once (tccutil reset after rebuild).
 
 Note: Zoom and Discord were also listed as sharing that night; their own indicators are theirs.
 
+**Seen again, and confirmed (user, 2026-12-09 afternoon):** during the STORY-006 restart check
+(a short Zoom call), every window showed the blue badge over its close and minimise buttons; the
+menu-bar indicator named MeetingMind, and the badges went when the call ended. The user asked
+whether the badge could be removed and confirmed: audio only. To be built after STORY-006 is
+closed, as its own commit under the capture story.
+
 ## Q48: What to do about echo? (open, for the user)
 
 **What happened:** 316 of 412 "You" lines repeated a "Remote" line spoken at the same moment.

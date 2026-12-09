@@ -316,6 +316,24 @@ class RealCaptureCrashTests(Case):
         self.assertEqual(gap["after_ms"], heard)
         self.assertIn("not transcribed", gap["reason"])
 
+    def test_unreadable_earlier_audio_is_audited_not_silently_timed_from_zero(self):
+        """Close-out review: audio recorded before a restart that cannot be measured (a
+        damaged part, a key that will not open it) left the transcript counting from 0 with
+        only a log line, the 2026-12-08 wrong-times bug again. It must be in the audit trail."""
+        cap = self.wrap()
+        self.inner.audio_dir, self.inner.keystore = os.path.join(self.dir, "audio"), object()
+        os.makedirs(os.path.join(self.dir, "audio", self.mid))
+        with open(os.path.join(self.dir, "audio", self.mid, "microphone-001.mma"), "wb") as f:
+            f.write(b"not an audio part")
+        cap.start(self.mid, ["microphone"])
+        cap.stop(self.mid)
+        cap.close(timeout_s=10)
+        gaps = self.entries("transcript.gap")
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["status"], "error")
+        self.assertIn("could not be measured", gaps[0]["detail"]["reason"])
+        self.assertIsNone(gaps[0]["detail"]["after_ms"])
+
     def test_a_fresh_meeting_still_starts_at_zero(self):
         cap = self.wrap()
         self.inner.audio_dir, self.inner.keystore = os.path.join(self.dir, "audio"), object()
