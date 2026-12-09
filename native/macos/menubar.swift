@@ -181,17 +181,37 @@ let INDICATOR_STALE_S: Double = {
     return 10.0
 }()
 let INDICATOR_STATES = ["recording", "paused", "transcribing", "off"]
-struct Look { let symbol: String; let red: Bool; let fallback: String; let text: String }
+/// The small mark shown to the LEFT of the waveform for an activity state. Decided 2026-12-08:
+/// swapping the whole icon for a full-size symbol was too big, so the waveform always stays.
+/// nil in a Look: its symbol is shown on its own (the warning triangle).
+enum Marker: String { case redDot = "red dot", pauseMark = "pause mark", greyDot = "grey dot" }
+struct Look {
+    let symbol: String; var marker: Marker? = nil; let red: Bool; let fallback: String
+    let text: String
+}
 let INDICATOR_LOOK: [String: Look] = [
-    "recording": Look(symbol: "record.circle.fill", red: true, fallback: "● REC",
+    "recording": Look(symbol: "waveform", marker: .redDot, red: true, fallback: "● REC",
                       text: "● Recording"),
-    "paused": Look(symbol: "pause.circle", red: false, fallback: "MM ||",
+    "paused": Look(symbol: "waveform", marker: .pauseMark, red: false, fallback: "MM ||",
                    text: "Paused: not recording"),
-    "transcribing": Look(symbol: "text.bubble", red: false, fallback: "MM …",
+    "transcribing": Look(symbol: "waveform", marker: .greyDot, red: false, fallback: "MM …",
                          text: "Transcribing on this Mac"),
     "unknown": Look(symbol: "exclamationmark.triangle", red: false, fallback: "MM?",
                     text: "State unknown: the watcher is not reporting (see log)"),
 ]
+
+/// The marker as a small coloured glyph. Text, not an image: text colours are resolved when
+/// drawn, so the pause mark follows light and dark menu bars like the template waveform does.
+func markerTitle(_ marker: Marker) -> NSAttributedString {
+    let glyph: String, color: NSColor, size: CGFloat
+    switch marker {
+    case .redDot: glyph = "●"; color = .systemRed; size = 8
+    case .greyDot: glyph = "●"; color = .systemGray; size = 8
+    case .pauseMark: glyph = "❚❚"; color = .labelColor; size = 6
+    }
+    return NSAttributedString(string: glyph, attributes: [
+        .font: NSFont.systemFont(ofSize: size), .foregroundColor: color])
+}
 
 func parseUTC(_ text: String) -> Date? {
     let f = DateFormatter()
@@ -1106,26 +1126,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
                      text: warning ? "MeetingMind: not watching" : "MeetingMind"))
     }
 
-    /// Only recording is coloured (red); everything else follows light and dark menu bars.
+    /// The symbol always follows light and dark menu bars (template); an activity state adds a
+    /// small marker to its left, and only the recording dot is red.
     func setIcon(_ look: Look) {
         guard let button = statusItem.button else { return }
         let name = look.symbol
-        var image = NSImage(systemSymbolName: name,
+        let image = NSImage(systemSymbolName: name,
                             accessibilityDescription: "MeetingMind: " + look.text)
-        if look.red {
-            image = image?.withSymbolConfiguration(
-                NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
-            image?.isTemplate = false
-        } else {
-            image?.isTemplate = true
-        }
+        image?.isTemplate = true
         button.image = image
-        // Without an image the button would be zero-width, i.e. invisible: show text instead.
-        button.title = image == nil ? look.fallback : ""
-        if image == nil { log("icon image \(name) not available; showing text") }
-        if name != shownSymbol {
-            shownSymbol = name
-            log("icon: \(name)")
+        if image == nil {
+            // Without an image the button would be zero-width, i.e. invisible: show text instead.
+            button.imagePosition = .noImage
+            button.title = look.fallback
+            log("icon image \(name) not available; showing text")
+        } else if let marker = look.marker {
+            button.attributedTitle = markerTitle(marker)
+            button.imagePosition = .imageRight          // the title (marker) sits left of it
+        } else {
+            button.title = ""
+            button.imagePosition = .imageOnly
+        }
+        // VoiceOver reads the state, not the marker glyph ("black circle").
+        button.setAccessibilityLabel("MeetingMind: " + look.text)
+        let shown = image == nil ? "text \(look.fallback)"
+            : look.marker.map { "\(name) with \($0.rawValue)" } ?? name
+        if shown != shownSymbol {
+            shownSymbol = shown
+            log("icon: \(shown)")
         }
     }
 

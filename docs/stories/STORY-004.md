@@ -36,10 +36,10 @@ step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
 - [x] Given audio capture is active, when the user checks the application, then a clear indicator is visible.
-- [ ] Given transcription is active, when the user checks the application, then a clear indicator is visible.
-  Not ticked on purpose (decision D1, docs/decisions/STORY-004-indicator.md): the "transcribing"
-  state and its hook (`indicator.transcribing()`) are built and tested, but nothing transcribes
-  until STORY-006/008 calls the hook.
+- [x] Given transcription is active, when the user checks the application, then a clear indicator is visible.
+  Passed 2026-12-09: the live transcriber (STORY-006) sets the "transcribing" state; on a real
+  Zoom call the menu bar showed the grey dot while the transcript was finished (until then held
+  back by decision D1, docs/decisions/STORY-004-indicator.md).
 - [x] Trust: When the indicator changes state, an entry is logged with the current state and timestamp.
 
 When every box above is ticked, stop and show the demo.

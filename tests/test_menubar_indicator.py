@@ -7,6 +7,7 @@ started with a fake watcher that records nothing. The test plays the watcher's p
 Run with: python3 -m unittest discover -s tests -q"""
 import json
 import os
+import re
 import signal
 import time
 import unittest
@@ -48,34 +49,68 @@ class MenuBarIndicatorTest(unittest.TestCase):
     def shows(self, text):
         self.assertTrue(wait_for(lambda: text in self.log_text(), timeout=10), self.log_text())
 
-    def test_recording_shows_a_red_recording_icon(self):
+    def icons(self, after=None):
+        """The icon lines setIcon logged, whole ("waveform with red dot"), in order; with
+        after, only those logged after the last line containing that text."""
+        text = self.log_text()
+        if after is not None:
+            text = text.rsplit(after, 1)[1] if after in text else ""
+        return re.findall(r"icon: (.+)$", text, re.MULTILINE)
+
+    def shows_icon(self, icon, after=None):
+        self.assertTrue(wait_for(lambda: icon in self.icons(after), timeout=10), self.log_text())
+
+    # The waveform always stays; each activity state adds a small marker to its left.
+
+    def test_recording_shows_a_red_dot_beside_the_waveform(self):
         self.started()
         self.write("recording")
         self.shows("indicator shown: recording")
-        self.shows("icon: record.circle.fill")
+        self.shows_icon("waveform with red dot")
         self.shows("status: ● Recording")
 
     def test_paused_and_transcribing_are_shown(self):
         self.started()
         self.write("paused")
         self.shows("status: Paused: not recording")
-        self.shows("icon: pause.circle")
+        self.shows_icon("waveform with pause mark")
         self.write("transcribing")
         self.shows("status: Transcribing on this Mac")
-        self.shows("icon: text.bubble")
+        self.shows_icon("waveform with grey dot")
+
+    def test_the_waveform_is_never_replaced_while_active(self):
+        self.started()
+        for state, marker in (("recording", "red dot"), ("paused", "pause mark"),
+                              ("transcribing", "grey dot")):
+            self.write(state)
+            self.shows_icon("waveform with " + marker)
+        for icon in self.icons(after="permissions: all granted"):
+            self.assertTrue(icon == "waveform" or icon.startswith("waveform with "), icon)
 
     def test_indicator_goes_off_when_activity_stops(self):
         # Failure path: indicator remains on after activity stops.
         self.started()
         self.write("recording")
         self.shows("indicator shown: recording")
+        self.shows_icon("waveform with red dot")
         self.write("off")
         self.shows("indicator shown: off")
-        after = self.log_text().split("indicator shown: off", 1)[1]
-        self.assertTrue(wait_for(lambda: "icon: waveform" in
-                                 self.log_text().split("indicator shown: off", 1)[1]),
-                        self.log_text())
+        # The plain waveform, matched as a whole line: "waveform with red dot" must not count.
+        self.shows_icon("waveform", after="indicator shown: off")
+        after = self.log_text().rsplit("indicator shown: off", 1)[1]
         self.assertNotIn("indicator shown: recording", after)
+        self.assertEqual(self.icons()[-1], "waveform")
+
+    def test_no_marker_is_left_beside_the_warning_when_the_state_is_unknown(self):
+        # Failure path: the watcher stops reporting mid-recording. The red dot must not stay
+        # (it would claim a recording nobody confirms): the triangle replaces the whole icon.
+        self.started()
+        self.write("recording")
+        self.shows_icon("waveform with red dot")
+        self.write("recording", seconds_ago=60)
+        self.shows("indicator shown: unknown")
+        self.shows_icon("exclamationmark.triangle", after="indicator shown: unknown")
+        self.assertEqual(self.icons()[-1], "exclamationmark.triangle")
 
     def test_a_stale_file_shows_unknown_never_off(self):
         # The watcher stopped reporting while recording: the app must not claim "off".
