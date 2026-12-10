@@ -6,7 +6,7 @@ none, because it is context rather than work.
 
 | Requirement | Kind | Priority | Fulfilled by |
 |---|---|---|---|
-| REQ-001 | Functional | must | STORY-001, STORY-059 |
+| REQ-001 | Functional | must | STORY-001, STORY-059, STORY-L01 (local) |
 | REQ-002 | Functional | must | STORY-001, STORY-059 |
 | REQ-003 | Functional | must | STORY-006 |
 | REQ-004 | Functional | must | STORY-006 |

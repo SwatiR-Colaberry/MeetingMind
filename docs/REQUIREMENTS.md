@@ -271,7 +271,9 @@ Fulfilled by: STORY-050
 
 The system must automatically detect when a meeting or voice call starts on supported platforms such as Zoom, Google Meet, Microsoft Teams, Webex, Skype, and WhatsApp Desktop.
 
-Fulfilled by: STORY-001, STORY-059
+**Sharpened 2026-12-10:** One meeting per call. The microphone decides when a call stops; the meeting code (where the window title shows it) decides which call it is. The same code within 5 minutes is the same meeting, with a "left and rejoined" gap; a different code is a new meeting (Q8 in `docs/decisions/STORY-046-manual-record.md`).
+
+Fulfilled by: STORY-001, STORY-059, STORY-L01 (local)
 
 ## Notifications
 
