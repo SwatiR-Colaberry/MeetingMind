@@ -28,7 +28,7 @@
     },
     {
       "path": "artifacts/INDEX.md",
-      "sha256": "01d222b498747f5593b7a355497b8a95ecdfe2a9f935322eb1683ecb18598d78"
+      "sha256": "0d9d5e74f882fc1005523050ebc9a4576131b42d3a9fb8b54fe09e9e223ddfe1"
     },
     {
       "path": "artifacts/week-00/01-master-project-specification.docx",
@@ -133,6 +133,10 @@
     {
       "path": "artifacts/week-07/score-prompt.py",
       "sha256": "408455310af189621c54c446ccab8ba50be93276b0c9b2d0875dcfa50fec4abf"
+    },
+    {
+      "path": "artifacts/week-07/upload-test.zip",
+      "sha256": "d4673ce9b738af48d24e4655f8a04f345224fc162d6ee056cd8240ba20061dda"
     },
     {
       "path": "docs/DATA_CONTRACT.md",
