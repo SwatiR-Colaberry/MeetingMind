@@ -185,9 +185,11 @@ class AudioActivityDetector:
     or browser whose audio input is running is in a call. Works for every platform, Meet in a
     browser and Discord included, which the process list cannot tell apart from "app open".
 
-    One call keeps one call id while it lasts, and for grace_s after its microphone stops
-    (muting can stop the input), so a mute never splits a meeting in two. After that the next
-    microphone use is a new call. A ProcessDetector, when given, adds Zoom's in-call process
+    One call keeps one call id while it lasts, and for its grace period after its microphone
+    stops (muting can stop the input), so a mute never splits a meeting in two. After that the
+    next microphone use is a new call. The grace period is grace_for(platform) when given (the
+    engine's Settings.end_delay_s: short for apps that keep the microphone on while muted),
+    else grace_s. A ProcessDetector, when given, adds Zoom's in-call process
     as a second sign of a Zoom call.
 
     open_calls ({platform: call_id} of the meetings still open in the store) makes a restart
@@ -195,6 +197,7 @@ class AudioActivityDetector:
 
     def __init__(self, helper: str, runner: Callable[[str, float], str] = _run_audio_activity,
                  timeout_s: float = 3.0, retries: int = 2, grace_s: float = 60.0,
+                 grace_for: Optional[Callable[[str], float]] = None,
                  processes: Optional["ProcessDetector"] = None,
                  monotonic: Callable[[], float] = None, wall: Callable[[], float] = None,
                  open_calls: Optional[Dict[str, str]] = None):
@@ -204,6 +207,7 @@ class AudioActivityDetector:
         self.timeout_s = timeout_s
         self.retries = retries
         self.grace_s = grace_s
+        self.grace_for = grace_for
         self.processes = processes
         self.monotonic = monotonic or time.monotonic
         self.wall = wall or time.time
@@ -260,7 +264,8 @@ class AudioActivityDetector:
         signals = []
         for platform in sorted(self._calls):
             call = self._calls[platform]
-            if platform not in mic and now - call["last_input"] >= self.grace_s:
+            grace = self.grace_for(platform) if self.grace_for else self.grace_s
+            if platform not in mic and now - call["last_input"] >= grace:
                 del self._calls[platform]   # the call is over; the next one gets a new id
                 continue
             signals.append(CallSignal(platform=platform, call_id=call["id"], app=call["app"],

@@ -94,6 +94,22 @@ class AudioActivityDetectorTest(unittest.TestCase):
         self.h.t += 1
         self.assertNotEqual(self.d.poll()[0].call_id, first)
 
+    def test_the_grace_period_is_per_app_when_the_settings_give_it(self):
+        # STORY-046 Q5: Teams keeps the microphone on while muted, so its call closes after
+        # 5 s; a browser call may have its microphone off while muted, so it keeps 60 s.
+        d = self.h.detector(grace_for=Settings().end_delay_s)
+        self.h.set(("com.microsoft.teams2", True, True), ("com.google.Chrome.helper", True, True))
+        ids = {s.platform: s.call_id for s in d.poll()}
+        self.h.set()
+        self.h.t += 4
+        self.assertEqual(sorted(s.platform for s in d.poll()), ["other", "teams"])
+        self.h.t += 1
+        self.assertEqual([s.platform for s in d.poll()], ["other"])
+        self.h.set(("com.google.Chrome.helper", True, True))    # unmuted after 50 s
+        self.h.t += 45
+        [s] = d.poll()
+        self.assertEqual(s.call_id, ids["other"])
+
     def test_two_platforms_at_once_are_two_calls(self):
         self.h.set((DISCORD, True, True), ("us.zoom.xos", True, True))
         self.assertEqual(sorted(s.platform for s in self.d.poll()), ["discord", "zoom"])

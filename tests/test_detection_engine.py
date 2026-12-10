@@ -96,17 +96,44 @@ class StartTrustLineTests(EngineCase):
 class MeetingEndTests(EngineCase):
     """Given a meeting ends, when the system detects this, it stops capturing (D4)."""
 
-    def test_capture_stops_60_seconds_after_call_audio_and_in_call_state_are_gone(self):
+    def test_capture_stops_5_seconds_after_call_audio_and_in_call_state_are_gone(self):
+        # Zoom keeps the call signal while muted (CptHost), so leaving ends it at once (Q5).
         meeting = self.start_call()
         self.detector.signals = []
-        self.run_for(55)
+        self.run_for(4, step=1)
         self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
-        self.run_for(5)
+        self.run_for(1, step=1)
         ended = self.store.meeting(meeting["id"])
         self.assertEqual(self.capture.state(meeting["id"]), STOPPED)
         self.assertEqual(ended["status"], "processing")
-        self.assertEqual(ended["duration_s"], 60)
+        self.assertEqual(ended["duration_s"], 5)
         self.assertEqual(self.events(meeting["id"])[-2:], ["capture.stopped", "meeting.ended"])
+        self.assertEqual(self.store.entries(meeting["id"], "meeting.ended")[0]["detail"]
+                         .get("reason"), "no call audio and no in-call state for 5s")
+
+    def test_an_app_that_drops_the_mic_on_mute_keeps_its_call_for_60_seconds(self):
+        # A browser call: some call sites switch the microphone off while muted, so a mute
+        # of under a minute must not end the meeting (STORY-046 Q5).
+        meeting = self.start_call(CallSignal("other", "b-1", "Google Chrome", in_call=True))
+        self.detector.signals = []
+        self.run_for(55)
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+        self.detector.signals = [CallSignal("other", "b-1", "Google Chrome", in_call=True)]
+        self.run_for(5)                                 # unmuted: the same meeting goes on
+        self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
+        self.detector.signals = []
+        self.run_for(60)
+        self.assertEqual(self.capture.state(meeting["id"]), STOPPED)
+        self.assertEqual(self.store.meeting(meeting["id"])["duration_s"], 120)
+
+    def test_the_end_delay_is_per_app_and_must_be_positive(self):
+        s = Settings()
+        self.assertEqual([s.end_delay_s(p) for p in ("zoom", "teams", "other", "WhatsApp")],
+                         [5, 5, 60, 60])
+        with self.assertRaises(ValueError):
+            Settings(end_silence_s=0)
+        with self.assertRaises(ValueError):
+            Settings(mute_end_silence_s=-1)
 
     def test_a_window_left_open_after_the_call_still_ends_it(self):
         meeting = self.start_call()

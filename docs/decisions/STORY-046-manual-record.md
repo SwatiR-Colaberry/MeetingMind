@@ -71,9 +71,18 @@ known: Meet in a browser, Webex and most desktop apps keep the microphone on whi
 browser apps with a "true" software mute switch it off. Zoom does not need the wait: its
 in-call process (CptHost) runs until the user leaves, muted or not.
 
-**Decision.** Open: the user may measure their other call apps first (a probe that prints which
-apps hold the microphone). Recommended: Zoom ends a few seconds after its in-call process goes;
-other apps keep 60 s until measured. Stop recording (Q3) ends any call at once meanwhile.
+**Decision (user, 2026-12-10).** "Keep the recording on for a few seconds for all apps; only
+for apps that switch off the recording when they go on mute, keep the 60-second wait."
+
+- A call closes 5 s after its last call signal (`Settings.end_silence_s`), for Zoom, Teams,
+  Webex and Skype: Zoom through CptHost; the others warn "you are muted" when you speak, so
+  they keep the microphone running while muted.
+- 60 s (`mute_end_silence_s`) for `mic_off_when_muted = ("other", "whatsapp")`: a browser call
+  cannot be told apart by site, and some call sites switch the microphone off on mute;
+  WhatsApp is not measured. An app shown to keep its microphone on can be taken off the list.
+- One setting drives both waits: the detector's grace period (`grace_for=end_delay_s`) and the
+  engine's end-of-call rule, so the two cannot disagree.
+- Manual recordings are unchanged: they end only on Stop (Q3) or when their process exits.
 
 ## Q6. Should Start be offered when no call app is in a call? (2026-12-09)
 

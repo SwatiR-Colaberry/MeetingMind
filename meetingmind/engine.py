@@ -2,7 +2,8 @@
 
 Call tick() on a short interval. Each tick asks the detector which calls are running, starts
 capture for a new call once permissions and consent are in place, and ends a meeting when
-the end-of-call rule holds (D4): no call audio and no "in call" state for end_silence_s.
+the end-of-call rule holds (D4): no call audio and no "in call" state for that app's end delay
+(Settings.end_delay_s: a few seconds, or 60 s for apps that switch the microphone off on mute).
 
 Consent (C1, C2): a late joiner pauses capture for everyone, opens a capture gap and shows
 the private alert. Only the user's confirmation resumes it, never a timer. With the setting
@@ -38,7 +39,14 @@ class Settings:
     # microphone stays in use, so "in the room" cannot be told from "in a meeting"
     # (docs/decisions/STORY-001-mic-detection.md, Q1). Matched against platform or app name.
     excluded_apps: Tuple[str, ...] = ("discord",)
-    end_silence_s: float = 60.0
+    # How long a call stays open after its last call signal (D4; STORY-046 Q5). A few seconds
+    # for apps that keep the microphone running while muted: leaving the call ends the
+    # recording almost at once. mute_end_silence_s for apps that switch the microphone off on
+    # mute, or may (a browser hosts many call sites; WhatsApp is unmeasured): there a mute of
+    # under that long must not end the meeting and lose the other side's audio.
+    end_silence_s: float = 5.0
+    mute_end_silence_s: float = 60.0
+    mic_off_when_muted: Tuple[str, ...] = ("other", "whatsapp")
     max_start_attempts: int = 3
     max_stop_attempts: int = 3
     consent_notice: str = "consent notice shown to the call at the start"
@@ -46,6 +54,14 @@ class Settings:
     def __post_init__(self):
         if self.late_joiner not in LATE_JOINER_OPTIONS:
             raise ValueError("late_joiner must be one of %s" % (LATE_JOINER_OPTIONS,))
+        if self.end_silence_s <= 0 or self.mute_end_silence_s <= 0:
+            raise ValueError("end_silence_s and mute_end_silence_s must be positive")
+
+    def end_delay_s(self, platform: str) -> float:
+        """Seconds a call of this platform stays open after its last call signal."""
+        if platform.lower() in {p.lower() for p in self.mic_off_when_muted}:
+            return self.mute_end_silence_s
+        return self.end_silence_s
 
 
 @dataclass
@@ -124,9 +140,9 @@ class Engine:
             if meeting["id"] in live or is_manual(meeting):
                 continue                    # a manual recording ends when its process says so
             state = self._state(meeting["id"], now)
-            if (now - state.last_active).total_seconds() >= self.settings.end_silence_s:
-                self._end(meeting["id"], "no call audio and no in-call state for %ds"
-                          % self.settings.end_silence_s)
+            delay = self.settings.end_delay_s(meeting["platform"])
+            if (now - state.last_active).total_seconds() >= delay:
+                self._end(meeting["id"], "no call audio and no in-call state for %ds" % delay)
         self._stop_orphans()
 
     # ---- starting capture ------------------------------------------------------------

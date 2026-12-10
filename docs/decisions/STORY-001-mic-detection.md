@@ -31,6 +31,10 @@ Some apps stop the microphone input on mute. The call id is kept for 60 s after 
 stops (the engine's own end-of-call silence is also 60 s); within that, unmuting continues the
 same meeting. After it, the next microphone use is a new call with a new id.
 
+Changed 2026-12-10 (STORY-046 Q5): the 60 s now holds only for apps that switch the microphone
+off on mute, or may (browsers, WhatsApp: `Settings.mic_off_when_muted`). Every other app's call
+closes 5 s after its last call signal.
+
 ## D5. Zoom keeps its process check
 
 Zoom's CptHost exists exactly for the length of a meeting, even fully muted, so it is merged

@@ -123,6 +123,8 @@ The system must identify when a meeting ends and automatically stop capturing au
 
 **Sharpened 2026-11-30:** A call has ended when there has been no call audio for 60 seconds and the platform no longer reports the user in a call; an open gap closes at the call's end (SCENARIOS D4, P3).
 
+**Sharpened 2026-12-10 (STORY-046 Q5):** the wait is 5 seconds for call apps that keep the microphone running while muted, so the recording ends a few seconds after the user leaves; it stays 60 seconds for apps that switch the microphone off on mute, or may (calls in a browser, WhatsApp), so a mute does not end the meeting.
+
 Fulfilled by: STORY-001, STORY-059
 
 ### REQ-028 — Functional · must

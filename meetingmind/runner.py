@@ -30,7 +30,7 @@ from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
                        ProcessDetector)
 from .audio_store import KeyringKeyStore, read_audio, write_wav
 from .clock import SystemClock
-from .engine import Engine
+from .engine import Engine, Settings
 from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
@@ -158,11 +158,12 @@ def _with_transcription(capture, data_dir: str) -> TranscribingCapture:
                                default_factory(data_dir, store_factory))
 
 
-def choose_detector(helper: str, log=sys.stderr, open_calls=None):
+def choose_detector(helper: str, log=sys.stderr, open_calls=None, grace_for=None):
     """Microphone-use detection where the helper supports it (macOS 14+), with Zoom's in-call
     process as a second sign; otherwise the process list alone, which cannot see a call start
     in Discord, Teams or a browser. Says which one it picked."""
-    mic = AudioActivityDetector(helper, processes=ProcessDetector(), open_calls=open_calls)
+    mic = AudioActivityDetector(helper, processes=ProcessDetector(), open_calls=open_calls,
+                                grace_for=grace_for)
     try:
         mic.poll()
     except DetectorError as e:
@@ -246,8 +247,11 @@ def cmd_run(a) -> int:
         print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
         open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()
                       if not manual_record.is_manual(m)}
-        detector = choose_detector(capture.helper, open_calls=open_calls)
-        engine = Engine(store, detector, capture, Notifier(store, outbox_dir(a.data_dir)))
+        settings = Settings()
+        detector = choose_detector(capture.helper, open_calls=open_calls,
+                                   grace_for=settings.end_delay_s)
+        engine = Engine(store, detector, capture, Notifier(store, outbox_dir(a.data_dir)),
+                        settings)
         stop = threading.Event()
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.set())
