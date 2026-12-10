@@ -36,7 +36,7 @@ step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
 - [x] Given a meeting is detected, when I manually start transcription, then the system begins transcribing the meeting.
-- [ ] Given transcription is ongoing, when I pause transcription, then the system stops transcribing until resumed.
-- [ ] Trust: Given transcription is paused, when I resume transcription, then the system continues transcribing from where it left off.
+- [x] Given transcription is ongoing, when I pause transcription, then the system stops transcribing until resumed.
+- [x] Trust: Given transcription is paused, when I resume transcription, then the system continues transcribing from where it left off.
 
 When every box above is ticked, stop and show the demo.

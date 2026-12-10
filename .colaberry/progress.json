@@ -1774,11 +1774,11 @@
         },
         {
           "text": "Given transcription is ongoing, when I pause transcription, then the system stops transcribing until resumed.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: Given transcription is paused, when I resume transcription, then the system continues transcribing from where it left off.",
-          "passed": false
+          "passed": true
         }
       ],
       "files_touched": [
@@ -1805,8 +1805,8 @@
         "tests/test_audio_activity_detector.py",
         "tests/test_detection_engine.py"
       ],
-      "notes": "Menu bar: Start recording (asks who agreed every time, only while a call app uses the mic), Stop, Pause and Resume recording, for a recording started from the menu (SIGTERM/SIGUSR1/SIGUSR2 to its record child) and for a detected call (request files the watcher takes once). Criterion 1 passes: tests plus real use in the app on 2026-12-09 (Start recorded a call and its transcript finished). Criteria 2 and 3 (pause; resume in the same meeting) are built and pass 15 tests and a demo with a fake capture helper; left false until one pause/resume in the rebuilt app with the real helper. Failure paths: start without a call (greyed out, Q6); a forgotten pause reminds once after 5 min; Stop never restarts by itself for that call. Review fix: Stop/Pause for a terminal `record` used to do nothing silently; now the user is told. Q5: a call ends 5 s after it goes, 60 s for browsers and WhatsApp. Limit: the transcript does not yet mark the pause inline (the post-call gap reminder lists it).",
-      "updated_at": null,
+      "notes": "Menu bar: Start recording (asks who agreed every time, only while a call app uses the mic), Stop, Pause and Resume recording, for a recording started from the menu (SIGTERM/SIGUSR1/SIGUSR2 to its record child) and for a detected call (request files the watcher takes once). Criterion 1 passes: tests plus real use in the app on 2026-12-09 (Start recorded a call and its transcript finished). Criteria 2 and 3 (pause; resume in the same meeting) pass 15 tests and were checked in the rebuilt app on 2026-12-10 with the real helper, both for a recording started from the menu and for a detected Google Meet call: red dot -> pause mark -> red dot, one meeting, one closed 'user' capture gap ('paused by the user from the menu'). Failure paths: start without a call (greyed out, Q6); a forgotten pause reminds once after 5 min; Stop never restarts by itself for that call. Review fix: Stop/Pause for a terminal `record` used to do nothing silently; now the user is told. Q5: a call ends 5 s after it goes, 60 s for browsers and WhatsApp. Limit: the transcript does not yet mark the pause inline (the post-call gap reminder lists it).",
+      "updated_at": "2026-12-10T18:00:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

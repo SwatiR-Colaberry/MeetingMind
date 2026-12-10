@@ -129,3 +129,24 @@ and add them later.
 - A recording run by `meetingmind record` in a terminal cannot be paused or stopped from the
   menu; the user is told to use that terminal (review finding: Stop used to do nothing there
   and say nothing).
+
+## Real-app check of Pause and Resume (2026-12-10)
+
+In the rebuilt app, on a recording started from the menu and on a detected Google Meet call:
+red dot -> pause mark -> red dot, one meeting, one closed `user` capture gap ("paused by the
+user from the menu"). Criteria 2 and 3 are claimed from this.
+
+## Q8. Dropped calls and back-to-back calls (OPEN, R&D, 2026-12-10)
+
+How it works today (read from `meetingmind/adapters.py`, not yet tried live): calls are tracked
+per app. Calls in different apps are separate meetings. In the same app, if the microphone is
+quiet for longer than the end delay (5 s; 60 s for browsers and WhatsApp), the meeting ends and
+the next use of the microphone starts a new one. A shorter quiet spell keeps the same meeting.
+
+Two problems:
+- **Dropped by mistake:** leave a Zoom call and rejoin after 10 s, and you get two meetings.
+- **Back to back:** two Meet calls less than 60 s apart become one meeting. That trade-off was
+  accepted so that muting does not split a call. Telling the calls apart needs the tab title,
+  the URL or the call's own id (a new feature).
+
+The user wants R&D and a rule simple enough to explain to others. Not decided yet.
