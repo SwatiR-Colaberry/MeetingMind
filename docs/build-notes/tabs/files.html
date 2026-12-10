@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump new" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump new" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -204,7 +204,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -271,6 +271,28 @@
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">All three criteria passed, with notes.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-007.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
         <div class="filerow"><div class="fpath">docs/stories/STORY-007.md</div><div class="fdesc">All three boxes ticked.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 1/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r7">
+      <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/manual_record.py</div><div class="fdesc">The <code class="path">record</code> command: consent record (both sides or own voice), capture with capped restarts, and now pause and resume (a <code class="path">user</code> gap, the indicator&rsquo;s job file given back while paused, one reminder after 5 minutes). <code class="path">is_manual()</code> tells the watcher to leave it alone.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/user_requests.py</div><div class="fdesc">New. The app-to-watcher request files (<code class="path">stop</code>, <code class="path">pause</code>, <code class="path">resume</code>): written then renamed, taken once, dropped after 30&nbsp;s, bad ones set aside.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/engine.py</div><div class="fdesc"><code class="path">stop_by_user()</code>, <code class="path">pause_by_user()</code>, <code class="path">resume_by_user()</code>; the reminder for a long pause; <code class="path">Settings.end_delay_s()</code>: 5&nbsp;s, or 60&nbsp;s for apps that may drop the mic on mute.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc"><code class="path">record</code> command and its <code class="path">--parent-pid</code>; <code class="path">handle_requests()</code> each tick; SIGUSR1/SIGUSR2 to pause/resume; tells the user when the menu cannot act on a terminal recording.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/notify.py</div><div class="fdesc"><code class="path">remind_if_paused_long()</code>: one <code class="path">pause_reminder</code> per pause, keyed in the audit trail.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/adapters.py</div><div class="fdesc">The detector reports which call apps hold the microphone (<code class="path">mic_platforms</code>) and takes a per-app grace period (<code class="path">grace_for</code>).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/indicator.py</div><div class="fdesc"><code class="path">indicator.json</code> carries <code class="path">calls_using_mic</code> for the menu&rsquo;s Start.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/mac_capture.py, meetingmind/store.py</div><div class="fdesc">A dead helper is reaped when replaced; <code class="path">discord</code> and <code class="path">other</code> are platforms a meeting can have.</div></div>
+        <div class="filerow"><div class="fpath">native/macos/menubar.swift</div><div class="fdesc">Start, Stop, Pause and Resume recording; the who-agreed window; greying out through <code class="path">validateMenuItem</code>; signals to its own recording, request files for a detected call; banner titles for the new notes.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_pause_resume.py</div><div class="fdesc">New. Criteria 2 and 3 for both kinds of recording, the reminder, failed pause and resume, Stop while paused, the signals.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_menu_recording.py, tests/test_menubar_recording.py</div><div class="fdesc">New. The watcher&rsquo;s side (requests, Stop, calls on the mic) and the app&rsquo;s side (built app, stand-in recorder).</div></div>
+        <div class="filerow"><div class="fpath">tests/test_manual_record.py</div><div class="fdesc">New. The <code class="path">record</code> command against the stand-in capture helper.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-046-manual-record.md</div><div class="fdesc">The user&rsquo;s questions Q1&ndash;Q7 and their answers.</div></div>
+        <div class="filerow"><div class="fpath">docs/REQUIREMENTS.md, docs/decisions/STORY-001-mic-detection.md</div><div class="fdesc">The end-of-call rule sharpened: 5&nbsp;s, 60&nbsp;s for browsers and WhatsApp (Q5).</div></div>
       </div>
     </div>
 

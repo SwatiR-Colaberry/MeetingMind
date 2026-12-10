@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump new" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump new" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -142,7 +142,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="reliability-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span></div>
@@ -166,6 +166,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">None by itself. A failed Save is retried by the user with the same edit id, so its audit lines are not written twice; the same Save sent again changes nothing. Socket reads time out after 10&nbsp;s, so a stuck browser cannot hold the server.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">Audio that cannot play: the line says why and can still be corrected. Locked: lines read-only with the reason, still selectable and playable. Older copy: refused (409), the edits stay, Reload is offered. Disk or database failure: the file is unchanged, <code class="path">transcript.save_failed</code> is written if it can be, the edits stay, Save again. Unsaved edits ping the server so it does not stop as unused; if it has stopped, the page says to copy them. Leaving with unsaved edits warns first.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">Opening the page from the menu-bar app (command line only). Two reviews of the same meeting at once: the second Save is refused as stale, not merged. A line late in a long meeting decrypts every earlier part of that source first, so it starts slower. Transcripts are owner-only but not encrypted (STORY-009). The live copy and the retime tool (STORY-006) still write with default permissions inside the owner-only folder.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 1/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r7">
+      <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">no call app uses the microphone (Start greyed out); the watcher is not running (Stop, Pause or Resume for a detected call says there is nothing to act on); a request waits more than 30&nbsp;s; a pause does not take; a resume fails (device gone, consent pending); the capture helper dies mid-recording; the menu-bar app quits or crashes; a request file is unreadable.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">The record command restarts a dead helper up to 3 times; the watcher tries a stop or pause up to 3 times. A request is never retried: it is taken once and dropped after 30&nbsp;s, so a click while the watcher was down cannot act on a later call. Each helper command has its own timeout.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">A pause that does not take becomes a stop (never &ldquo;paused&rdquo; while audio is kept). A failed resume stays paused, is audited and shows a banner; Resume can be chosen again, and a helper lost while paused is started again. A recording started from the menu stops if the app is gone (<code class="path">--parent-pid</code>). A crash while recording is a gap, closed when capture restarts. Bad requests go to <code class="path">requests/bad/</code> with an audit line.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">The menu cannot pause or stop a <code class="path">record</code> run in a terminal (the user is told to use that terminal). The transcript does not mark a pause inline. After Stop in a browser call whose site turns the mic off on mute, a mute of over 60&nbsp;s followed by unmuting is a new call and is recorded again. Pause and resume with the real capture helper are not yet tried in the rebuilt app.</div>
         </div>
       </div>
     </div>

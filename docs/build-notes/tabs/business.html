@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump new" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump new" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -227,7 +227,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="business-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Real-time transcription with speaker identification</h3><span class="story-id">STORY-006</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-08, again 2026-12-09 &middot; portal not checked yet</span></div>
@@ -251,6 +251,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">Speech-to-text gets words wrong, and until now the transcript could only be read. A user could not hear what was really said at a line, or fix it, so a wrong word stayed in the record (REQ-021).</div>
           <div class="bc-label">For</div><div class="bc-value">The user after a meeting, checking and tidying its transcript; and anyone who later relies on that transcript being right.</div>
           <div class="bc-label">So that</div><div class="bc-value"><code class="path">python3 -m meetingmind review &lt;meeting id&gt;</code> opens the meeting&rsquo;s transcript in the browser, served only to this Mac. Every line has its time, speaker, a &#9654; button that plays that moment of the recording, and a text box. A corrected line keeps what speech-to-text heard beside it (&ldquo;edited &mdash; heard: &hellip;&rdquo;), so a person&rsquo;s edit is never mistaken for the machine&rsquo;s output, and every correction is an audit line with hashes, not words. <strong>Shown:</strong> on a real 800-line meeting, replay played the right moment for both speakers (checked by running Whisper on the clips), one wrong word was corrected, saved, survived a reload and was audited. <strong>Said openly:</strong> the page opens from the command line, not yet from the menu bar; transcripts are owner-only files but not encrypted until STORY-009.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 1/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r7">
+      <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span><span class="verify-badge">Repo claim 1/3 &middot; closed 2026-12-10 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">MeetingMind alone decided when to record: it started on a call it detected and stopped about a minute after. A call it does not detect (the user&rsquo;s muted Discord call, kept open all day by a company rule) could not be recorded from the app, and nobody could stop, pause or resume a recording themselves (REQ-006).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user in any call, above all one MeetingMind cannot detect, who decides what is recorded and when; and the other people on that call, who are recorded only after the user says they agreed.</div>
+          <div class="bc-label">So that</div><div class="bc-value">The menu bar offers <strong>Start recording&hellip;</strong> (it asks who agreed every time, and is offered only while a call app uses the microphone), <strong>Pause</strong>, <strong>Resume</strong> and <strong>Stop recording</strong>, both for a recording started from the menu and for a call MeetingMind detected. A pause is a gap in the same meeting, with one reminder after 5 minutes; Stop never starts again by itself for that call. A call now ends about 5&nbsp;s after it goes (60&nbsp;s for browsers and WhatsApp, which may switch the microphone off on mute). <strong>Shown:</strong> Start and Stop used in the real app on 2026-12-09 (a recording started from the menu was transcribed); pause and resume pass 15 tests and a demo with a stand-in capture helper. <strong>Said openly:</strong> pause and resume have not yet been tried once in the rebuilt app, so 1/3 is claimed; the transcript does not yet mark a pause inline.</div>
         </div>
       </div>
     </div>

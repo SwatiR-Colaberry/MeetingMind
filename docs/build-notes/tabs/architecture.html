@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump new" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump new" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -582,7 +582,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state new">Newest &middot; closed again 2026-12-09 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s006"><span class="gh-id">STORY-006</span><span class="gh-title">Real-time transcription with speaker identification</span><span class="gh-state">Closed again 2026-12-09 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -717,6 +717,109 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Never stopping would leave a forgotten review listening; stopping on a timer alone stranded edits made without pressing &#9654; or Save (found by the review). Pinging all the time would keep a forgotten tab alive forever, so it pings only while there is something to lose.</div>
             <div class="field-label">Decision</div><div class="field-value muted">Build choice in this story, recorded in <code class="path">docs/decisions/STORY-007-correction.md</code>.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A page left open with unsaved edits keeps the server running as long as someone types. A review restarted gets a new key, so an old tab cannot save; reopening the new link is the way back.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="group-head" id="architecture-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 1/3 claimed</span></div>
+
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">50</span>
+          <span class="item-title">What if I only record my part: will that work?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes. <code class="path">--mic-only</code> records the microphone alone. With wired earphones the other people&rsquo;s voices do not reach it, so the recording holds only the user&rsquo;s side.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Mic-only is the least sensitive option and skips system audio, then unproven with Discord; but the transcript has no other speakers. Both sides gives the full meeting and needs everyone&rsquo;s agreement.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-01 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q1): both sides by default, <code class="path">--mic-only</code> as the fallback.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Without earphones the mic picks up the speakers, so &ldquo;only my voice&rdquo; is only as good as the user&rsquo;s headset.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">51</span>
+          <span class="item-title">Should <code class="path">record</code> remind the user to tell the participants?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Only when other people are recorded: both sides prints the reminder and stores <code class="path">confirmed_by_user</code>; mic-only prints &ldquo;your own voice&rdquo; and stores <code class="path">own_voice_only</code>.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A reminder every time is noise when only the user is recorded; none at all would let a both-sides recording start unannounced.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-01 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q2).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The consent record holds the user&rsquo;s word, not proof that others agreed; that is the honest limit of a manual start.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">52</span>
+          <span class="item-title">Can the app itself start and stop a recording?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes, from the menu bar, for any call. Start runs the same <code class="path">record</code> command as a child of the app (<code class="path">--parent-pid</code>, so it never outlives the app). Stop ends that child with SIGTERM, or leaves a request file the watcher acts on at its next tick for a detected call, which is then ignored until it is over.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Terminal-only control was safe but unusable during a call; letting the app own capture would duplicate the watcher. Request files keep one owner per recording and survive a busy watcher, at the cost of up to one tick of delay; a 30&nbsp;s expiry stops an old click acting on a later call.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-09 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q3), after a Zoom call whose red dot stayed on for a minute, and an always-on muted Discord call MeetingMind never detects.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Two processes can now record; each owns its own meeting, and the watcher leaves the <code class="path">record</code> command&rsquo;s meeting alone (a bug found in the real app, now fixed).</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">53</span>
+          <span class="item-title">What does Start ask first?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Every time: &ldquo;Both sides: everyone on the call agreed&rdquo;, &ldquo;Only my voice&rdquo;, or Cancel. No answer means nothing is recorded.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Remembering the last answer saves a click but could record people without a fresh agreement.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-09 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q4).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Tests answer through <code class="path">MM_TEST_RECORD_CHOICE</code>; without it the answer is Cancel, never record.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">54</span>
+          <span class="item-title">Why does the red dot stay on after a call, and can it end sooner?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A call stayed open 60&nbsp;s after its signal went, because some apps switch the mic off while muted and a mute must not split a meeting. Now: 5&nbsp;s for Zoom, Teams, Webex and Skype (Zoom has its in-call process; the others warn &ldquo;you are muted&rdquo;, so they keep the mic on), 60&nbsp;s for browsers and WhatsApp. One setting drives both the detector&rsquo;s grace period and the engine&rsquo;s end rule.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Short for everything risks ending a muted browser call and losing the other side&rsquo;s audio; 60&nbsp;s for everything keeps recording a minute after the user left. Measuring each app first was offered and declined.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-10 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q5): &ldquo;a few seconds for all apps; 60 seconds only for apps that switch off on mute.&rdquo;</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">WhatsApp is on the 60&nbsp;s list unmeasured; an app shown to keep its mic on can be moved off with one line.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">55</span>
+          <span class="item-title">Should Start be offered when no call app is in a call?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No. It is offered only while a call app or browser has the microphone running (Discord included); otherwise greyed out with the reason. When the watcher cannot tell, Start stays offered.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Offering it always recorded nothing useful; hiding it whenever unsure would block the one call MeetingMind cannot see.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-09 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q6).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Discord holds the mic while it runs, even with its window closed, so Start stays offered until it is quit.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">56</span>
+          <span class="item-title">Pause and Resume were missing: build them now?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes. Pause and Resume recording in the menu, for a recording started from the menu (SIGUSR1/SIGUSR2 to its child) and for a detected call (a request file, like Stop). A pause is a <code class="path">user</code> gap only the user ends; capture goes on in the same meeting after Resume; one reminder after 5 minutes paused.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Closing at 1/3 now and adding them later was offered. Building now meant a larger close-out and a rebuild of the app, but the story&rsquo;s own criteria name pause and resume.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user&rsquo;s choice, 2026-12-10 (<code class="path">docs/decisions/STORY-046-manual-record.md</code>, Q7), after the close-out review found criteria 2 and 3 had no control.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Proven with a stand-in capture helper; claimed only after one pause and resume in the rebuilt app with the real helper.</div>
           </div>
         </div>
       </details>
