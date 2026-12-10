@@ -160,9 +160,16 @@ class TranscribingCaptureTests(Case):
         first = self.wrap()
         first.start(self.mid, ["microphone"])
         self.inner.emit(self.mid, "microphone", tone(6))      # two windows -> live copy on disk
-        deadline = time.monotonic() + 5
-        while (len(first._live[self.mid].segments()) < 2 and time.monotonic() < deadline):
+        # Wait for the live copy ON DISK: that is what the new process reads. Waiting on the
+        # segments in memory raced (seen under full-suite load, 2026-12-10): a segment is in
+        # memory before the copy is written, so the restart read one segment, not two.
+        live = live_transcriber.live_path(self.dir, self.mid)
+        deadline, earlier = time.monotonic() + 10, []
+        while len(earlier) < 2 and time.monotonic() < deadline:
+            if os.path.exists(live):
+                earlier = transcript.load(live)[1]
             time.sleep(0.02)
+        self.assertEqual([(s.start_ms, s.end_ms) for s in earlier], [(0, 2050), (2050, 4100)])
         self.inner = InnerCapture()                           # the new process
         second = self.wrap()
         second.start(self.mid, ["microphone"])
@@ -170,9 +177,17 @@ class TranscribingCaptureTests(Case):
         second.stop(self.mid)
         second.close(timeout_s=10)
         _, segs = transcript.load(transcript.transcript_path(self.dir, self.mid))
-        self.assertEqual(segs[0].start_ms, 0)                 # the earlier part is still there
-        self.assertGreaterEqual(segs[-1].start_ms, 6000)      # the new part comes after it
-        self.assertEqual(len(self.entries("transcript.gap")), 1)   # and the restart is noted
+        spans = [(x.start_ms, x.end_ms) for x in segs]
+        self.assertEqual(spans[:2], [(0, 2050), (2050, 4100)])   # the earlier part is still there
+        # The new part comes after it, nothing twice. This stand-in keeps no audio files, so
+        # the time goes on from the earlier transcript (4.1 s); the untranscribed 4.1-6 s of the
+        # first process is lost with it. With real capture, time comes from the recorded audio
+        # (RealCaptureCrashTests).
+        self.assertEqual(spans[2][0], 4100)
+        for a, b in zip(spans, spans[1:]):
+            self.assertEqual(a[1], b[0])
+        [gap] = self.entries("transcript.gap")                # and the restart is noted
+        self.assertIn("estimated from the earlier transcript", gap["detail"]["times"])
 
     def test_missing_whisper_still_records_and_says_why_once(self):
         # failure path: the transcriber cannot be made; recording must go ahead
