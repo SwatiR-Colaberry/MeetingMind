@@ -28,7 +28,7 @@
     },
     {
       "path": "artifacts/INDEX.md",
-      "sha256": "3faf8143b1f53596b5201f181bb620547c5bfa27f9ed67846436b32d63c87b4a"
+      "sha256": "fceaa07554da477f8a3c6a32fa6663e752c0e8f20aaa6de687574a74b254bff7"
     },
     {
       "path": "artifacts/week-00/01-master-project-specification.docx",
@@ -137,6 +137,10 @@
     {
       "path": "artifacts/week-07/score-prompt.py",
       "sha256": "408455310af189621c54c446ccab8ba50be93276b0c9b2d0875dcfa50fec4abf"
+    },
+    {
+      "path": "artifacts/week-07/upload-test.png",
+      "sha256": "6587ca5397193c44470af7374c2da2e9eef67f678ac415b8b5513e9f6ecceb90"
     },
     {
       "path": "artifacts/week-07/upload-test.zip",
