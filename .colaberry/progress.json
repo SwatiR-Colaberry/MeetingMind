@@ -1770,7 +1770,7 @@
       "criteria": [
         {
           "text": "Given a meeting is detected, when I manually start transcription, then the system begins transcribing the meeting.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given transcription is ongoing, when I pause transcription, then the system stops transcribing until resumed.",
@@ -1782,21 +1782,30 @@
         }
       ],
       "files_touched": [
+        "meetingmind/manual_record.py",
         "meetingmind/user_requests.py",
         "meetingmind/engine.py",
         "meetingmind/runner.py",
-        "meetingmind/manual_record.py",
+        "meetingmind/notify.py",
         "meetingmind/adapters.py",
         "meetingmind/indicator.py",
+        "meetingmind/mac_capture.py",
+        "meetingmind/store.py",
         "native/macos/menubar.swift",
-        "docs/decisions/STORY-046-manual-record.md"
+        "docs/decisions/STORY-046-manual-record.md",
+        "docs/decisions/STORY-001-mic-detection.md",
+        "docs/REQUIREMENTS.md"
       ],
       "tests_added": [
+        "tests/test_manual_record.py",
         "tests/test_menu_recording.py",
         "tests/test_menubar_recording.py",
-        "tests/test_menubar.py"
+        "tests/test_pause_resume.py",
+        "tests/test_menubar.py",
+        "tests/test_audio_activity_detector.py",
+        "tests/test_detection_engine.py"
       ],
-      "notes": "Start/Stop recording from the menu bar (decisions Q3, Q4, Q6). Start asks who agreed every time and is offered only while a call app (Discord included) uses the microphone; Stop ends a menu recording or asks the watcher (requests/ folder, taken once, 30 s expiry) to end the detected call. Fixed: the watcher ended a manual recording after 60 s. Q5 (shorter end delay) still open. Criteria not yet confirmed.",
+      "notes": "Menu bar: Start recording (asks who agreed every time, only while a call app uses the mic), Stop, Pause and Resume recording, for a recording started from the menu (SIGTERM/SIGUSR1/SIGUSR2 to its record child) and for a detected call (request files the watcher takes once). Criterion 1 passes: tests plus real use in the app on 2026-12-09 (Start recorded a call and its transcript finished). Criteria 2 and 3 (pause; resume in the same meeting) are built and pass 15 tests and a demo with a fake capture helper; left false until one pause/resume in the rebuilt app with the real helper. Failure paths: start without a call (greyed out, Q6); a forgotten pause reminds once after 5 min; Stop never restarts by itself for that call. Review fix: Stop/Pause for a terminal `record` used to do nothing silently; now the user is told. Q5: a call ends 5 s after it goes, 60 s for browsers and WhatsApp. Limit: the transcript does not yet mark the pause inline (the post-call gap reminder lists it).",
       "updated_at": null,
       "verification": {
         "state": "not_started",

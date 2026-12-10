@@ -133,7 +133,21 @@ class RequestFilesTests(EngineCase):
     def test_a_stop_with_nothing_recording_says_so(self):
         user_requests.write_request(self.data, "stop", now=self.clock.now())
         self.assertEqual(self.handle()[0]["ended"], [])
-        self.assertIn("no detected call was being recorded", self.log.getvalue())
+        self.assertIn("no detected call to act on", self.log.getvalue())
+
+    def test_a_stop_for_a_terminal_recording_tells_the_user_it_did_not_stop(self):
+        # Review finding: a `meetingmind record` run in a terminal shows the red dot, so the
+        # menu offers Stop; the watcher cannot stop that process, and only logged it. The user
+        # must be told, not left believing it stopped.
+        manual, _ = self.store.detect_meeting("discord", manual_call_id())
+        user_requests.write_request(self.data, "stop", now=self.clock.now())
+        self.assertEqual(self.handle()[0]["ended"], [])
+        self.assertIsNone(self.store.meeting(manual["id"])["ended_at"])
+        [shown] = [a for a in self.alerts.shown if a["kind"] == "recorded_elsewhere"]
+        self.assertEqual(shown["meeting_id"], manual["id"])
+        self.assertIn("Ctrl+C", shown["message"])
+        line = self.store.entries(event="user.stop_requested")[0]
+        self.assertEqual(line["detail"]["not_ended"], [manual["id"]])
 
     def test_an_old_request_is_dropped_and_never_stops_a_later_call(self):
         # Failure path: clicked while the watcher was down; a call starts later.
@@ -171,7 +185,7 @@ class RequestFilesTests(EngineCase):
 
     def test_writing_an_unknown_action_is_refused(self):
         with self.assertRaises(ValueError):
-            user_requests.write_request(self.data, "pause")
+            user_requests.write_request(self.data, "rewind")
 
 
 class CallsUsingTheMicTests(unittest.TestCase):

@@ -176,6 +176,37 @@ class MenuBarRecordingTest(unittest.TestCase):
         self.assertEqual([t["action"] for t in taken], ["stop"])
         self.assertEqual(taken[0]["id"] + ".json", names[0])
 
+    # ---- Pause and Resume (Q7) ----------------------------------------------------------------
+
+    def test_pause_and_resume_signal_the_recording_started_from_the_menu(self):
+        self.env["MM_TEST_RECORD_CHOICE"] = "both"
+        self.started()
+        self.choose("start")
+        self.assertTrue(wait_for(lambda: self.record_calls()), self.log_text())
+        self.choose("pause")
+        self.shows("asked the recording started from the menu to pause")
+        self.assertTrue(wait_for(lambda: self.record_calls()[-1:] == ["USR1"]),
+                        self.record_calls())
+        self.choose("resume")
+        self.shows("asked the recording started from the menu to resume")
+        self.assertTrue(wait_for(lambda: self.record_calls()[-1:] == ["USR2"]),
+                        self.record_calls())
+        self.assertFalse(os.path.exists(user_requests.requests_dir(self.data)))
+
+    def test_pause_and_resume_ask_the_watcher_for_a_detected_call(self):
+        self.started()
+        self.say_recording()
+        self.choose("pause")
+        self.shows("Pause recording: asked the watcher")
+        self.choose("resume")
+        self.shows("Resume recording: asked the watcher")
+        store = Store(":memory:", FakeClock(datetime.now(timezone.utc)))
+        try:
+            taken = user_requests.take_requests(self.data, store)
+        finally:
+            store.close()
+        self.assertEqual(sorted(t["action"] for t in taken), ["pause", "resume"])
+
     def test_quitting_stops_the_recording_started_from_the_menu(self):
         self.env["MM_TEST_RECORD_CHOICE"] = "mine"
         app = self.started()

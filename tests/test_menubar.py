@@ -24,7 +24,7 @@ REPO = Path(__file__).resolve().parent.parent
 # with --request and MM_TEST_REQUEST_GRANTS set, it grants both (the user said yes).
 # "data-processing" runs the real command, fails if MM_TEST_DP_FAIL is set, or prints nothing
 # if MM_TEST_DP_EMPTY is set. "record" (Start recording in the menu) appends its arguments to
-# $MM_TEST_ARGS.record and runs until SIGTERM ("TERM" appended), or fails at once if
+# $MM_TEST_ARGS.record and runs until SIGTERM ("TERM" appended; SIGUSR1/2 append "USR1"/"USR2"), or fails at once if
 # MM_TEST_RECORD_FAIL is set. Anything else is the watcher.
 GRANTED_JSON = '{"microphone": "granted", "system_audio": "granted"}'
 FAKE_WATCHER = """#!/bin/sh
@@ -47,6 +47,8 @@ if [ "$5" = record ]; then
   echo "$*" >> "$MM_TEST_ARGS.record"
   if [ -n "$MM_TEST_RECORD_FAIL" ]; then echo "NOT RECORDING: permission missing: test" >&2; exit 1; fi
   trap 'echo TERM >> "$MM_TEST_ARGS.record"; exit 0' TERM
+  trap 'echo USR1 >> "$MM_TEST_ARGS.record"' USR1
+  trap 'echo USR2 >> "$MM_TEST_ARGS.record"' USR2
   while true; do sleep 0.1; done
 fi
 trap 'echo TERM >> "$MM_TEST_ARGS"; exit 0' TERM

@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED, PAUSED,
                        RECORDING, STOPPED, UNSUPPORTED)
 from .manual_record import is_manual
-from .notify import gap_reminder_text
+from .notify import PAUSE_REMINDER_S, gap_reminder_text, remind_if_paused_long
 
 LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
 # Gaps the engine closes by itself when the call is still live: capture died, or MeetingMind
@@ -45,6 +45,7 @@ class Settings:
     # mute, or may (a browser hosts many call sites; WhatsApp is unmeasured): there a mute of
     # under that long must not end the meeting and lose the other side's audio.
     end_silence_s: float = 5.0
+    pause_reminder_s: float = PAUSE_REMINDER_S     # a user pause reminds once after this (P1)
     mute_end_silence_s: float = 60.0
     mic_off_when_muted: Tuple[str, ...] = ("other", "whatsapp")
     max_start_attempts: int = 3
@@ -143,6 +144,11 @@ class Engine:
             delay = self.settings.end_delay_s(meeting["platform"])
             if (now - state.last_active).total_seconds() >= delay:
                 self._end(meeting["id"], "no call audio and no in-call state for %ds" % delay)
+        for meeting in self.store.open_meetings():
+            if is_manual(meeting):
+                continue                    # the record command reminds for its own pauses
+            for gap in self.store.gaps(meeting["id"], open_only=True):
+                remind_if_paused_long(self.store, self.alerts, gap, self.settings.pause_reminder_s)
         self._stop_orphans()
 
     # ---- starting capture ------------------------------------------------------------
@@ -317,6 +323,42 @@ class Engine:
         return ended
 
     # ---- the end of a call (D4, P3) --------------------------------------------------
+
+    # ---- the user pauses and resumes from the menu bar (STORY-046, Q7) -----------------
+
+    def pause_by_user(self) -> List[str]:
+        """Pause every call this watcher is recording: a "user" gap each, which only the user
+        ends (the watcher never resumes it). Manual recordings are not ours. Returns the
+        meetings paused now; one already paused by the user is left as it is."""
+        paused = []
+        for meeting in self.store.open_meetings():
+            if is_manual(meeting) or meeting["status"] not in ("capturing", "paused"):
+                continue
+            if any(g["cause"] == "user" for g in self.store.gaps(meeting["id"], open_only=True)):
+                continue
+            self.pause(meeting["id"], "user", "paused by the user from the menu")
+            paused.append(meeting["id"])
+        return paused
+
+    def resume_by_user(self) -> Tuple[List[str], List[Dict]]:
+        """End each user pause: capture goes on in the same meeting. A resume that fails
+        leaves the call paused, says so, and is returned in the second list."""
+        resumed, failed = [], []
+        for meeting in self.store.open_meetings():
+            if is_manual(meeting):
+                continue
+            for gap in self.store.gaps(meeting["id"], open_only=True):
+                if gap["cause"] != "user":
+                    continue
+                try:
+                    self.resume(gap["id"], "resumed by the user from the menu")
+                    resumed.append(meeting["id"])
+                except (CaptureError, ConsentPending) as e:
+                    failed.append({"meeting_id": meeting["id"], "error": str(e)})
+                    self.alerts.show(meeting["id"], "resume_failed",
+                                     "MeetingMind could not resume recording (%s). The call "
+                                     "stays paused; try Resume recording again." % e)
+        return resumed, failed
 
     def _end(self, meeting_id: str, reason: str, stop_reason: str = "call ended") -> None:
         was_capturing = self.capture.state(meeting_id) != STOPPED

@@ -105,3 +105,27 @@ a failure path.
 
 Also seen: a recording of 11 s stopped from the menu showed no grey dot. Expected: its
 transcript was finished within the same second, and the menu checks the state once a second.
+
+## Q7. Pause and Resume were missing: build them now? (2026-12-10)
+
+Found by the `/close-story` review: STORY-046's criteria 2 and 3 (pause, then resume from
+where it left off) had no control the user could reach. The engine could pause (a "user" gap)
+and the icon could show a pause mark, but the menu had only Start and Stop.
+
+Options: build Pause and Resume now and close with all three criteria, or close with 1 of 3
+and add them later.
+
+**Decision (user).** Build them now.
+
+- **Pause recording** / **Resume recording** in the menu, for a recording started from the menu
+  (the app sends its child SIGUSR1 / SIGUSR2) and for a detected call (a `pause` / `resume`
+  request file, like Stop).
+- A pause is a `user` capture gap: the transcript and summary show it (P1, P2), the meeting
+  stays one meeting, and capture goes on in it after Resume. The watcher never resumes a user
+  pause by itself.
+- After 5 minutes paused, one reminder per pause (`pause_reminder`): "still paused".
+- A pause that does not take becomes a stop (never "paused" while audio is still kept); a
+  resume that fails leaves the call paused and says so.
+- A recording run by `meetingmind record` in a terminal cannot be paused or stopped from the
+  menu; the user is told to use that terminal (review finding: Stop used to do nothing there
+  and say nothing).

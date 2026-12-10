@@ -5,6 +5,8 @@ renamed, so a half-written file is never read):
 
     {"id": "<uuid>", "action": "stop", "requested_at": "2026-12-09T13:09:05.175Z"}
 
+action is "stop" (Q3), "pause" or "resume" (Q7).
+
 The watcher takes them at every tick. Each file is removed once read, so a request is acted on
 at most once; its id is also the audit event key, so acting on it twice writes one line.
 
@@ -19,7 +21,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-ACTIONS = ("stop",)
+ACTIONS = ("stop", "pause", "resume")
 MAX_AGE_S = 30.0
 # A little ahead is allowed (clocks of two processes on one Mac agree; rounding does not).
 MAX_AHEAD_S = 5.0

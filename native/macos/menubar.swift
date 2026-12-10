@@ -269,6 +269,9 @@ let NOTE_TITLES = [
     "transcript_ready": "Transcript ready",
     "gap_reminder": "Parts of the call were not recorded",
     "late_joiner": "Someone joined after the consent notice",
+    "recorded_elsewhere": "Recorded from a terminal",
+    "pause_reminder": "Still paused",
+    "resume_failed": "Recording did not resume",
 ]
 
 struct Note {
@@ -449,6 +452,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     var grantItem: NSMenuItem!
     var startRecItem: NSMenuItem!
     var stopRecItem: NSMenuItem!
+    var pauseRecItem: NSMenuItem!
+    var resumeRecItem: NSMenuItem!
+    var recorderPaused = false                          // the menu's own recording, paused (Q7)
     var recorder: Process?                              // a recording started from the menu
     var stoppingRecorder = false
     var callsOnMic: [String]? = nil                     // nil: unknown (see parseIndicator)
@@ -495,6 +501,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
                                  keyEquivalent: "")
         stopRecItem.isHidden = true
         menu.addItem(stopRecItem)
+        pauseRecItem = NSMenuItem(title: "Pause recording", action: #selector(pauseRecordingChosen),
+                                  keyEquivalent: "")
+        pauseRecItem.isHidden = true
+        menu.addItem(pauseRecItem)
+        resumeRecItem = NSMenuItem(title: "Resume recording",
+                                   action: #selector(resumeRecordingChosen), keyEquivalent: "")
+        resumeRecItem.isHidden = true
+        menu.addItem(resumeRecItem)
         menu.addItem(NSMenuItem.separator())
         loginItem = NSMenuItem(title: "Start at login", action: #selector(toggleLogin),
                                keyEquivalent: "")
@@ -1202,6 +1216,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     /// or cannot see the microphone): offered, since nothing says there is no call.
     var noCallOnMic: Bool { callsOnMic?.isEmpty == true }
 
+    /// Paused now: the menu's own recording was told to pause, or the watcher says so. Either
+    /// one is enough, so a resume that failed (the watcher still says "paused") offers Resume
+    /// again instead of Pause.
+    var pausedNow: Bool { (recorder != nil && recorderPaused) || indicatorState == "paused" }
+
     func refreshRecordItems() {
         guard startRecItem != nil else { return }
         startRecItem.isHidden = recordingNow
@@ -1209,13 +1228,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             ? "Start recording… (no call app is using the microphone)" : "Start recording…"
         stopRecItem.isHidden = !recordingNow
         stopRecItem.title = stoppingRecorder ? "Stopping…" : "Stop recording"
+        pauseRecItem.isHidden = !recordingNow || pausedNow
+        resumeRecItem.isHidden = !pausedNow
     }
 
     /// The menu enables items itself (autoenablesItems), which ignores isEnabled: say here which
     /// are greyed out.
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item === startRecItem { return !recordingNow && !noCallOnMic }
-        if item === stopRecItem { return !stoppingRecorder }
+        if item === stopRecItem || item === pauseRecItem || item === resumeRecItem {
+            return !stoppingRecorder
+        }
         if item === grantItem { return !granting }
         return true
     }
@@ -1292,6 +1315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         }
         recorder = p
         stoppingRecorder = false
+        recorderPaused = false
         log("recording started from the menu (\(micOnly ? "only my voice" : "both sides")), "
             + "pid \(p.processIdentifier)")
         refreshRecordItems()
@@ -1301,6 +1325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         let asked = stoppingRecorder
         recorder = nil
         stoppingRecorder = false
+        recorderPaused = false
         let code = p.terminationStatus
         log("recording from the menu ended (exit \(code)\(asked ? ", stopped by the user" : ""))")
         refreshRecordItems()
@@ -1336,6 +1361,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
             log("Stop recording: could not ask the watcher: \(error)")
             tell("Could not stop recording",
                  "Quit MeetingMind to stop it. The log says why:\n" + logPath)
+        }
+    }
+
+    // ---- Pause and Resume recording (STORY-046, decision Q7) --------------------------------
+    //
+    // The menu's own recording gets SIGUSR1 (pause) or SIGUSR2 (resume): the record command
+    // opens a "user" gap and keeps the meeting. A detected call gets a request file, like Stop.
+
+    @objc func pauseRecordingChosen() { pauseOrResume("pause", SIGUSR1) }
+
+    @objc func resumeRecordingChosen() { pauseOrResume("resume", SIGUSR2) }
+
+    func pauseOrResume(_ action: String, _ sig: Int32) {
+        log("\(action.capitalized) recording chosen by the user")
+        if let r = recorder, r.isRunning {
+            if kill(r.processIdentifier, sig) != 0 {
+                let why = String(cString: strerror(errno))
+                log("could not \(action) the recording started from the menu "
+                    + "(pid \(r.processIdentifier)): \(why)")
+                tell("Could not \(action) recording", "The log says why:\n" + logPath)
+                return
+            }
+            recorderPaused = action == "pause"
+            log("asked the recording started from the menu to \(action) "
+                + "(pid \(r.processIdentifier))")
+            refreshRecordItems()
+            return
+        }
+        guard watcher != nil else {
+            log("\(action.capitalized) recording: the watcher is not running, so it is not "
+                + "recording a call")
+            tell("Nothing to \(action)", "MeetingMind is not watching, so it is not recording a call.")
+            return
+        }
+        do {
+            let id = try writeRequest(action)
+            log("\(action.capitalized) recording: asked the watcher (request \(id))")
+        } catch {
+            log("\(action.capitalized) recording: could not ask the watcher: \(error)")
+            tell("Could not \(action) recording", "The log says why:\n" + logPath)
         }
     }
 
@@ -1378,6 +1443,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         switch action {
         case "start": startRecordingChosen()
         case "stop": stopRecordingChosen()
+        case "pause": pauseRecordingChosen()
+        case "resume": resumeRecordingChosen()
         default: log("test hook: unknown action \(action)")
         }
     }

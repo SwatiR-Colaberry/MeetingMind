@@ -10,12 +10,13 @@ restarted (capped); each restart closes the gap it opened.
 import sys
 import threading
 import time
-from contextlib import nullcontext
+from queue import SimpleQueue
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Optional, Sequence
 
-from .adapters import CaptureError, STOPPED
+from .adapters import CaptureError, PAUSED, RECORDING, STOPPED
 from .indicator import RECORDING_STATE, activity
+from .notify import PAUSE_REMINDER_S, remind_if_paused_long
 
 BOTH = ["microphone", "system_audio"]
 MIC_ONLY = ["microphone"]
@@ -42,22 +43,59 @@ def is_manual(meeting: Dict) -> bool:
     return str(meeting.get("call_id") or "").startswith(MANUAL_CALL_PREFIX)
 
 
+class _Lease:
+    """The indicator's "recording" job file, held while audio is kept and given back while the
+    user has paused, so the icon shows the pause (STORY-004, REQ-019)."""
+
+    def __init__(self, data_dir: Optional[str], log):
+        self.data_dir, self.log, self._cm = data_dir, log, None
+
+    def take(self) -> None:
+        """Raises OSError when the indicator cannot be told: then nothing is recorded."""
+        if self.data_dir and self._cm is None:
+            cm = activity(self.data_dir, RECORDING_STATE, log=self.log)
+            cm.__enter__()
+            self._cm = cm
+
+    def give_back(self) -> None:
+        cm, self._cm = self._cm, None
+        if cm is not None:
+            cm.__exit__(None, None, None)
+
+
+class _PrintAlerts:
+    def __init__(self, log):
+        self.log = log
+
+    def show(self, meeting_id, kind, message) -> None:
+        print("[MeetingMind %s] %s" % (kind, message), file=self.log)
+
+
 def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,
            platform: str = "discord", label: Optional[str] = None,
            call_id: Optional[str] = None, poll_s: float = 1.0, max_restarts: int = 3,
            status_every_s: float = 300.0, log=sys.stderr,
-           monotonic: Callable[[], float] = None, data_dir: Optional[str] = None) -> Dict:
+           monotonic: Callable[[], float] = None, data_dir: Optional[str] = None,
+           requests: Optional[SimpleQueue] = None, alerts=None,
+           pause_reminder_s: float = PAUSE_REMINDER_S) -> Dict:
     """Record until stop is set. Returns the ended meeting. Raises CaptureError when capture
     cannot start at all (the meeting is then ended, never left open).
 
-    With data_dir, a "recording" job file exists from just before capture starts until
-    after it stops, so the menu-bar indicator shows this recording (STORY-004, REQ-019)."""
+    With data_dir, a "recording" job file exists while audio is being kept (from just before
+    capture starts until after it stops, minus any pause), so the menu-bar indicator shows this
+    recording (STORY-004, REQ-019).
+
+    requests: "pause" and "resume" put there (by SIGUSR1 / SIGUSR2 from the menu-bar app,
+    STORY-046 Q7). A pause is a "user" gap; only a resume ends it, never a restart. A pause
+    that does not take stops the recording; a resume that fails stays paused and says so."""
     monotonic = monotonic or time.monotonic
+    alerts = alerts or _PrintAlerts(log)
     sources = list(sources)
+    lease = _Lease(data_dir, log)
     # The job file first: if the indicator cannot be told, nothing is created and nothing is
     # recorded (REQ-019), and the OSError says why.
-    lease = activity(data_dir, RECORDING_STATE, log=log) if data_dir else nullcontext()
-    with lease:
+    lease.take()
+    try:
         meeting, _ = store.detect_meeting(platform, call_id or manual_call_id(), title=label)
         mid = meeting["id"]
         others = "system_audio" in sources           # other people's voices are recorded
@@ -71,13 +109,29 @@ def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,
             store.end_meeting(mid, "capture could not start: %s" % e, final_status="done")
             raise
         started = last_status = monotonic()
-        open_gap_id, failures = None, 0
+        open_gap_id, failures, paused_gap = None, 0, None
         try:
             store.capture_started(mid, consent["id"], sources)
             print("[MeetingMind] RECORDING %s (%s). Ctrl+C to stop." % (mid, ", ".join(sources)),
                   file=log)
             print("[MeetingMind] %s" % (REMINDER if others else MIC_ONLY_NOTE), file=log)
             while not stop.wait(poll_s):
+                while requests is not None and not requests.empty() and not stop.is_set():
+                    action = requests.get_nowait()
+                    if action == "pause" and paused_gap is None:
+                        paused_gap = _pause(store, capture, mid, stop, lease, log)
+                    elif action == "resume" and paused_gap is not None:
+                        if _resume(store, capture, mid, sources, paused_gap, open_gap_id,
+                                   lease, alerts, log):
+                            paused_gap, open_gap_id, failures = None, None, 0
+                    else:
+                        print("[MeetingMind] %s chosen: already %s" % (
+                            action, "paused" if paused_gap else "recording"), file=log)
+                if paused_gap is not None:
+                    if remind_if_paused_long(store, alerts, store.gap(paused_gap),
+                                             pause_reminder_s):
+                        print("[MeetingMind] still paused: reminded the user", file=log)
+                    continue                          # paused: nothing is restarted
                 if open_gap_id is None and capture.state(mid) == STOPPED:
                     why = capture.last_error(mid) or "the capture helper exited"
                     print("[MeetingMind] capture stopped unexpectedly: %s; restarting" % why,
@@ -112,8 +166,59 @@ def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,
                 capture.stop(mid)
             finally:
                 ended, _ = store.end_meeting(mid, "stopped by user")
+    finally:
+        lease.give_back()
     print("[MeetingMind] stopped. Meeting %s, %s s." % (mid, ended["duration_s"]), file=log)
     return ended
+
+
+def _pause(store, capture, mid: str, stop: threading.Event, lease: _Lease, log) -> Optional[str]:
+    """Pause capture and open the user gap. Returns the gap id; None when the pause did not
+    take, and then the recording stops (it never says "paused" while audio is still kept)."""
+    error = None
+    try:
+        capture.pause(mid)
+    except CaptureError as e:
+        error = str(e)
+    if error is None and capture.state(mid) not in (PAUSED, STOPPED):
+        error = "capture is still %s" % capture.state(mid)
+    if error is not None:
+        store.audit("capture.halt_error", "error", mid, {"error": error, "action": "pause"})
+        print("[MeetingMind] could not pause (%s); stopping the recording instead" % error,
+              file=log)
+        stop.set()
+        return None
+    gap_id = store.open_gap(mid, "user", "paused by the user from the menu")["id"]
+    lease.give_back()
+    print("[MeetingMind] PAUSED: nothing is recorded until Resume recording.", file=log)
+    return gap_id
+
+
+def _resume(store, capture, mid: str, sources: List[str], paused_gap: str,
+            crash_gap: Optional[str], lease: _Lease, alerts, log) -> bool:
+    """Capture goes on in the same meeting and the user gap closes. False: still paused, the
+    user is told why, and the gap stays open."""
+    try:
+        lease.take()
+        if capture.state(mid) == STOPPED:
+            capture.start(mid, sources)          # the helper went while paused
+        else:
+            capture.resume(mid)
+        if capture.state(mid) != RECORDING:
+            raise CaptureError("capture did not resume")
+    except (CaptureError, OSError) as e:
+        lease.give_back()
+        store.audit("capture.resume_failed", "error", mid,
+                    {"gap_id": paused_gap, "error": "%s: %s" % (type(e).__name__, e)})
+        print("[MeetingMind] could not resume (%s); still paused" % e, file=log)
+        alerts.show(mid, "resume_failed", "MeetingMind could not resume recording (%s). It is "
+                    "still paused; try Resume recording again." % e)
+        return False
+    if crash_gap is not None:                    # the restart it was waiting for just happened
+        store.close_gap(crash_gap, resumed=False, reason="capture restarted on resume")
+    store.close_gap(paused_gap, resumed=True, reason="resumed by the user from the menu")
+    print("[MeetingMind] RECORDING again (the pause is noted as a gap).", file=log)
+    return True
 
 
 def sources_for(mic_only: bool) -> List[str]:

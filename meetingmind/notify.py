@@ -157,3 +157,27 @@ def transcript_ready(notifier: "Notifier", meeting: Dict, tz: Optional[tzinfo] =
     return notifier.show(meeting["id"], "transcript_ready",
                          "Your %s call transcript (%s) is ready."
                          % (platform, clock_time(meeting["started_at"], tz)))
+
+
+# ---- the user paused and may have forgotten (STORY-046 Q7; SCENARIOS P1, P2) ---------------
+
+PAUSE_REMINDER_S = 300.0
+
+
+def remind_if_paused_long(store, alerts, gap: Dict, after_s: float = PAUSE_REMINDER_S) -> bool:
+    """One reminder per user pause, once it has lasted after_s. The audit line (keyed by the
+    gap) is written first, so a second call, or a restarted watcher, never reminds twice.
+    Returns True when it reminded now."""
+    if gap.get("ended_at") is not None or gap.get("cause") != "user":
+        return False
+    paused_s = (store.clock.now() - parse_ts(gap["started_at"])).total_seconds()
+    if paused_s < after_s:
+        return False
+    _, created = store.audit("pause.reminded", "ok", gap["meeting_id"],
+                             {"gap_id": gap["id"], "paused_s": int(paused_s)},
+                             event_key="%s:reminded" % gap["id"])
+    if created:
+        alerts.show(gap["meeting_id"], "pause_reminder",
+                    "Still paused: this call has not been recorded for %d min. Choose Resume "
+                    "recording in the menu to record again." % (paused_s // 60))
+    return created

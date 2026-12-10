@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-046",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-10T12:00:00Z",
+  "sourceCommitSha": "7db6a7f9e798b054ec6ee9308b0a53db84aa93e5",
+  "factProposals": [
+    {
+      "dimension": "interfaces",
+      "value": "The menu-bar app offers Start, Stop, Pause and Resume recording; the watcher takes stop/pause/resume requests from <data dir>/requests/.",
+      "evidence": "meetingmind/user_requests.py"
+    },
+    {
+      "dimension": "interfaces",
+      "value": "The record command pauses on SIGUSR1 and resumes on SIGUSR2.",
+      "evidence": "meetingmind/runner.py"
+    },
+    {
+      "dimension": "systems",
+      "value": "A call ends 5 s after its last call signal, 60 s for browsers and WhatsApp (Settings.end_delay_s).",
+      "evidence": "meetingmind/engine.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Q1: manual recording records both sides by default; --mic-only records the user's own voice.",
+      "rationale": "Mic-only is the least sensitive fallback when system audio fails or nobody wants their voice kept.",
+      "evidence": "docs/decisions/STORY-046-manual-record.md"
+    },
+    {
+      "statement": "Q2: the consent reminder is shown only when other people are recorded.",
+      "rationale": "Recording only one's own voice needs no notice to others; the consent record says own_voice_only.",
+      "evidence": "docs/decisions/STORY-046-manual-record.md"
+    },
+    {
+      "statement": "Q3: Start and Stop recording from the menu bar, for any call.",
+      "rationale": "The user sits in a muted Discord call by company rule, which is never auto-detected, and wanted to end a Zoom recording at once.",
+      "evidence": "docs/decisions/STORY-046-manual-record.md"
+    },
+    {
+      "statement": "Q4: Start asks who agreed every time (both sides, only my voice, or cancel).",
+      "rationale": "Never record without an answer; the same two choices as the terminal command.",
+      "evidence": "docs/decisions/STORY-046-manual-record.md"
+    },
+    {
+      "statement": "Q5: a call ends a few seconds after it goes; 60 s only for apps that may switch the mic off on mute.",
+      "rationale": "The user asked for a few seconds for all apps; browsers and WhatsApp keep 60 s so a mute does not end the meeting.",
+      "evidence": "meetingmind/engine.py"
+    },
+    {
+      "statement": "Q6: Start is offered only while a call app (Discord included) has the microphone running; unknown counts as offered.",
+      "rationale": "Starting with no call recorded nothing useful; unknown is not proof of no call.",
+      "evidence": "docs/decisions/STORY-046-manual-record.md"
+    },
+    {
+      "statement": "Q7: Pause and Resume recording built in this story, as user gaps that only the user ends, with one reminder after 5 minutes paused.",
+      "rationale": "The close-out review found criteria 2 and 3 had no control the user could reach; the user chose to build them now.",
+      "evidence": "docs/decisions/STORY-046-manual-record.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Criteria 2 and 3 are proven with a fake capture helper; not yet run once in the rebuilt app with the real helper.",
+      "evidence": "tests/test_pause_resume.py"
+    },
+    {
+      "statement": "The transcript does not mark a pause inline; the gap is in the audit trail and the post-call gap reminder.",
+      "evidence": "meetingmind/notify.py"
+    },
+    {
+      "statement": "A recording started with the record command in a terminal cannot be paused or stopped from the menu; the user is told to use that terminal.",
+      "evidence": "meetingmind/runner.py"
+    },
+    {
+      "statement": "After Stop in a browser call whose site switches the mic off on mute, a mute longer than 60 s followed by unmute is a new call and is detected again.",
+      "evidence": "meetingmind/adapters.py"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_pause_resume.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_menu_recording.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_menubar_recording.py"
+    }
+  ],
+  "measurementEvents": []
+}

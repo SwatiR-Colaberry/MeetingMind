@@ -22,6 +22,7 @@ import os
 import signal
 import sys
 import threading
+from queue import SimpleQueue
 import traceback
 import webbrowser
 from typing import Callable, Dict, List, Optional
@@ -214,21 +215,51 @@ def log_startup(store, mode: str, log=None) -> None:
     print("[MeetingMind] started (%s)" % mode, file=log or sys.stderr)
 
 
+ELSEWHERE_TEXT = {
+    "stop": "Still recording: this recording was started with the record command. Stop it "
+            "there with Ctrl+C.",
+    "pause": "Not paused: this recording was started with the record command, and the menu "
+             "cannot pause it. Ctrl+C there stops it.",
+}
+
+
 def handle_requests(engine, store, data_dir: str, log=sys.stderr, now=None) -> List[Dict]:
-    """Acts on the menu-bar app's requests (STORY-046, Q3). Each one gets one audit line
-    (keyed by its id) naming what it stopped, which may be nothing."""
+    """Acts on the menu-bar app's requests: stop (Q3), pause and resume (Q7). Each one gets one
+    audit line (keyed by its id) naming the meetings it acted on, which may be none."""
     done = []
     for req in user_requests.take_requests(data_dir, store, now=now, log=log):
-        if req["action"] == "stop":
-            ended = engine.stop_by_user()
-            print("[MeetingMind] Stop recording chosen in the menu: %s"
-                  % ("ended %s" % ", ".join(ended) if ended
-                     else "no detected call was being recorded"), file=log)
-            store.audit("user.stop_requested", "ok",
-                        detail={"id": req["id"], "requested_at": req["requested_at"],
-                                "ended": ended},
-                        event_key="request:%s" % req["id"])
-            done.append({"id": req["id"], "action": "stop", "ended": ended})
+        action = req["action"]
+        failed: List[Dict] = []
+        if action == "stop":
+            key, acted = "ended", engine.stop_by_user()
+        elif action == "pause":
+            key, acted = "paused", engine.pause_by_user()
+        else:
+            key, (acted, failed) = "resumed", engine.resume_by_user()
+        print("[MeetingMind] %s recording chosen in the menu: %s"
+              % (action.capitalize(), "%s %s" % (key, ", ".join(acted)) if acted
+                 else "no detected call to act on"), file=log)
+        for f in failed:
+            print("[MeetingMind] resume failed for %s: %s" % (f["meeting_id"], f["error"]),
+                  file=log)
+        # A recording run by `meetingmind record` in a terminal is another process: the
+        # watcher cannot stop or pause it. The user is told so, never left believing it did.
+        elsewhere = ([m["id"] for m in store.open_meetings() if manual_record.is_manual(m)]
+                     if action in ELSEWHERE_TEXT else [])
+        for mid in elsewhere:
+            print("[MeetingMind] not acted on: %s is recorded by a `record` command" % mid,
+                  file=log)
+            engine.alerts.show(mid, "recorded_elsewhere", ELSEWHERE_TEXT[action])
+        detail = {"id": req["id"], "requested_at": req["requested_at"], key: acted,
+                  "not_%s" % key: elsewhere}
+        if failed:
+            detail["failed"] = failed
+        store.audit("user.%s_requested" % action, "error" if failed else "ok", detail=detail,
+                    event_key="request:%s" % req["id"])
+        result = {"id": req["id"], "action": action, key: acted}
+        if failed:
+            result["failed"] = failed
+        done.append(result)
     return done
 
 
@@ -271,6 +302,16 @@ def cmd_run(a) -> int:
     return 0
 
 
+def pause_resume_signals() -> SimpleQueue:
+    """The menu-bar app pauses and resumes its own recording with SIGUSR1 / SIGUSR2 (STORY-046,
+    Q7); in a terminal: kill -USR1 / -USR2 <pid>. Each signal puts "pause" or "resume" on the
+    queue the record loop reads (SimpleQueue.put is safe in a signal handler)."""
+    requests: SimpleQueue = SimpleQueue()
+    signal.signal(signal.SIGUSR1, lambda *_: requests.put("pause"))
+    signal.signal(signal.SIGUSR2, lambda *_: requests.put("resume"))
+    return requests
+
+
 def cmd_record(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     capture = _with_transcription(_capture(a.data_dir, a.helper), a.data_dir)
@@ -281,12 +322,14 @@ def cmd_record(a) -> int:
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
+    requests = pause_resume_signals()
     watch_parent(parent_check(a.parent_pid), stop)
     try:
         ended = manual_record.record(store, capture, stop,
                                      sources=manual_record.sources_for(a.mic_only),
                                      platform=a.platform, label=a.label,
-                                     data_dir=a.data_dir)
+                                     data_dir=a.data_dir, requests=requests,
+                                     alerts=Notifier(store, outbox_dir(a.data_dir)))
     except CaptureError as e:
         print("[MeetingMind] NOT RECORDING: %s" % e, file=sys.stderr)
         return 1
