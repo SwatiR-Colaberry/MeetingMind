@@ -150,3 +150,54 @@ Two problems:
   the URL or the call's own id (a new feature).
 
 The user wants R&D and a rule simple enough to explain to others. Not decided yet.
+
+### Q8 R&D log
+
+**Probe 1 (2026-12-10): can we see which call it is?** `CGWindowListCopyWindowInfo` returns
+window titles once screen-capture access is granted (the app already has it for system audio).
+No new permission is needed. Seen on the user's Mac, no call running:
+- Discord: `Conference Room (Plano) | Colaberry Virtual Office - Discord`. The voice room
+  name is a usable call id.
+- Firefox and Safari: the title of each window's *front* tab only. A Meet tab that is not in
+  front cannot be seen this way.
+- Zoom: no meeting window while not in a meeting.
+
+Still to learn, with a live call:
+- The Meet tab title during a call (expected `Meet - abc-defg-hij`, which carries the code).
+- The Zoom meeting window title (expected the generic `Zoom Meeting`, so no id).
+- Whether Safari and Chrome tab addresses can be read with AppleScript. This needs the one-time
+  "Automation" permission; Firefox has no AppleScript support for addresses at all.
+
+**Probe 2 (2026-12-10, live, times IST): Meet in Firefox and Zoom, with the app running.**
+
+What happened against what MeetingMind made:
+
+| Real calls | Window title seen | MeetingMind made |
+|---|---|---|
+| Meet `xjb-sibj-rjd` 18:38, went to other tabs 18:39:48 to 18:40:32, left and rejoined about 18:41:12 | `Meet - xjb-sibj-rjd` while the tab was in front; other tab titles while away; still the code on the "you left" page | one `other` meeting, 18:38:29 to 18:45:01, with no gap |
+| A different Meet `dcn-puue-fqj` 18:42:20 to 18:44:06 | `Meet - dcn-puue-fqj` | merged into the same meeting (wrong) |
+| Zoom meeting, ended for all | no title at all | `zoom` meeting 18:43:46 to 18:44:46 |
+| A new Zoom meeting (the old id was "invalid": a meeting ended for all cannot be rejoined) | no title | a second `zoom` meeting 18:45:32 to 18:46:16 (right) |
+
+Findings:
+1. The Meet code is in the tab title, but only while that tab is in front. Away from it, the
+   code is simply unknown; it has not changed.
+2. The title does not show when a call ends (the "you left" page keeps the code). The
+   microphone does. So the microphone says *when*, and the title says *which call*.
+3. Today, two different Meet calls 2 minutes apart became one meeting. Reading the code would
+   have split them at 18:42:20.
+4. A dropped-and-rejoined Meet (the same code within 60 s) correctly stayed one meeting, but no
+   gap was recorded for the time away.
+5. Zoom shows no window title this way, so Zoom needs another source (the Accessibility API, or
+   the calendar) or the time rule. Rejoining an ended Zoom meeting is impossible anyway, so
+   "Zoom: a new mic session after the end delay is a new meeting" is mostly right.
+6. Discord shows the voice room name.
+
+**Decision (user, 2026-12-10):** build the rule as a new story after STORY-008 (proposed for r1):
+the microphone decides *when* a call stops and the meeting code decides *which call* it is. The
+same code within **5 minutes** is the same meeting, with a "left and rejoined" gap. A different
+code is always a new meeting. With no code (Zoom today), a new session after the end delay is a
+new meeting, and the user can merge two meetings afterwards. Only call codes are read, never other
+window titles. Zoom keeps its local data encrypted, so a Zoom meeting id would need the
+Accessibility API or the calendar; that is research for later. The user will try rejoining a Zoom
+meeting by its personal meeting id. The test meetings of 2026-12-10 are kept for testing STORY-008.

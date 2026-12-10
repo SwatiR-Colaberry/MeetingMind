@@ -54,7 +54,7 @@ to know:
   something played). System audio now has the same 5-second "no audio" watchdog as the
   microphone, and its byte positions now follow the clock.
 
-## Q48: What to do about echo? (open, for the user)
+## Q48: What to do about echo? (decided 2026-12-10)
 
 **What happened:** 316 of 412 "You" lines repeated a "Remote" line spoken at the same moment.
 Without headphones the microphone hears the other side through the speakers. No line overlapped
@@ -70,3 +70,5 @@ in time with another from the same source; the doubling is echo, not a timing fa
 
 **Recommendation:** B now (nothing is lost, and the user decides per line in Meeting
 Details), D later if B is not enough.
+
+**Decision (user, 2026-12-10):** B, built after STORY-008.
