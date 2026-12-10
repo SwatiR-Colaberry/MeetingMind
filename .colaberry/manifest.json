@@ -28,7 +28,7 @@
     },
     {
       "path": "artifacts/INDEX.md",
-      "sha256": "7db10271f9144aeab5490d6d09204971709252913cef3261d7ffc18d59a58821"
+      "sha256": "b2371ff25b1534591bf0eeebc7a28b35a327eef28adb546bc84a2a917d655a62"
     },
     {
       "path": "artifacts/week-00/01-master-project-specification.docx",
@@ -125,6 +125,10 @@
     {
       "path": "artifacts/week-06/enterprise-prompt-library.md",
       "sha256": "892de0ca20d47d2dcc3063baedaae37fbe1900413a63254a5df101f02f43514c"
+    },
+    {
+      "path": "artifacts/week-07/eval.jsonl",
+      "sha256": "7f28905a4627b9d6b3c2e845d7407439359fc9d4346140705ab05c96cb0b3dde"
     },
     {
       "path": "docs/DATA_CONTRACT.md",

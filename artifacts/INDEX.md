@@ -29,5 +29,6 @@ week by week. Each row links to the artifact in this repo.
 | Week 4 | Build Your Prompt Library — prompt-library-week4-lab.docx | [`prompt-library-week4-lab.docx`](./week-04/prompt-library-week4-lab.docx) *(held on platform)* | Stress_Test_Review_App | 13 KB |
 | Week 5 | MCP Server Implementation Task — mcp-server-documentation.md | [`mcp-server-documentation.md`](./week-05/mcp-server-documentation.md) | Stress_Test_Review_App | 16 KB |
 | Week 6 | Build Your Production MCP Server — enterprise-prompt-library.md | [`enterprise-prompt-library.md`](./week-06/enterprise-prompt-library.md) | Stress_Test_Review_App | 29 KB |
+| Week 7 | Build Your Subagent Integration — eval.jsonl | [`eval.jsonl`](./week-07/eval.jsonl) *(held on platform)* | MeetingMind AI | 171 B |
 
-24 artifacts.
+25 artifacts.
