@@ -139,6 +139,13 @@ def transcription_running(data_dir: str, log=None) -> bool:
 
 # ---- the state ---------------------------------------------------------------------------
 
+def _only_left(store, meeting_id: str) -> bool:
+    """A call that was left and may be rejoined (STORY-L01) is not a paused recording: the user
+    is not in a call, so the menu bar shows nothing for it."""
+    gaps = store.gaps(meeting_id, open_only=True)
+    return bool(gaps) and all(g["cause"] == "left" for g in gaps)
+
+
 def current_state(store, capture, data_dir: str, log=None) -> str:
     """Which state is true right now. Capture is asked directly, because the audio running
     is what matters: a meeting marked paused whose capture still runs shows "recording".
@@ -147,7 +154,8 @@ def current_state(store, capture, data_dir: str, log=None) -> str:
     if (any(capture.state(mid) == RECORDING for mid in capture.active())
             or RECORDING_STATE in elsewhere):
         return RECORDING_STATE
-    if any(m["status"] == "paused" for m in store.open_meetings()):
+    if any(m["status"] == "paused" and not _only_left(store, m["id"])
+           for m in store.open_meetings()):
         return PAUSED_STATE
     if TRANSCRIBING_STATE in elsewhere:
         return TRANSCRIBING_STATE

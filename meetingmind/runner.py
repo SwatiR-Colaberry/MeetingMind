@@ -12,6 +12,7 @@
     python3 -m meetingmind autostart on|off|status [--app PATH]   start in the menu bar at login
     python3 -m meetingmind transcribe [MEETING-ID]     transcripts for ended meetings that lack one
     python3 -m meetingmind history [--json]            every meeting and where its transcript is
+    python3 -m meetingmind merge FIRST SECOND          one call that became two meetings (--undo PART)
 
 On quit, every meeting still capturing gets a "quit" gap starting at that moment
 (Engine.shutdown), then every running capture is stopped. Started again during the same call,
@@ -29,6 +30,7 @@ import traceback
 import webbrowser
 from typing import Callable, Dict, List, Optional
 
+from .call_codes import CallCodeReader
 from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
                        ProcessDetector)
 from .audio_store import KeyringKeyStore, read_audio, write_wav
@@ -161,12 +163,14 @@ def _with_transcription(capture, data_dir: str) -> TranscribingCapture:
                                default_factory(data_dir, store_factory))
 
 
-def choose_detector(helper: str, log=sys.stderr, open_calls=None, grace_for=None):
+def choose_detector(helper: str, log=sys.stderr, open_calls=None, grace_for=None,
+                    open_codes=None):
     """Microphone-use detection where the helper supports it (macOS 14+), with Zoom's in-call
     process as a second sign; otherwise the process list alone, which cannot see a call start
     in Discord, Teams or a browser. Says which one it picked."""
     mic = AudioActivityDetector(helper, processes=ProcessDetector(), open_calls=open_calls,
-                                grace_for=grace_for)
+                                grace_for=grace_for, codes=CallCodeReader(helper),
+                                open_codes=open_codes)
     try:
         mic.poll()
     except DetectorError as e:
@@ -296,9 +300,11 @@ def cmd_run(a) -> int:
         print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
         open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()
                       if not manual_record.is_manual(m)}
+        open_codes = {m["platform"]: store.call_code(m["id"]) for m in store.open_meetings()
+                      if not manual_record.is_manual(m) and store.call_code(m["id"])}
         settings = Settings()
         detector = choose_detector(capture.helper, open_calls=open_calls,
-                                   grace_for=settings.end_delay_s)
+                                   grace_for=settings.end_delay_s, open_codes=open_codes)
         engine = Engine(store, detector, capture, Notifier(store, outbox_dir(a.data_dir)),
                         settings)
         stop = threading.Event()
@@ -385,6 +391,34 @@ def cmd_transcribe(a) -> int:
         return worst
     finally:
         job.store.close()
+
+
+def cmd_merge(a) -> int:
+    """STORY-L01: one call that became two meetings (left and rejoined where no meeting code
+    could tell): link the later one to the earlier one. --undo makes it its own meeting again."""
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        if a.undo:
+            if not store.unmerge(a.first, "the user, from the merge command"):
+                print("meeting %s is not merged into another" % a.first, file=sys.stderr)
+                return 1
+            print("meeting %s is its own meeting again" % a.first)
+            return 0
+        if a.second is None:
+            print("give two meetings: the earlier one, then the later one", file=sys.stderr)
+            return 2
+        try:
+            entry, created = store.merge_meetings(a.first, a.second,
+                                                  "the user, from the merge command")
+        except (KeyError, ValueError) as e:
+            print("not merged: %s" % (e.args[0] if e.args else e), file=sys.stderr)
+            return 1
+        print(("merged: %s is now part of %s (rejoined after %d s)" if created else
+               "already merged: %s is part of %s (rejoined after %d s)")
+              % (a.second, a.first, entry["detail"]["away_s"]))
+        return 0
+    finally:
+        store.close()
 
 
 def cmd_history(a) -> int:
@@ -714,6 +748,11 @@ def main(argv=None) -> int:
     hi = sub.add_parser("history", help="every meeting and where its transcript is")
     hi.add_argument("--json", action="store_true", help="one JSON line (for the menu-bar app)")
     hi.set_defaults(func=cmd_history)
+    mg = sub.add_parser("merge", help="make two meetings of one call into one (or --undo)")
+    mg.add_argument("first", help="the earlier meeting (with --undo: the part to separate)")
+    mg.add_argument("second", nargs="?", default=None, help="the later meeting")
+    mg.add_argument("--undo", action="store_true", help="separate a merged part again")
+    mg.set_defaults(func=cmd_merge)
     s = sub.add_parser("autostart", help="start MeetingMind in the menu bar at login, or not")
     s.add_argument("action", choices=["on", "off", "status"])
     s.add_argument("--app", default=None, help="path to MeetingMind.app (default build/)")

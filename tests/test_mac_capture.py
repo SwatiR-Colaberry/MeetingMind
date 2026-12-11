@@ -485,9 +485,14 @@ class AudioOnlyHelperTest(unittest.TestCase):
         src = (self.NATIVE / "mmcapture.swift").read_text()
         self.assertIn("AudioHardwareCreateProcessTap", src)
         self.assertIn("monoGlobalTapButExcludeProcesses", src)
-        for gone in ("import ScreenCaptureKit", "SCStream", "CGPreflightScreenCaptureAccess",
-                     "CGRequestScreenCaptureAccess"):
+        for gone in ("import ScreenCaptureKit", "SCStream", "CGRequestScreenCaptureAccess"):
             self.assertNotIn(gone, src)
+        # STORY-L01: call-codes only checks whether window titles can be read (no prompt, no
+        # screen stream, no "sharing the screen" badge), and nothing else may use it.
+        self.assertEqual(src.count("CGPreflightScreenCaptureAccess"), 1)
+        call_codes = src[src.index("func printCallCodes"):]
+        call_codes = call_codes[:call_codes.index("\n}\n")]
+        self.assertIn("CGPreflightScreenCaptureAccess", call_codes)
 
     def test_both_bundles_explain_the_audio_capture_permission(self):
         import plistlib

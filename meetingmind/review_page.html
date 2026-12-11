@@ -45,6 +45,7 @@
   .note { color: var(--muted); }
   .msg:empty, .note:empty { display: none; }
   li.echo .speaker, li.echo textarea { opacity: .55; }
+  li.rejoined { border-top: 2px dashed var(--muted); }
   #echo-filter { color: var(--muted); font-size: 13px; }
   footer { color: var(--muted); font-size: 13px; padding: 0 20px 24px; }
 </style>
@@ -172,10 +173,12 @@ const MeetingMindReview = (() => {
       play.title = 'Play this line';
       play.setAttribute('aria-label', 'Play line ' + (line.line + 1));
       const notes = [];
+      if (line.part_note) notes.push(line.part_note);
       if (line.likely_echo) notes.push('likely echo — the microphone picked up Remote');
       if (line.original_text) notes.push('edited — heard: “' + line.original_text + '”');
       const note = el('p', 'note', notes.join(' · '));
       li.classList.toggle('echo', !!line.likely_echo);
+      li.classList.toggle('rejoined', !!line.part_note);
       const msg = el('p', 'msg');
       const cell = el('div');
       cell.append(textarea, note, msg);

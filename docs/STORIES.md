@@ -42,7 +42,7 @@ and every screen says so.
 - **[STORY-008](stories/STORY-008.md)** — Post-Meeting Transcript Generation _(waits on STORY-005, STORY-006)_
 - **[STORY-009](stories/STORY-009.md)** — Transcript and Audio Encryption _(waits on STORY-005, STORY-006)_
 - **[STORY-010](stories/STORY-010.md)** — Network and Application Crash Recovery _(waits on STORY-005, STORY-006)_
-- **[STORY-L01](stories/STORY-L01.md)** — Tell calls apart: rejoined calls stay one meeting, back-to-back calls are separate _(waits on STORY-008; local story, not in the portal: the cap is 50)_
+- **[STORY-L01](stories/STORY-L01.md)** — Tell calls apart: rejoined calls stay one meeting, back-to-back calls are separate _(local story, not in the portal: the cap is 50; built 2026-12-11, live Meet/Zoom test pending; docs/decisions/STORY-L01-call-codes.md)_
 
 ## r2 · Audio Management and Enhancement — weeks 3–3
 

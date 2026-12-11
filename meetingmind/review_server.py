@@ -32,10 +32,11 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Callable, Dict, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
 
 from . import live_transcriber, replay, transcript
+from .store import parse_ts
 
 PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_page.html")
 MAX_BODY = 1 << 20                 # 1 MB of corrections is far more than any transcript needs
@@ -97,11 +98,59 @@ class ReviewServer(HTTPServer):
             raise ApiError(404, "no_transcript", "this meeting has no saved transcript yet")
         return raw, json.loads(raw.decode("utf-8"))
 
-    def _locked_reason(self, store) -> Optional[str]:
-        """Why the transcript cannot be corrected right now, or None."""
+    def _calls(self, store) -> List[Dict]:
+        """This meeting, then the meetings merged into it (STORY-L01), oldest first."""
         meeting = store.meeting(self.meeting_id)
         if meeting is None:
             raise ApiError(404, "no_meeting", "this meeting no longer exists")
+        return [meeting] + store.parts(self.meeting_id)
+
+    def _merged(self, calls: List[Dict]) -> Tuple[bytes, List[Dict]]:
+        """A merged meeting read as one: each part's lines in order, times counted from the
+        first part's start. Read-only: each part's file stays its own."""
+        raws, lines = [], []
+        start = parse_ts(calls[0]["started_at"])
+        previous_end = None
+        for call in calls:
+            path = transcript.transcript_path(self.data_dir, call["id"])
+            try:
+                with open(path, "rb") as f:
+                    raw = f.read()
+            except FileNotFoundError:
+                raw = b""
+            raws.append(raw)
+            segments = transcript.from_dict(json.loads(raw.decode("utf-8"))) if raw else []
+            echo = transcript.likely_echo(segments)
+            offset = int((parse_ts(call["started_at"]) - start).total_seconds() * 1000)
+            note = None
+            if previous_end is not None:
+                away = int((parse_ts(call["started_at"]) - parse_ts(previous_end)).total_seconds())
+                note = "left and rejoined: %s not recorded" % (
+                    "%d min" % round(away / 60) if away >= 60 else "%d s" % away)
+                if not segments:
+                    note += "; no transcript for the rejoined part"
+            for i, seg in enumerate(segments):
+                lines.append({"part": call["id"], "part_line": i, "speaker": seg.speaker,
+                              "source": seg.source, "start_ms": seg.start_ms + offset,
+                              "end_ms": seg.end_ms + offset,
+                              "start": transcript.fmt_ms(seg.start_ms + offset),
+                              "text": seg.text, "original_text": seg.original_text,
+                              "likely_echo": echo[i], "part_note": note if i == 0 else None})
+            previous_end = call["ended_at"]
+        for n, line in enumerate(lines):
+            line["line"] = n
+        if not any(raws):
+            raise ApiError(404, "no_transcript", "this meeting has no saved transcript yet")
+        return b"\0".join(raws), lines
+
+    def _locked_reason(self, store) -> Optional[str]:
+        """Why the transcript cannot be corrected right now, or None."""
+        calls = self._calls(store)
+        meeting = calls[0]
+        if len(calls) > 1:
+            return ("this meeting was merged from %d calls; to correct a line, open its call on"
+                    " its own (python3 -m meetingmind review %s)"
+                    % (len(calls), " or ".join(c["id"] for c in calls)))
         if meeting["ended_at"] is None:
             return "the meeting is still being recorded; correct it once it has ended"
         if os.path.exists(live_transcriber.live_path(self.data_dir, self.meeting_id)):
@@ -112,9 +161,16 @@ class ReviewServer(HTTPServer):
         store = self.store_factory()
         try:
             locked = self._locked_reason(store)
-            meeting = store.meeting(self.meeting_id)
+            calls = self._calls(store)
+            meeting = calls[0]
         finally:
             store.close()
+        if len(calls) > 1:
+            raw, lines = self._merged(calls)
+            return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at",
+                                                         "ended_at")},
+                    "sha256": hashlib.sha256(raw).hexdigest(), "editable": False,
+                    "locked_reason": locked, "lines": lines}
         raw, data = self._read()
         segments = transcript.from_dict(data)
         echo = transcript.likely_echo(segments)
@@ -128,12 +184,26 @@ class ReviewServer(HTTPServer):
                           for i, s in enumerate(segments)]}
 
     def audio(self, line: int) -> Tuple[bytes, Dict]:
-        segments = transcript.from_dict(self._read()[1])
-        if not 0 <= line < len(segments):
-            raise ApiError(404, "no_line", "there is no line %d" % line)
-        s = segments[line]
+        store = self.store_factory()
         try:
-            return replay.clip(self.audio_dir, self.keystore, self.meeting_id, s.source,
+            calls = self._calls(store)
+        finally:
+            store.close()
+        if len(calls) > 1:
+            lines = self._merged(calls)[1]
+            if not 0 <= line < len(lines):
+                raise ApiError(404, "no_line", "there is no line %d" % line)
+            part, i = lines[line]["part"], lines[line]["part_line"]
+            with open(transcript.transcript_path(self.data_dir, part), "rb") as f:
+                segments = transcript.from_dict(json.loads(f.read().decode("utf-8")))
+        else:
+            part, i = self.meeting_id, line
+            segments = transcript.from_dict(self._read()[1])
+        if not 0 <= i < len(segments):
+            raise ApiError(404, "no_line", "there is no line %d" % line)
+        s = segments[i]
+        try:
+            return replay.clip(self.audio_dir, self.keystore, part, s.source,
                                s.start_ms, s.end_ms)
         except replay.ReplayError as e:
             raise ApiError(400 if e.reason == "bad_request" else 422, e.reason, str(e))

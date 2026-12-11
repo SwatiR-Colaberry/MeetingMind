@@ -135,6 +135,48 @@ class ReviewServerTests(unittest.TestCase):
         with open(path, "rb") as f:
             self.assertEqual(f.read(), before)
 
+    def merge_a_rejoined_part(self):
+        """STORY-L01: a second meeting, 2 min after this one, merged into it."""
+        clock = FakeClock()
+        clock.advance(10 * 60)
+        store = Store(self.db, clock)
+        part = store.detect_meeting("zoom", "call-2")[0]["id"]
+        clock.advance(60)
+        store.end_meeting(part, "call ended")
+        T.save(T.transcript_path(self.dir, part), part,
+               [T.make_segment("microphone", 500, 900, "sorry, I dropped out")], store)
+        store.merge_meetings(self.mid, part, "tester")
+        store.close()
+        w = A.EncryptedAudioWriter(A.segment_path(self.audio_dir, part, "microphone", 1),
+                                   self.keys.get_or_create(), part, "microphone", 1)
+        w.write(struct.pack("<h", 7) * A.SAMPLE_RATE)
+        w.close()
+        return part
+
+    def test_a_merged_meeting_reads_as_one_read_only_transcript(self):
+        part = self.merge_a_rejoined_part()
+        status, data, _ = self.call("GET", "/api/transcript")
+        self.assertEqual(status, 200)
+        self.assertFalse(data["editable"])
+        self.assertIn("merged from 2 calls", data["locked_reason"])
+        self.assertIn(part, data["locked_reason"])
+        lines = data["lines"]
+        self.assertEqual([(l["line"], l["part"], l["text"]) for l in lines],
+                         [(0, self.mid, "so the plan is"), (1, self.mid, "can you here me"),
+                          (2, part, "sorry, I dropped out")])
+        self.assertEqual(lines[2]["start_ms"], 10 * 60 * 1000 + 500, "counted from the first start")
+        self.assertIsNone(lines[0]["part_note"])
+        self.assertRegex(lines[2]["part_note"], r"^left and rejoined: \d+ min not recorded$")
+        status, body, _ = self.call("POST", "/api/save", {"base_sha256": data["sha256"],
+                                                          "edit_id": "e1", "edits": {"0": "x"}})
+        self.assertEqual(status, 409)
+
+    def test_a_line_of_a_merged_part_plays_that_parts_audio(self):
+        self.merge_a_rejoined_part()
+        status, body, headers = self.call("GET", "/api/audio?line=2")
+        self.assertEqual(status, 200)
+        self.assertEqual(body[:4], b"RIFF")
+
     def test_a_line_plays_as_wav(self):
         status, wav, r = self.call("GET", "/api/audio?line=1")
         self.assertEqual((status, r.getheader("Content-Type")), (200, "audio/wav"))

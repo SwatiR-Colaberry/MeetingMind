@@ -1,0 +1,70 @@
+# STORY-L01: telling calls apart by their meeting code
+
+The rule (user, 2026-12-10, Q8 in `STORY-046-manual-record.md`): **the microphone decides when a
+call stops; the meeting code decides which call it is.** Same code within 5 minutes: the same
+meeting, with a "left and rejoined" gap. A different code: a new meeting. No code: the time rule,
+and the user can merge two meetings afterwards.
+
+## Q&A with the user (2026-12-11)
+
+**Q1. While waiting up to 5 minutes for a rejoin, what happens to the meeting?**
+Options: (a) hold it open, paused, with a "left" gap; a rejoin resumes it, otherwise it ends at
+the moment it was left; cost: for Meet calls with a code, the transcript and its "ready" notice
+come about 5 minutes later; (b) end it at once and reopen it on a rejoin, throwing away a
+transcript that may already have been made.
+**Answer: (a), hold it open, paused.**
+
+**Q2. What does "merge" do?**
+Options: (a) link the later meeting to the earlier one, in one database step that can be undone;
+history shows one meeting, Meeting Details shows both parts in order with a "left and rejoined"
+mark; the audio and transcript files stay as they are; (b) combine the files: re-encrypt the
+second meeting's audio into the first, shift and append its transcript, remove the second.
+**Answer: (a), link them.**
+
+## Design (mine, the user was not asked)
+
+- **Only codes leave the helper.** `mmcapture call-codes` matches each window title against the
+  Meet title format (`Meet - abc-defg-hij`, optionally `(n) ` in front) inside the helper and prints
+  only `{bundle, kind, code}`; titles never reach Python, logs or the audit trail. Python checks
+  every code against its format again and refuses anything else without repeating it.
+- **What can be seen.** A Meet tab shows its code only while it is its window's front tab.
+  Measured 2026-12-11: windows that are not on screen (minimised, another desktop) have empty
+  titles, so their code is unknown too. Unknown is never a change. Two different codes on screen
+  and ours not among them is unknown as well.
+- **Who decides what.** The detector (`AudioActivityDetector`) decides the call id: a different
+  code is a new id at once, even while the microphone stays on; a call whose code was seen is held
+  330 s after its grace period, and the next microphone use with the same code, or with no code
+  visible yet (the tab not in front), gets the same id back. The engine decides the meeting: after
+  the end delay a call with a code is paused with a `left` gap, not ended; a rejoin resumes
+  capture and closes the gap with "left and rejoined"; after 300 s it ends **at the moment it was
+  left** (`end_meeting(at=...)`); a live call with a different code on the same app ends the other
+  meeting now (`meeting.split`), at the moment it was left if it was waiting.
+- **A rejoin before the code is visible** is taken as a rejoin. If a different code then appears,
+  the split rule makes a new meeting from then on; the few seconds before land in the old one.
+- **The wait is not a paused recording.** The menu bar shows nothing for a meeting that is only
+  waiting for a rejoin (you are not in a call), and the after-call reminder does not list the
+  wait that never ended in a rejoin. A rejoined gap is listed ("you left the call").
+- **Failure paths.** Titles unreadable (no screen-capture permission) or the helper failing: the
+  time rule, and one `call_codes.unavailable` audit line per change (plus `call_codes.recovered`).
+  A rejoin whose capture will not restart keeps the gap open, is tried 3 times, then says so.
+  A restart while waiting keeps the code (from `meeting.call_code`) and the deadline (the gap).
+- **Audit lines** (criterion 6): `meeting.call_code` {code}, `meeting.left` {code, gap, window},
+  `meeting.rejoined` {code, away_s}, `meeting.split` {code, new_code, new meeting, reason},
+  `meeting.ended` (reason names the code; `ended_at` when earlier than the line),
+  `meeting.merged` / `meeting.unmerged` {codes or "unknown", reason, by}. Every line has its time.
+- **Merge.** `python3 -m meetingmind merge FIRST SECOND`, `merge --undo PART`. A table
+  `meeting_parts` links a part to the meeting it continues. Refused: the same meeting, an open or
+  deleted one, different apps, the later one given first, a part as the target, a meeting with
+  parts of its own as the part. Deleting either meeting removes the link (`meeting.unmerged`,
+  reason "deleted"). History lists the meeting once with its parts under it. Meeting Details of a
+  merged meeting shows all parts in order, timed from the first start, with "left and rejoined:
+  N min not recorded" on the first line of each later part; it is read-only (each part keeps its
+  own file; a part opened on its own can still be corrected), and replay plays the part's audio.
+- **Platform.** Meet in a browser is still recorded as platform `other`; the code tells calls
+  apart, not which app. Discord's voice room name is not read: Discord is not recorded by default.
+
+## Open
+
+- Live tests with real Meet calls (criteria 1–4) and a Zoom pair to merge (criterion 5).
+- Zoom meeting ids (Accessibility API or the calendar), Teams titles.
+- The menu-bar app has no merge button yet; merging is the command above.

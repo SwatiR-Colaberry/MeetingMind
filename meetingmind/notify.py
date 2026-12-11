@@ -42,6 +42,7 @@ GAP_CAUSES = {
     "user": "paused",
     "device": "audio device changed",
     "disk": "disk full",
+    "left": "you left the call",
 }
 PLATFORM_NAMES = {"zoom": "Zoom", "teams": "Teams", "meet": "Google Meet",
                   "webex": "Webex", "discord": "Discord", "other": "browser"}

@@ -447,10 +447,29 @@ def history(store, data_dir: str) -> List[Dict]:
             state = "none"
             note = why["detail"].get("reason", "") if why else "not a meeting / not recorded"
         rows.append({"id": m["id"], "platform": m["platform"], "started_at": m["started_at"],
-                     "duration_s": m["duration_s"], "status": m["status"],
-                     "transcript": state, "note": note,
-                     "path": path if state == "ready" else None})
-    return rows
+                     "ended_at": m["ended_at"], "duration_s": m["duration_s"],
+                     "status": m["status"], "transcript": state, "note": note,
+                     "path": path if state == "ready" else None,
+                     "merged_into": store.merged_into(m["id"])})
+    # STORY-L01: a merged meeting is one meeting; its parts follow it, oldest first.
+    parts: Dict[str, List[Dict]] = {}
+    for r in rows:
+        if r["merged_into"]:
+            parts.setdefault(r["merged_into"], []).insert(0, r)
+    out = []
+    for r in rows:
+        if r["merged_into"]:
+            continue
+        r["parts"] = [p["id"] for p in parts.get(r["id"], [])]
+        out.append(r)
+        previous_end = r["ended_at"]
+        for p in parts.get(r["id"], []):
+            p["parts"] = []
+            p["away_s"] = int((parse_ts(p["started_at"]) - parse_ts(previous_end))
+                              .total_seconds()) if previous_end else None
+            previous_end = p["ended_at"]
+            out.append(p)
+    return out
 
 
 def render_history(rows: Sequence[Dict], tz=None) -> str:
@@ -459,6 +478,14 @@ def render_history(rows: Sequence[Dict], tz=None) -> str:
         local = parse_ts(r["started_at"]).astimezone(tz)
         mins = "%d min" % round((r["duration_s"] or 0) / 60) if r["duration_s"] is not None else "-"
         platform = notify.PLATFORM_NAMES.get(r["platform"], r["platform"])
+        if r.get("merged_into"):
+            away = r.get("away_s")
+            platform = "+ rejoined" + (" %d min later" % round(away / 60) if away is not None
+                                       else "")
+            lines.append("    %s  %s  %s  transcript: %s%s  [%s]"
+                         % (local.strftime("%H:%M"), platform, mins, r["transcript"],
+                            " (%s)" % r["note"] if r["note"] else "", r["id"]))
+            continue
         lines.append("%s  %-12s %6s  transcript: %s%s  [%s]"
                      % (local.strftime("%Y-%m-%d %H:%M"), platform, mins, r["transcript"],
                         " (%s)" % r["note"] if r["note"] else "", r["id"]))

@@ -172,6 +172,19 @@ test('Hide likely echo hides only those lines and brings them back; an edit in a
   assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, false]);
 });
 
+test('a merged meeting marks where a rejoined call begins', async () => {
+  const data = DATA();
+  data.editable = false;
+  data.locked_reason = 'this meeting was merged from 2 calls';
+  data.lines[1].part_note = 'left and rejoined: 2 min not recorded';
+  const t = setup({ data });
+  await t.app.load();
+  assert.equal(t.rows()[1].classList.contains('rejoined'), true);
+  assert.match(t.rows()[1].textContent, /left and rejoined: 2 min not recorded/);
+  assert.equal(t.rows()[0].classList.contains('rejoined'), false);
+  assert.match(t.$('banner').textContent, /merged from 2 calls/);
+});
+
 test('transcript text is shown as text, never as markup', async () => {
   const data = DATA();
   data.lines[0].text = '<img src=x onerror=alert(1)>';

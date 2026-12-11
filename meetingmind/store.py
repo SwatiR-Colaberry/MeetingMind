@@ -17,7 +17,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 MEETING_STATUSES = ("detected", "capturing", "paused", "processing", "done", "deleted")
-GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk", "quit")
+GAP_CAUSES = ("consent", "user", "device", "permission", "crash", "sleep", "disk", "quit",
+              "left")     # left: the user left a call that may be rejoined (STORY-L01)
 AUDIT_STATUSES = ("ok", "error", "blocked")
 PLATFORMS = ("zoom", "meet", "teams", "webex", "skype", "whatsapp", "discord", "other")
 
@@ -59,6 +60,13 @@ CREATE TABLE IF NOT EXISTS capture_gaps (
     notice_relied_on TEXT
 );
 
+-- STORY-L01: a meeting merged into an earlier one (the same call, left and rejoined, where no
+-- meeting code could tell). A link only: each part keeps its own audio and transcript.
+CREATE TABLE IF NOT EXISTS meeting_parts (
+    part_id TEXT PRIMARY KEY REFERENCES meetings (id),
+    into_id TEXT NOT NULL REFERENCES meetings (id),
+    merged_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit_entries (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     event_key TEXT NOT NULL UNIQUE,
@@ -345,28 +353,42 @@ class Store:
 
     # ---- the end of a call -----------------------------------------------------------
 
-    def end_meeting(self, meeting_id: str, reason: str, final_status: str = "processing") -> Tuple[Dict, bool]:
+    def end_meeting(self, meeting_id: str, reason: str, final_status: str = "processing",
+                    at: Optional[str] = None) -> Tuple[Dict, bool]:
         """End a meeting: every open gap ends at the call's end (P3), never left open.
-        Ending an already-ended meeting is a no-op."""
+        Ending an already-ended meeting is a no-op.
+
+        at: when the call really ended, if earlier than now (STORY-L01: a call left and not
+        rejoined ends when it was left, not when the wait for a rejoin ran out). It must lie
+        between the meeting's start and now; the audit line is still written now, with it."""
         meeting = self.meeting(meeting_id)
         if meeting is None:
             raise KeyError("no meeting %s" % meeting_id)
         if meeting["ended_at"] is not None:
             return meeting, False
-        ts = self._now()
+        now = self._now()
+        ts = now if at is None else format_ts(parse_ts(at))
+        if not meeting["started_at"] <= ts <= now:
+            raise ValueError("a meeting cannot end at %s: it ran from %s to now (%s)"
+                             % (ts, meeting["started_at"], now))
         duration = int((parse_ts(ts) - parse_ts(meeting["started_at"])).total_seconds())
         with self._tx() as cur:
             for gap in self.gaps(meeting_id, open_only=True):
-                cur.execute("UPDATE capture_gaps SET ended_at = ? WHERE id = ?", (ts, gap["id"]))
+                # A gap opened after `at` (a pause while waiting for a rejoin) ends as it began.
+                gap_end = max(ts, gap["started_at"])
+                cur.execute("UPDATE capture_gaps SET ended_at = ? WHERE id = ?",
+                            (gap_end, gap["id"]))
                 self._write_audit(cur, "gap.closed", "ok", meeting_id,
                                   {"gap_id": gap["id"], "reason": "call ended"},
-                                  "%s:closed" % gap["id"], ts)
+                                  "%s:closed" % gap["id"], now)
             cur.execute("UPDATE meetings SET ended_at = ?, duration_s = ? WHERE id = ?",
                         (ts, duration, meeting_id))
             self._set_status(cur, meeting_id, final_status)
-            self._write_audit(cur, "meeting.ended", "ok", meeting_id,
-                              {"reason": reason, "duration_s": duration},
-                              "%s:ended" % meeting_id, ts)
+            detail = {"reason": reason, "duration_s": duration}
+            if ts != now:
+                detail["ended_at"] = ts
+            self._write_audit(cur, "meeting.ended", "ok", meeting_id, detail,
+                              "%s:ended" % meeting_id, now)
         return self.meeting(meeting_id), True
 
     # ---- deletion (REQ-049) ------------------------------------------------------------
@@ -386,12 +408,99 @@ class Store:
             raise ValueError("meeting %s is still open; stop recording first" % meeting_id)
         ts = self._now()
         with self._tx() as cur:
+            # A merge never outlives either of its meetings.
+            for link in cur.execute("SELECT * FROM meeting_parts WHERE part_id = ? OR into_id = ?",
+                                    (meeting_id, meeting_id)).fetchall():
+                self._unlink(cur, link["part_id"], link["into_id"], "deleted", deleted_by, ts)
             cur.execute("UPDATE meetings SET title = NULL WHERE id = ?", (meeting_id,))
             self._set_status(cur, meeting_id, "deleted")
             self._write_audit(cur, "meeting.deleted", "ok", meeting_id,
                               dict(detail or {}, deleted_by=deleted_by),
                               "%s:deleted" % meeting_id, ts)
         return self.meeting(meeting_id), True
+
+    # ---- merging (STORY-L01) -----------------------------------------------------------
+
+    def call_code(self, meeting_id: str) -> Optional[str]:
+        """The meeting code seen for this meeting's call, or None (never seen)."""
+        codes = self.entries(meeting_id, "meeting.call_code")
+        return codes[-1]["detail"]["code"] if codes else None
+
+    def merged_into(self, meeting_id: str) -> Optional[str]:
+        row = self._conn.execute("SELECT into_id FROM meeting_parts WHERE part_id = ?",
+                                 (meeting_id,)).fetchone()
+        return row["into_id"] if row else None
+
+    def parts(self, meeting_id: str) -> List[Dict]:
+        """The meetings merged into this one, in the order they happened."""
+        return [dict(r) for r in self._conn.execute(
+            "SELECT m.* FROM meeting_parts p JOIN meetings m ON m.id = p.part_id"
+            " WHERE p.into_id = ? ORDER BY m.started_at", (meeting_id,))]
+
+    def merge_meetings(self, first_id: str, second_id: str, merged_by: str) -> Tuple[Dict, bool]:
+        """Merge a later meeting into an earlier one: one call that was left and rejoined.
+        Only a link is written, with its "meeting.merged" audit line, in one transaction: a
+        failure leaves both meetings as they were. Merging the same pair again is a no-op
+        (created=False). Returns the audit entry."""
+        first, second = self.meeting(first_id), self.meeting(second_id)
+        for m, given in ((first, first_id), (second, second_id)):
+            if m is None:
+                raise KeyError("no meeting %s" % given)
+            if m["status"] == "deleted":
+                raise ValueError("meeting %s was deleted" % given)
+            if m["ended_at"] is None:
+                raise ValueError("meeting %s is still open; merge it once it has ended" % given)
+        if first_id == second_id:
+            raise ValueError("a meeting cannot be merged with itself")
+        if self.merged_into(second_id) == first_id:
+            merged = self.entries(second_id, "meeting.merged")
+            return merged[-1], False
+        if self.merged_into(first_id) is not None:
+            raise ValueError("meeting %s is already part of meeting %s; merge into that one"
+                             % (first_id, self.merged_into(first_id)))
+        if self.merged_into(second_id) is not None:
+            raise ValueError("meeting %s is already part of meeting %s"
+                             % (second_id, self.merged_into(second_id)))
+        if self.parts(second_id):
+            raise ValueError("meeting %s has merged parts of its own; merge it first" % second_id)
+        if first["platform"] != second["platform"]:
+            raise ValueError("these meetings are in different apps (%s, %s): not one call"
+                             % (first["platform"], second["platform"]))
+        last_end = max([first["ended_at"]] + [p["ended_at"] for p in self.parts(first_id)])
+        if second["started_at"] < last_end:
+            raise ValueError("meeting %s starts before meeting %s ends; give the earlier"
+                             " meeting first" % (second_id, first_id))
+        ts = self._now()
+        detail = {"into_id": first_id, "part_id": second_id, "merged_by": merged_by,
+                  "codes": [self.call_code(first_id) or "unknown",
+                            self.call_code(second_id) or "unknown"],
+                  "away_s": int((parse_ts(second["started_at"])
+                                 - parse_ts(last_end)).total_seconds()),
+                  "reason": "the user merged two meetings of one call"}
+        n = len(self.entries(second_id, "meeting.merged"))
+        with self._tx() as cur:
+            cur.execute("INSERT INTO meeting_parts (part_id, into_id, merged_at) VALUES (?, ?, ?)",
+                        (second_id, first_id, ts))
+            self._write_audit(cur, "meeting.merged", "ok", second_id, detail,
+                                      "%s:merged:%d" % (second_id, n), ts)
+        return self.entries(second_id, "meeting.merged")[-1], True
+
+    def unmerge(self, part_id: str, unmerged_by: str) -> bool:
+        """Undo a merge: the part is its own meeting again. False if it was not merged."""
+        into = self.merged_into(part_id)
+        if into is None:
+            return False
+        ts = self._now()
+        with self._tx() as cur:
+            self._unlink(cur, part_id, into, "the user undid the merge", unmerged_by, ts)
+        return True
+
+    def _unlink(self, cur, part_id: str, into_id: str, reason: str, by: str, ts: str) -> None:
+        cur.execute("DELETE FROM meeting_parts WHERE part_id = ?", (part_id,))
+        n = len(self.entries(part_id, "meeting.unmerged"))
+        self._write_audit(cur, "meeting.unmerged", "ok", part_id,
+                          {"into_id": into_id, "part_id": part_id, "reason": reason, "by": by},
+                          "%s:unmerged:%d" % (part_id, n), ts)
 
     # ---- self-check ------------------------------------------------------------------
 

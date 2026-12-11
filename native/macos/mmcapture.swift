@@ -8,6 +8,9 @@
 //   mmcapture record --sources microphone,system_audio
 //   mmcapture audio-activity         one JSON line: every process doing audio I/O now,
 //                                    [{"pid", "bundle", "input", "output"}] (macOS 14+)
+//   mmcapture call-codes             one JSON line: the call codes in window titles now,
+//                                    {"titles": "readable"|"unreadable",
+//                                     "codes": [{"bundle", "kind", "code"}]} (STORY-L01)
 //
 // record writes frames to stdout: 1 type byte, a 4-byte big-endian length, the payload.
 //   'E' a JSON event: recording | paused | resumed | stopped | error
@@ -25,6 +28,8 @@
 import AVFoundation
 import CoreAudio
 import Foundation
+import AppKit
+import CoreGraphics
 
 let FRAME_EVENT: UInt8 = 0x45   // 'E'
 let FRAME_MIC: UInt8 = 0x4D     // 'M'
@@ -613,12 +618,48 @@ func printAudioActivity() {
     print(String(data: data, encoding: .utf8)!)
 }
 
+// STORY-L01: which call is it? Only call codes leave this function, never a window title:
+// every title is matched here and dropped. A Google Meet tab is titled "Meet - abc-defg-hij"
+// while it is the window's front tab. Titles of other apps' windows can be read only with the
+// screen-capture permission; without it they are empty, and that is reported, not guessed.
+let meetTitle = try! NSRegularExpression(
+    pattern: "^(?:\\(\\d+\\)\\s*)?Meet\\s*[-\u{2013}\u{2014}]\\s*([a-z]{3}-[a-z]{4}-[a-z]{3})(?![a-z-])")
+
+func meetCode(_ title: String) -> String? {
+    let range = NSRange(title.startIndex..., in: title)
+    guard let match = meetTitle.firstMatch(in: title, range: range),
+          let code = Range(match.range(at: 1), in: title) else { return nil }
+    return String(title[code])
+}
+
+func printCallCodes() {
+    let readable = CGPreflightScreenCaptureAccess()
+    var rows: [[String: Any]] = []
+    var seen = Set<String>()
+    if readable,
+       let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements],
+                                                kCGNullWindowID) as? [[String: Any]] {
+        for window in windows {
+            guard let title = window[kCGWindowName as String] as? String,
+                  let pid = window[kCGWindowOwnerPID as String] as? Int32,
+                  let code = meetCode(title) else { continue }
+            let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? ""
+            if seen.insert(bundle + " " + code).inserted {
+                rows.append(["bundle": bundle, "kind": "meet", "code": code])
+            }
+        }
+    }
+    let out: [String: Any] = ["titles": readable ? "readable" : "unreadable", "codes": rows]
+    let data = try! JSONSerialization.data(withJSONObject: out, options: [.sortedKeys])
+    print(String(data: data, encoding: .utf8)!)
+}
+
 signal(SIGPIPE, SIG_IGN)
 let args = Array(CommandLine.arguments.dropFirst())
 
 func usage() -> Never {
     FileHandle.standardError.write(
-        "usage: mmcapture permissions | request-permissions | audio-activity | record --sources microphone,system_audio\n"
+        "usage: mmcapture permissions | request-permissions | audio-activity | call-codes | record --sources microphone,system_audio\n"
             .data(using: .utf8)!)
     exit(2)
 }
@@ -637,6 +678,9 @@ case "audio-activity":
     }
     FileHandle.standardError.write("mmcapture: audio-activity needs macOS 14\n".data(using: .utf8)!)
     exit(5)
+case "call-codes":
+    printCallCodes()
+    exit(0)
 case "record":
     guard args.count == 3, args[1] == "--sources" else { usage() }
     let sources = Set(args[2].split(separator: ",").map(String.init))

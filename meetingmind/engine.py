@@ -21,6 +21,7 @@ from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED,
                        RECORDING, STOPPED, UNSUPPORTED)
 from .manual_record import is_manual
 from .notify import PAUSE_REMINDER_S, gap_reminder_text, remind_if_paused_long
+from .store import parse_ts
 
 LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
 # Gaps the engine closes by itself when the call is still live: capture died, or MeetingMind
@@ -48,6 +49,9 @@ class Settings:
     pause_reminder_s: float = PAUSE_REMINDER_S     # a user pause reminds once after this (P1)
     mute_end_silence_s: float = 60.0
     mic_off_when_muted: Tuple[str, ...] = ("other", "whatsapp")
+    # STORY-L01: a call whose meeting code was seen is kept open, paused, this long after it is
+    # left; the same code back within it is the same meeting (a "left and rejoined" gap).
+    rejoin_window_s: float = 300.0
     max_start_attempts: int = 3
     max_stop_attempts: int = 3
     consent_notice: str = "consent notice shown to the call at the start"
@@ -76,6 +80,8 @@ class _CallState:
     recover_attempts: int = 0         # restarts tried since capture was lost mid-call
     sources: List[str] = field(default_factory=list)
     pending_consent: Set[str] = field(default_factory=set)
+    code: Optional[str] = None        # the call's meeting code, once seen (STORY-L01)
+    rejoin_attempts: int = 0          # resumes tried after a rejoin that did not take
 
 
 class Engine:
@@ -88,6 +94,7 @@ class Engine:
         self._calls: Dict[str, _CallState] = {}
         self._dismissed: Set[Tuple[str, str]] = set()
         self._detector_down = False
+        self._code_status: Optional[str] = None
 
     # ---- the loop --------------------------------------------------------------------
 
@@ -107,8 +114,10 @@ class Engine:
         if self._detector_down:
             self._detector_down = False
             self.store.audit("detection.recovered")
+        self._note_code_status()
 
         live: Set[str] = set()
+        coded: List[Tuple[str, str, str]] = []     # (platform, meeting id, code) live now
         seen_calls = set()
         for s in signals:
             if self._excluded(s):
@@ -126,9 +135,17 @@ class Engine:
             if meeting is None:
                 continue
             state = self._state(meeting["id"], now)
+            if s.code and state.code != s.code:
+                state.code = s.code
+                self.store.audit("meeting.call_code", "ok", meeting["id"], {"code": s.code},
+                                 event_key="%s:call_code:%s" % (meeting["id"], s.code))
             if active:
                 state.last_active = now
                 live.add(meeting["id"])
+                if s.code:
+                    coded.append((s.platform, meeting["id"], s.code))
+                if self._rejoin(meeting["id"], state, now):
+                    meeting = self.store.meeting(meeting["id"])
             if meeting["status"] == "detected":
                 self._try_start(meeting, state)
             elif meeting["id"] in live:
@@ -136,13 +153,32 @@ class Engine:
 
         # A dismissed call is forgotten once it is gone, so the next call is detected again.
         self._dismissed &= seen_calls
+        for platform, mid, code in coded:
+            self._end_other_calls(platform, mid, code, now)
 
+        window = self.settings.rejoin_window_s
         for meeting in self.store.open_meetings():
             if meeting["id"] in live or is_manual(meeting):
                 continue                    # a manual recording ends when its process says so
             state = self._state(meeting["id"], now)
+            left = self._left_gap(meeting["id"])
+            if left is not None:
+                if (now - parse_ts(left["started_at"])).total_seconds() >= window:
+                    self._end(meeting["id"], "left the call (meeting code %s) and did not rejoin"
+                              " within %ds" % (state.code, window), at=left["started_at"])
+                continue
             delay = self.settings.end_delay_s(meeting["platform"])
-            if (now - state.last_active).total_seconds() >= delay:
+            if (now - state.last_active).total_seconds() < delay:
+                continue
+            if state.code:
+                # The code says which call this was: wait for a rejoin before ending it.
+                gap = self.pause(meeting["id"], "left",
+                                 "left the call; kept open %ds for a rejoin" % window)
+                self.store.audit("meeting.left", "ok", meeting["id"],
+                                 {"code": state.code, "gap_id": gap["id"],
+                                  "rejoin_window_s": int(window)},
+                                 event_key="%s:left" % gap["id"])
+            else:
                 self._end(meeting["id"], "no call audio and no in-call state for %ds" % delay)
         for meeting in self.store.open_meetings():
             if is_manual(meeting):
@@ -360,16 +396,86 @@ class Engine:
                                      "stays paused; try Resume recording again." % e)
         return resumed, failed
 
-    def _end(self, meeting_id: str, reason: str, stop_reason: str = "call ended") -> None:
+    # ---- which call is it (STORY-L01) ------------------------------------------------
+
+    def _note_code_status(self) -> None:
+        """Meeting codes cannot be read (no permission to read window titles, or the helper
+        fails): calls are told apart by the time rule alone. Said in the audit trail once
+        each time it changes, never per poll."""
+        status = getattr(self.detector, "code_status", None)
+        if status is None or status == self._code_status:
+            return
+        if status == "readable":
+            if self._code_status is not None:
+                self.store.audit("call_codes.recovered")
+        else:
+            self.store.audit("call_codes.unavailable", "error",
+                             detail={"status": status,
+                                     "fallback": "calls are told apart by time alone"})
+        self._code_status = status
+
+    def _left_gap(self, meeting_id: str) -> Optional[Dict]:
+        return next((g for g in self.store.gaps(meeting_id, open_only=True)
+                     if g["cause"] == "left"), None)
+
+    def _rejoin(self, meeting_id: str, state: _CallState, now: datetime) -> bool:
+        """The call is live again while its "left" gap is open: the same call was rejoined in
+        time. Capture resumes in the same meeting. Returns True when the meeting changed."""
+        gap = self._left_gap(meeting_id)
+        if gap is None or state.rejoin_attempts >= self.settings.max_start_attempts:
+            return False
+        away_s = int((now - parse_ts(gap["started_at"])).total_seconds())
+        try:
+            self.resume(gap["id"], "left and rejoined")
+        except ConsentPending as e:
+            # Capture must not restart (the user declined, or consent is pending): the gap
+            # ends as a rejoin, the meeting stays as it was.
+            self.store.close_gap(gap["id"], resumed=False,
+                                 reason="left and rejoined; still paused: %s" % e)
+        except CaptureError as e:
+            # resume() wrote capture.resume_failed; the gap stays open and is tried again.
+            state.rejoin_attempts += 1
+            if state.rejoin_attempts >= self.settings.max_start_attempts:
+                self.alerts.show(meeting_id, "capture_failed",
+                                 "MeetingMind could not restart recording this call after "
+                                 "you rejoined it (%s)." % e)
+            return False
+        state.rejoin_attempts = 0
+        self.store.audit("meeting.rejoined", "ok", meeting_id,
+                         {"code": state.code or "unknown", "gap_id": gap["id"], "away_s": away_s},
+                         event_key="%s:rejoined" % gap["id"])
+        return True
+
+    def _end_other_calls(self, platform: str, meeting_id: str, code: str, now: datetime) -> None:
+        """A call with this code is live: an open meeting of the same app with another code
+        is a different call, and it is over now, even seconds after it was left."""
+        for other in self.store.open_meetings():
+            if other["id"] == meeting_id or other["platform"] != platform or is_manual(other):
+                continue
+            state = self._state(other["id"], now)
+            if not state.code or state.code == code:
+                continue
+            left = self._left_gap(other["id"])
+            self.store.audit("meeting.split", "ok", other["id"],
+                             {"code": state.code, "new_code": code, "new_meeting_id": meeting_id,
+                              "reason": "a call with a different meeting code started"},
+                             event_key="%s:split" % other["id"])
+            self._end(other["id"], "a different call started (meeting code %s)" % code,
+                      at=left["started_at"] if left else None)
+
+    def _end(self, meeting_id: str, reason: str, stop_reason: str = "call ended",
+             at: Optional[str] = None) -> None:
         was_capturing = self.capture.state(meeting_id) != STOPPED
         stopped = self._halt(meeting_id, stop=True)
         if was_capturing and stopped:
             self.store.audit("capture.stopped", "ok", meeting_id, {"reason": stop_reason},
                              event_key="%s:capture_stopped" % meeting_id)
-        self.store.end_meeting(meeting_id, reason)
+        self.store.end_meeting(meeting_id, reason, at=at)
         self._calls.pop(meeting_id, None)
-        # C3: after the call, one reminder lists every part that was not recorded.
-        gaps = self.store.gaps(meeting_id)
+        # C3: after the call, one reminder lists every part that was not recorded. The wait
+        # for a rejoin that never came is not a part of the call.
+        gaps = [g for g in self.store.gaps(meeting_id)
+                if not (g["cause"] == "left" and g["started_at"] == g["ended_at"])]
         if gaps:
             self.alerts.show(meeting_id, "gap_reminder", gap_reminder_text(gaps))
 
@@ -429,6 +535,8 @@ class Engine:
                 state.consent_record_id, state.sources = d["consent_record_id"], d["sources"]
             elif e["event"] == "consent.verified" and "participant" in d:
                 state.pending_consent.discard(d["participant"])
+            elif e["event"] == "meeting.call_code":
+                state.code = d["code"]
             elif e["event"] == "consent.pending":
                 state.pending_consent.add(d["participant"])
             elif e["event"] == "consent.refused":

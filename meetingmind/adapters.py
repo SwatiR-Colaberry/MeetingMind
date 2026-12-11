@@ -35,6 +35,7 @@ class CallSignal:
     app: str                    # the process or app name, matched against excluded apps
     in_call: bool               # the platform says it is in a call
     call_audio: Optional[bool] = None   # call audio is flowing; None when unknown
+    code: Optional[str] = None  # the meeting code seen for this call (STORY-L01); None: unknown
 
 
 # ---- detector ----------------------------------------------------------------------------
@@ -193,14 +194,26 @@ class AudioActivityDetector:
     as a second sign of a Zoom call.
 
     open_calls ({platform: call_id} of the meetings still open in the store) makes a restart
-    mid-call continue the same meeting instead of starting a second one."""
+    mid-call continue the same meeting instead of starting a second one; open_codes
+    ({platform: code}) gives those calls back their meeting codes.
+
+    codes (a CallCodeReader, STORY-L01) tells calls apart by their meeting code: a different
+    code is a new call at once, even while the microphone stays on. A call whose code was seen
+    is held for hold_s after its grace period, and the next microphone use on that platform
+    with the same code, or with no code visible yet, gets the same call id (a rejoin). The
+    engine decides what a rejoin means for the meeting. Without codes (none seen, the titles
+    cannot be read, the reader fails) everything works as before: the time rule.
+    code_status says how the last reading went: None (not asked), "readable", "unreadable" or
+    "error: ..."."""
 
     def __init__(self, helper: str, runner: Callable[[str, float], str] = _run_audio_activity,
                  timeout_s: float = 3.0, retries: int = 2, grace_s: float = 60.0,
                  grace_for: Optional[Callable[[str], float]] = None,
                  processes: Optional["ProcessDetector"] = None,
                  monotonic: Callable[[], float] = None, wall: Callable[[], float] = None,
-                 open_calls: Optional[Dict[str, str]] = None):
+                 open_calls: Optional[Dict[str, str]] = None,
+                 codes=None, hold_s: float = 330.0,
+                 open_codes: Optional[Dict[str, str]] = None):
         import time
         self.helper = helper
         self.runner = runner
@@ -211,7 +224,11 @@ class AudioActivityDetector:
         self.processes = processes
         self.monotonic = monotonic or time.monotonic
         self.wall = wall or time.time
-        self._calls: Dict[str, dict] = {}   # platform -> {"id", "app", "last_input"}
+        self._calls: Dict[str, dict] = {}   # platform -> {"id", "app", "last_input", "code"}
+        self.codes = codes
+        self.hold_s = hold_s
+        self._held: Dict[str, dict] = {}    # platform -> {"id", "app", "code", "left"}
+        self.code_status: Optional[str] = None
         # Platforms whose app has the microphone running at the last poll, excluded ones
         # (Discord) included; None until a poll worked or after one failed. The menu offers
         # Start recording only while this is not empty (STORY-046, Q6).
@@ -219,7 +236,8 @@ class AudioActivityDetector:
         for platform, call_id in (open_calls or {}).items():
             # Counted as just heard: if the call is really over, the grace period ends it.
             self._calls[platform] = {"id": call_id, "app": platform,
-                                     "last_input": self.monotonic()}
+                                     "last_input": self.monotonic(),
+                                     "code": (open_codes or {}).get(platform)}
 
     def _activity(self) -> List[dict]:
         last_error = None
@@ -255,23 +273,64 @@ class AudioActivityDetector:
                     mic.setdefault(s.platform, s.app)
                     sound.add(s.platform)
         self.mic_platforms = sorted(mic)
+        for platform in list(self._held):
+            if now - self._held[platform]["left"] >= self.hold_s:
+                del self._held[platform]    # too long away: the same code is a new meeting
+        visible = self._read_codes() if (mic or self._calls) else {}
         for platform, app in mic.items():
             call = self._calls.get(platform)
+            seen = self._seen(visible.get(platform, set()), call)
+            if call is not None and seen and call.get("code") and seen != call["code"]:
+                call = None                 # a different meeting code: a different call
             if call is None:
-                call = {"id": "%s-%d" % (platform, int(self.wall() * 1000)), "app": app}
+                held = self._held.pop(platform, None)
+                if held is not None and (seen is None or seen == held["code"]):
+                    call = {"id": held["id"], "app": held["app"], "code": held["code"]}
+                else:
+                    call = {"id": "%s-%d" % (platform, int(self.wall() * 1000)), "app": app,
+                            "code": seen}
                 self._calls[platform] = call
+            elif seen and not call.get("code"):
+                call["code"] = seen
             call["last_input"] = now
+        for platform, call in self._calls.items():
+            if platform not in mic and not call.get("code"):
+                # Muted or away: a code seen now still belongs to this call.
+                call["code"] = self._seen(visible.get(platform, set()), call)
         signals = []
         for platform in sorted(self._calls):
             call = self._calls[platform]
             grace = self.grace_for(platform) if self.grace_for else self.grace_s
             if platform not in mic and now - call["last_input"] >= grace:
-                del self._calls[platform]   # the call is over; the next one gets a new id
+                del self._calls[platform]   # the call is over; the next one gets a new id ...
+                if call.get("code"):        # ... unless it is rejoined by its code in time
+                    self._held[platform] = {"id": call["id"], "app": call["app"],
+                                            "code": call["code"], "left": now}
                 continue
             signals.append(CallSignal(platform=platform, call_id=call["id"], app=call["app"],
                                       in_call=platform in mic,
-                                      call_audio=platform in sound))
+                                      call_audio=platform in sound, code=call.get("code")))
         return signals
+
+    def _read_codes(self) -> Dict[str, Set[str]]:
+        if self.codes is None:
+            return {}
+        from .call_codes import CallCodeError
+        try:
+            reading = self.codes.read()
+        except CallCodeError as e:
+            self.code_status = "error: %s" % e
+            return {}
+        self.code_status = "readable" if reading.readable else "unreadable"
+        return reading.codes
+
+    @staticmethod
+    def _seen(codes: Set[str], call: Optional[dict]) -> Optional[str]:
+        """The code this platform shows now: the call's own if it is among them, else the
+        only one shown; None when none is shown or several are (unknown, not a change)."""
+        if call is not None and call.get("code") in codes:
+            return call["code"]
+        return next(iter(codes)) if len(codes) == 1 else None
 
 
 # ---- audio capture -----------------------------------------------------------------------
