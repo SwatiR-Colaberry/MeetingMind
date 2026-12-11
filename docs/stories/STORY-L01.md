@@ -34,9 +34,9 @@ Research and evidence: `docs/decisions/STORY-046-manual-record.md`, Q8 (probes 1
 
 ## Acceptance — your stop condition
 
-- [ ] Given I am in a Google Meet call, when I leave and rejoin the same meeting code within 5 minutes, then it stays one meeting with a gap marked "left and rejoined"
-- [ ] Given I leave a Google Meet call, when I join a meeting with a different code, even seconds later, then a new meeting starts
-- [ ] Given I leave a call, when I rejoin the same meeting code after more than 5 minutes, then a new meeting starts
-- [ ] Given I switch to another browser tab during a call, when the meeting code is hidden, then the meeting carries on unchanged
-- [ ] Given the meeting code cannot be seen (for example Zoom), when a new call starts after the previous one ended, then it is a new meeting and I can merge it with the previous meeting afterwards
-- [ ] Trust: every rejoin, split and merge is logged with the meeting codes (or "unknown"), the reason and the time, and only call codes are read, never other window titles
+- [x] Given I am in a Google Meet call, when I leave and rejoin the same meeting code within 5 minutes, then it stays one meeting with a gap marked "left and rejoined"
+- [x] Given I leave a Google Meet call, when I join a meeting with a different code, even seconds later, then a new meeting starts
+- [x] Given I leave a call, when I rejoin the same meeting code after more than 5 minutes, then a new meeting starts
+- [x] Given I switch to another browser tab during a call, when the meeting code is hidden, then the meeting carries on unchanged
+- [x] Given the meeting code cannot be seen (for example Zoom), when a new call starts after the previous one ended, then it is a new meeting and I can merge it with the previous meeting afterwards
+- [x] Trust: every rejoin, split and merge is logged with the meeting codes (or "unknown"), the reason and the time, and only call codes are read, never other window titles

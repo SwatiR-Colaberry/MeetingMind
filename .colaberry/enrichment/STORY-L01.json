@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L01",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-11T17:50:00Z",
+  "sourceCommitSha": "d8d92795b995161a147cf17a39b272d3e5ec1a44",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "A call is told apart by its meeting code (read from the window title by the capture helper); the microphone decides when it stopped. The same code back within 5 minutes resumes the same meeting as a 'left and rejoined' gap; a different code ends the other meeting and starts a new one; with no readable code the old time rule applies. Two meetings can be linked afterwards with the merge command.",
+      "evidence": "meetingmind/engine.py"
+    },
+    {
+      "dimension": "data",
+      "value": "Merge is a link (meeting_parts table), not a rewrite: each part keeps its own transcript and audio, and the link can be undone.",
+      "evidence": "meetingmind/store.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "A left call is held open, paused, for a rejoin (5 minutes) rather than ended at once.",
+      "rationale": "Rejoining after a dropped connection is the common case, and a paused gap keeps one transcript per call.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "Merging two meetings links them; it does not copy or rewrite either.",
+      "rationale": "Nothing is lost and a wrong merge is one command to undo.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "A pause or end is stamped with the moment the microphone was last on, not the moment it was noticed.",
+      "rationale": "The 60 s end delay is detection lag, not part of the call; the live test showed meetings ending up to 60 s late.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "The real Google Meet window title was not tested in a live call; the live test used a local page imitating it. The pattern matches the title seen in earlier probes.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "Zoom, Teams and Webex show no code in a window title, so those calls fall back to the time rule and are merged by hand.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "Reading window titles needs Screen Recording permission; without it calls are told apart by time alone and the audit trail says so.",
+      "evidence": "meetingmind/call_codes.py"
+    },
+    {
+      "statement": "The menu-bar app has no merge button; merging is a command.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    }
+  ]
+}
