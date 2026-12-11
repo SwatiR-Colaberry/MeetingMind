@@ -303,19 +303,32 @@ class Store:
     # ---- capture gaps (rule 1: every pause is a gap plus a pair of audit lines) ---------
 
     def open_gap(self, meeting_id: str, cause: str, caused_by: str,
-                 notice_relied_on: Optional[str] = None) -> Dict:
+                 notice_relied_on: Optional[str] = None, at: Optional[str] = None) -> Dict:
+        """Open a gap. at: when the pause really began, if earlier than now (STORY-L01: a call
+        is noticed as left only after the end delay, but it was left when its microphone
+        stopped). It must lie between the meeting's start and now; the audit line is still
+        written now, and names it."""
         if cause not in GAP_CAUSES:
             raise ValueError("unknown gap cause %r" % cause)
         gap_id = str(uuid.uuid4())
         ts = self._now()
+        began = ts if at is None else format_ts(parse_ts(at))
+        meeting = self.meeting(meeting_id)
+        if meeting is None:
+            raise KeyError("no meeting %s" % meeting_id)
+        if not meeting["started_at"] <= began <= ts:
+            raise ValueError("a gap cannot begin at %s: the meeting ran from %s to now (%s)"
+                             % (began, meeting["started_at"], ts))
         with self._tx() as cur:
             cur.execute(
                 "INSERT INTO capture_gaps (id, meeting_id, started_at, cause, caused_by,"
                 " notice_relied_on) VALUES (?, ?, ?, ?, ?, ?)",
-                (gap_id, meeting_id, ts, cause, caused_by, notice_relied_on))
+                (gap_id, meeting_id, began, cause, caused_by, notice_relied_on))
             self._set_status(cur, meeting_id, "paused")
-            self._write_audit(cur, "capture.paused", "ok", meeting_id,
-                              {"gap_id": gap_id, "cause": cause, "caused_by": caused_by},
+            detail = {"gap_id": gap_id, "cause": cause, "caused_by": caused_by}
+            if began != ts:
+                detail["began_at"] = began
+            self._write_audit(cur, "capture.paused", "ok", meeting_id, detail,
                               "%s:paused" % gap_id, ts)
         return self.gap(gap_id)
 

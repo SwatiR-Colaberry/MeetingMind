@@ -63,8 +63,21 @@ second meeting's audio into the first, shift and append its transcript, remove t
 - **Platform.** Meet in a browser is still recorded as platform `other`; the code tells calls
   apart, not which app. Discord's voice room name is not read: Discord is not recorded by default.
 
+## Live test, 2026-12-11
+
+Run against the real app and helper with a local test page in Safari (title "Meet - CODE",
+microphone on), opened and closed on a timer. Rejoin in 104 s: one meeting with a gap. Another
+tab for 2 min: no gap. A different code seconds later: split. A rejoin after 6 min: a new
+meeting. Two Zoom meetings merged with the command. The audit trail verified clean.
+
+It found one flaw: the end delay (60 s) was counted as part of the call. A call left at 22:49:38
+was paused and ended at 22:50:38, and a split ended the first call at the moment the second was
+noticed (20 s late). Fixed: a pause or end now takes the moment the microphone was last seen on
+(`Store.open_gap(at=)`, the same rule as `end_meeting(at=)`; the audit line says `began_at`).
+The 5-minute rejoin window now counts from that moment too, and `away_s` is the real time away.
+
 ## Open
 
-- Live tests with real Meet calls (criteria 1–4) and a Zoom pair to merge (criterion 5).
+- The real Meet window title was not checked (the test page imitates it); one real Meet call.
 - Zoom meeting ids (Accessibility API or the calendar), Teams titles.
 - The menu-bar app has no merge button yet; merging is the command above.

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -20,7 +21,7 @@ from meetingmind.call_codes import CallCodeError, CallCodeReader  # noqa: E402
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.engine import Engine, Settings  # noqa: E402
 from meetingmind.indicator import current_state  # noqa: E402
-from meetingmind.store import Store, parse_ts  # noqa: E402
+from meetingmind.store import Store, format_ts, parse_ts  # noqa: E402
 
 FIREFOX = "org.mozilla.firefox"
 X, Y = "xjb-sibj-rjd", "dcn-puue-fqj"       # the two Meet codes of the 2026-12-10 probe
@@ -144,7 +145,7 @@ class RejoinTests(unittest.TestCase):
         self.assertEqual(closed["detail"]["reason"], "left and rejoined")
         [rejoined] = c.entries("meeting.rejoined")
         self.assertEqual(rejoined["detail"]["code"], X)
-        self.assertEqual(rejoined["detail"]["away_s"], 60)
+        self.assertEqual(rejoined["detail"]["away_s"], 120, "counted from when the mic stopped")
 
     def test_a_rejoin_before_the_code_is_visible_again_is_still_the_same_meeting(self):
         c = Call(self)
@@ -384,6 +385,62 @@ class MergeTests(unittest.TestCase):
         self.assertIn("not merged", err.getvalue())
         self.assertIn("merged: %s is now part of %s" % (b, a), out.getvalue())
         self.assertIsNone(self.store.merged_into(b))
+
+
+class WhenLeftTests(unittest.TestCase):
+    """The end delay is how long it takes to notice a call was left, not part of the call."""
+
+    def mic_stopped(self, c):
+        stopped = c.clock.now()
+        c.mic = False
+        return format_ts(stopped)
+
+    def near(self, test, ts, expected, step=5):
+        gap = abs((parse_ts(ts) - parse_ts(expected)).total_seconds())
+        test.assertLessEqual(gap, step, "%s is not within %ds of %s" % (ts, step, expected))
+
+    def test_a_left_call_is_paused_from_when_the_microphone_stopped(self):
+        c = Call(self)
+        c.join(X)
+        stopped = self.mic_stopped(c)
+        c.run(120)
+        [gap] = c.store.gaps(c.meetings()[0]["id"])
+        self.near(self, gap["started_at"], stopped)
+        paused = c.entries("capture.paused")[0]
+        self.assertIn("began_at", paused["detail"], "the audit line says it was noticed later")
+
+    def test_a_call_not_rejoined_ends_when_the_microphone_stopped(self):
+        c = Call(self)
+        c.join(X)
+        stopped = self.mic_stopped(c)
+        c.run(400)
+        self.near(self, c.meetings()[0]["ended_at"], stopped)
+
+    def test_a_different_call_right_after_ends_the_first_when_its_microphone_stopped(self):
+        c = Call(self)
+        c.join(X)
+        stopped = self.mic_stopped(c)
+        c.run(10)                        # under the end delay: no pause yet
+        c.join(Y, seconds=10)
+        first, second = c.meetings()
+        self.assertEqual(first["status"], "processing")
+        self.near(self, first["ended_at"], stopped)
+        self.assertIsNone(second["ended_at"])
+
+    def test_a_gap_cannot_begin_outside_the_meeting(self):
+        clock = FakeClock()
+        store = Store(":memory:", clock)
+        self.addCleanup(store.close)
+        m, _ = store.detect_meeting("other", "c")
+        clock.advance(100)
+        with self.assertRaises(ValueError):
+            store.open_gap(m["id"], "left", "x", at="2026-11-30T13:00:00.000Z")   # before it began
+        with self.assertRaises(ValueError):
+            store.open_gap(m["id"], "left", "x", at="2026-11-30T15:00:00.000Z")   # in the future
+        self.assertEqual(store.gaps(m["id"]), [], "a refused gap changes nothing")
+        self.assertEqual(store.meeting(m["id"])["status"], "detected")
+        gap = store.open_gap(m["id"], "left", "x", at=format_ts(clock.now() - timedelta(seconds=40)))
+        self.assertEqual(gap["started_at"], format_ts(clock.now() - timedelta(seconds=40)))
 
 
 class StoreEndAtTests(unittest.TestCase):

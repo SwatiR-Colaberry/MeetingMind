@@ -21,7 +21,7 @@ from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED,
                        RECORDING, STOPPED, UNSUPPORTED)
 from .manual_record import is_manual
 from .notify import PAUSE_REMINDER_S, gap_reminder_text, remind_if_paused_long
-from .store import parse_ts
+from .store import format_ts, parse_ts
 
 LATE_JOINER_OPTIONS = ("pause_and_alert", "notice_covers")
 # Gaps the engine closes by itself when the call is still live: capture died, or MeetingMind
@@ -173,7 +173,8 @@ class Engine:
             if state.code:
                 # The code says which call this was: wait for a rejoin before ending it.
                 gap = self.pause(meeting["id"], "left",
-                                 "left the call; kept open %ds for a rejoin" % window)
+                                 "left the call; kept open %ds for a rejoin" % window,
+                                 at=self._left_at(meeting, state))
                 self.store.audit("meeting.left", "ok", meeting["id"],
                                  {"code": state.code, "gap_id": gap["id"],
                                   "rejoin_window_s": int(window)},
@@ -283,10 +284,11 @@ class Engine:
 
     # ---- pause and resume (rule 1) ---------------------------------------------------
 
-    def pause(self, meeting_id: str, cause: str, caused_by: str) -> Dict:
+    def pause(self, meeting_id: str, cause: str, caused_by: str,
+              at: Optional[str] = None) -> Dict:
         self._open(meeting_id)
         self._halt(meeting_id, stop=False)
-        return self.store.open_gap(meeting_id, cause, caused_by)
+        return self.store.open_gap(meeting_id, cause, caused_by, at=at)
 
     def resume(self, gap_id: str, reason: str) -> Dict:
         gap = self.store.gap(gap_id)
@@ -446,6 +448,11 @@ class Engine:
                          event_key="%s:rejoined" % gap["id"])
         return True
 
+    def _left_at(self, meeting: Dict, state: _CallState) -> str:
+        """When the call was left: the last moment its microphone was seen on, never before the
+        meeting began."""
+        return max(format_ts(state.last_active), meeting["started_at"])
+
     def _end_other_calls(self, platform: str, meeting_id: str, code: str, now: datetime) -> None:
         """A call with this code is live: an open meeting of the same app with another code
         is a different call, and it is over now, even seconds after it was left."""
@@ -461,7 +468,7 @@ class Engine:
                               "reason": "a call with a different meeting code started"},
                              event_key="%s:split" % other["id"])
             self._end(other["id"], "a different call started (meeting code %s)" % code,
-                      at=left["started_at"] if left else None)
+                      at=left["started_at"] if left else self._left_at(other, state))
 
     def _end(self, meeting_id: str, reason: str, stop_reason: str = "call ended",
              at: Optional[str] = None) -> None:
