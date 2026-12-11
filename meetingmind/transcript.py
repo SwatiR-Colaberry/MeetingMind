@@ -20,9 +20,13 @@ segment keeps what was heard as `original_text`, so a human edit and the machine
 distinguishable; every changed line gets a "transcript.corrected" audit entry before the file
 changes (decision Q45, docs/decisions/STORY-007-correction.md).
 """
+import bisect
+import difflib
 import hashlib
 import json
 import os
+import re
+import statistics
 from dataclasses import asdict, dataclass, replace
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -93,6 +97,84 @@ def overlaps(segments: Sequence[Segment]) -> List[Tuple[Segment, Segment]]:
             if b.speaker != a.speaker:
                 found.append((a, b))
     return found
+
+
+# Echo (decision Q48, docs/decisions/2026-12-09-real-meeting-findings.md): without headphones the
+# microphone hears the other side through the speakers, so a "You" line repeats what "Remote"
+# said. The microphone's copy can trail by a lag that differs per meeting (0 to ~11 s was seen),
+# so the lag is estimated from confident pairs before lines are compared.
+ECHO_SEARCH_MS = 15000      # how far apart an echo and its original may start, at most
+ECHO_SLACK_MS = 2500        # how far from the meeting's lag one echo may drift
+ECHO_ANCHOR_WORDS = 4       # a confident pair needs a line at least this long ...
+ECHO_ANCHOR_RATIO = 0.85    # ... that nearly equals one Remote line
+ECHO_COVERAGE = 0.8         # share of a You line's words heard on Remote to call it echo
+ECHO_SHORT_WORDS = 3        # shorter lines must equal a Remote line exactly
+_WORD = re.compile(r"[a-z0-9']+")
+
+
+def _words(text: str) -> List[str]:
+    return _WORD.findall(text.lower())
+
+
+def _matched(a: Sequence[str], b: Sequence[str]) -> int:
+    m = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return sum(block.size for block in m.get_matching_blocks())
+
+
+def echo_lag(segments: Sequence[Segment]) -> Optional[int]:
+    """How long after a Remote line its echo on the microphone starts, in ms, for this meeting
+    (the median over confident pairs), or None when no pair is confident."""
+    remote = [s for s in merge(segments) if s.speaker == SPEAKERS["system_audio"]]
+    starts = [r.start_ms for r in remote]
+    lags = []
+    for y in segments:
+        if y.speaker != SPEAKERS["microphone"]:
+            continue
+        words = _words(y.text)
+        if len(words) < ECHO_ANCHOR_WORDS:
+            continue
+        lo = bisect.bisect_left(starts, y.start_ms - ECHO_SEARCH_MS)
+        hi = bisect.bisect_right(starts, y.start_ms + ECHO_SEARCH_MS)
+        best = None
+        for r in remote[lo:hi]:
+            other = _words(r.text)
+            ratio = 2.0 * _matched(words, other) / (len(words) + len(other))
+            lag = y.start_ms - r.start_ms
+            if ratio >= ECHO_ANCHOR_RATIO and (best is None or abs(lag) < abs(best)):
+                best = lag
+        if best is not None:
+            lags.append(best)
+    return statistics.median_low(lags) if lags else None
+
+
+def likely_echo(segments: Sequence[Segment]) -> List[bool]:
+    """For each segment, in the order given: is it a "You" line that most likely repeats what
+    "Remote" said (echo)? Nothing is removed; this only lets a page show such lines dimmed.
+    With no confident pair in the meeting nothing is marked, so short coincidences
+    ("yes", "okay") are never called echo on their own."""
+    lag = echo_lag(segments)
+    if lag is None:
+        return [False] * len(segments)
+    remote = [s for s in merge(segments) if s.speaker == SPEAKERS["system_audio"]]
+    starts = [r.start_ms for r in remote]
+    longest = max((r.end_ms - r.start_ms for r in remote), default=0)
+    out = []
+    for y in segments:
+        words = _words(y.text)
+        if y.speaker != SPEAKERS["microphone"] or not words:
+            out.append(False)
+            continue
+        lo_ms = y.start_ms - lag - ECHO_SLACK_MS
+        hi_ms = y.end_ms - lag + ECHO_SLACK_MS
+        near = [r for r in remote[bisect.bisect_left(starts, lo_ms - longest):
+                                  bisect.bisect_right(starts, hi_ms)]
+                if r.start_ms < hi_ms and r.end_ms > lo_ms]
+        if len(words) < ECHO_SHORT_WORDS:
+            out.append(any(_words(r.text) == words for r in near))
+        else:
+            heard = [w for r in near for w in _words(r.text)]
+            out.append(_matched(words, heard) >= ECHO_COVERAGE * len(words))
+    return out
 
 
 def fmt_ms(ms: int) -> str:

@@ -17,7 +17,8 @@ It serves one meeting to the browser on this Mac and nothing else:
 Saving is refused while the transcript may still be written by the live transcriber (meeting
 still open, or its .live.json copy still there): its final save would overwrite the corrections.
 
-    GET  /api/transcript            lines, the file's sha256, and whether it can be corrected
+    GET  /api/transcript            lines (each with likely_echo, decision Q48), the file's sha256,
+                                    and whether it can be corrected
     GET  /api/audio?line=N          the line's audio as WAV
     GET  /api/ping                  keeps the review running while the page has unsaved edits
     POST /api/save                  {"base_sha256", "edit_id", "edits": {"N": "text"}}
@@ -116,13 +117,14 @@ class ReviewServer(HTTPServer):
             store.close()
         raw, data = self._read()
         segments = transcript.from_dict(data)
+        echo = transcript.likely_echo(segments)
         return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at", "ended_at")},
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "editable": locked is None, "locked_reason": locked,
                 "lines": [{"line": i, "speaker": s.speaker, "source": s.source,
                            "start_ms": s.start_ms, "end_ms": s.end_ms,
                            "start": transcript.fmt_ms(s.start_ms), "text": s.text,
-                           "original_text": s.original_text}
+                           "original_text": s.original_text, "likely_echo": echo[i]}
                           for i, s in enumerate(segments)]}
 
     def audio(self, line: int) -> Tuple[bytes, Dict]:

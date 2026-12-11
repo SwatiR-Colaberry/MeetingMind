@@ -115,8 +115,25 @@ class ReviewServerTests(unittest.TestCase):
         self.assertTrue(data["editable"])
         self.assertEqual([(l["line"], l["speaker"], l["start"]) for l in data["lines"]],
                          [(0, "You", "00:00:00.100"), (1, "Remote", "00:00:00.200")])
+        self.assertEqual([l["likely_echo"] for l in data["lines"]], [False, False])
         with open(T.transcript_path(self.dir, self.mid), "rb") as f:
             self.assertEqual(data["sha256"], hashlib.sha256(f.read()).hexdigest())
+
+    def test_likely_echo_is_marked_and_the_file_is_left_as_it_was(self):
+        path = T.transcript_path(self.dir, self.mid)
+        store = Store(self.db, FakeClock())
+        T.save(path, self.mid, [T.make_segment("system_audio", 1000, 3000, "Yes, I can hear you clearly."),
+                                T.make_segment("microphone", 1050, 3050, "Yes, I can hear you clearly."),
+                                T.make_segment("microphone", 4000, 6000, "Good, then let us begin.")],
+               store)
+        store.close()
+        with open(path, "rb") as f:
+            before = f.read()
+        data = self.call("GET", "/api/transcript")[1]
+        self.assertEqual([(l["speaker"], l["likely_echo"]) for l in data["lines"]],
+                         [("Remote", False), ("You", True), ("You", False)])
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
 
     def test_a_line_plays_as_wav(self):
         status, wav, r = self.call("GET", "/api/audio?line=1")

@@ -120,6 +120,58 @@ test('a corrected line shows what speech-to-text heard', async () => {
   assert.doesNotMatch(t.rows()[0].textContent, /heard/);
 });
 
+// Decision Q48: echo is marked, shown dimmed, and can be hidden; nothing is removed.
+const ECHO_DATA = () => {
+  const data = DATA();
+  data.lines.push({ line: 2, speaker: 'You', source: 'microphone', start_ms: 210, end_ms: 910, start: '00:00',
+                    text: 'can you hear me', original_text: null, likely_echo: true });
+  return data;
+};
+
+test('without likely echo the page looks as before: no dimmed line, no filter', async () => {
+  const t = setup();
+  await t.app.load();
+  assert.equal(t.$('echo-filter').hidden, true);
+  assert.equal(t.rows().some((r) => r.classList.contains('echo')), false);
+});
+
+test('a likely echo line is dimmed and says why, and stays editable and playable', async () => {
+  const t = setup({ data: ECHO_DATA() });
+  await t.app.load();
+  assert.equal(t.rows()[2].classList.contains('echo'), true);
+  assert.match(t.rows()[2].textContent, /likely echo — the microphone picked up Remote/);
+  assert.match(t.area(2).attrs['aria-label'], /likely echo/);
+  assert.equal(t.area(2).readOnly, false);
+  assert.equal(t.rows()[2].find('button').length, 1);
+  assert.equal(t.rows()[0].classList.contains('echo'), false);
+  assert.equal(t.$('echo-filter').hidden, false);
+  assert.equal(t.$('echo-count').textContent, '1');
+});
+
+test('an edited echo line shows both notes', async () => {
+  const data = ECHO_DATA();
+  data.lines[2].original_text = 'can you here me';
+  const t = setup({ data });
+  await t.app.load();
+  assert.match(t.rows()[2].textContent, /likely echo .* · edited — heard: “can you here me”/);
+});
+
+test('Hide likely echo hides only those lines and brings them back; an edit in a hidden line is still saved', async () => {
+  const after = ECHO_DATA();
+  const t = setup({ data: ECHO_DATA(), replies: [() => json(200, { changed: 1, sha256: 'sha-2' }), () => json(200, after)] });
+  await t.app.load();
+  await t.type(2, 'can you hear me now');
+  t.$('hide-echo').checked = true;
+  await t.$('hide-echo').fire('change');
+  assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, true]);
+  await t.app.save();
+  assert.deepEqual(t.calls[1].body.edits, { 2: 'can you hear me now' });
+  assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, true], 'still hidden after the reload');
+  t.$('hide-echo').checked = false;
+  await t.$('hide-echo').fire('change');
+  assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, false]);
+});
+
 test('transcript text is shown as text, never as markup', async () => {
   const data = DATA();
   data.lines[0].text = '<img src=x onerror=alert(1)>';

@@ -72,3 +72,23 @@ in time with another from the same source; the doubling is echo, not a timing fa
 Details), D later if B is not enough.
 
 **Decision (user, 2026-12-10):** B, built after STORY-008.
+
+**Built (2026-12-11, STORY-006 follow-up).** `transcript.likely_echo()`; the Meeting Details
+page shows such lines dimmed with "likely echo — the microphone picked up Remote", and a
+"Hide likely echo (N)" box. Nothing is removed and the line can still be replayed and corrected.
+Design choices (mine, the user was not asked):
+- **Worked out when the transcript is read, not stored.** The file format (version 1) is
+  unchanged, every older transcript gets the marks, and a better rule later needs no migration.
+- **The lag differs per meeting.** On the real transcripts the microphone's copy trailed the
+  Remote line by about 0 s (371b1cf0, a8152cab, de08e44a), 3.3 s (650b1be8), 5 s (7a8a3fc7) and
+  10.6 s (f1e7b02f, this meeting), so "spoken at the same moment" found almost nothing here.
+  The lag is estimated per meeting (median over You lines of 4+ words that nearly equal a
+  Remote line starting within 15 s); a You line is likely echo when 80% of its words are in the
+  Remote text at that lag ±2.5 s. Lines under 3 words must equal a Remote line exactly.
+- **No confident pair, no marks.** A "Yes." on both sides on its own is never called echo.
+- Result on real data: f1e7b02f 303 of 412 (316 counted by hand), 650b1be8 59/73,
+  a8152cab 25/30, de08e44a 8/33 (incl. "Yes, I can hear you clearly"); meetings recorded with
+  headphones get none.
+- **Open:** a per-line "not echo" override (needs stored state); the 3–11 s offset between the
+  two streams in some meetings is itself a timing fault worth a look (replay of a line is not
+  affected, each source is timed on its own).

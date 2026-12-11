@@ -44,6 +44,8 @@
   .note, .msg { font-size: 13px; margin: 2px 6px 0; }
   .note { color: var(--muted); }
   .msg:empty, .note:empty { display: none; }
+  li.echo .speaker, li.echo textarea { opacity: .55; }
+  #echo-filter { color: var(--muted); font-size: 13px; }
   footer { color: var(--muted); font-size: 13px; padding: 0 20px 24px; }
 </style>
 </head>
@@ -51,6 +53,7 @@
 <header>
   <h1>Meeting details</h1>
   <span id="meta"></span>
+  <label id="echo-filter" hidden title="Lines the microphone most likely picked up from the speakers. They stay in the transcript."><input type="checkbox" id="hide-echo"> Hide likely echo (<span id="echo-count"></span>)</label>
   <span id="actions">
     <button id="discard" type="button" hidden>Discard</button>
     <button id="save" type="button" class="primary" hidden>Save</button>
@@ -162,12 +165,17 @@ const MeetingMindReview = (() => {
       const textarea = el('textarea');
       textarea.value = line.text;
       textarea.readOnly = !editable;
-      textarea.setAttribute('aria-label', 'Line ' + (line.line + 1) + ', ' + line.speaker + ' at ' + line.start);
+      textarea.setAttribute('aria-label', 'Line ' + (line.line + 1) + ', ' + line.speaker + ' at ' + line.start
+        + (line.likely_echo ? ', likely echo' : ''));
       const play = el('button', 'play', '▶');
       play.type = 'button';
       play.title = 'Play this line';
       play.setAttribute('aria-label', 'Play line ' + (line.line + 1));
-      const note = el('p', 'note', line.original_text ? 'edited — heard: “' + line.original_text + '”' : '');
+      const notes = [];
+      if (line.likely_echo) notes.push('likely echo — the microphone picked up Remote');
+      if (line.original_text) notes.push('edited — heard: “' + line.original_text + '”');
+      const note = el('p', 'note', notes.join(' · '));
+      li.classList.toggle('echo', !!line.likely_echo);
       const msg = el('p', 'msg');
       const cell = el('div');
       cell.append(textarea, note, msg);
@@ -189,6 +197,10 @@ const MeetingMindReview = (() => {
       banner.textContent = data.editable ? '' : 'Read-only for now: ' + data.locked_reason + '. You can still select, copy and replay lines.';
       state.rows = data.lines.map((line) => renderLine(line, data.editable));
       $('lines').replaceChildren(...state.rows.map((r) => r.li));
+      const echoes = state.rows.filter((r) => r.line.likely_echo).length;
+      $('echo-filter').hidden = echoes === 0;
+      $('echo-count').textContent = String(echoes);
+      showEcho();
       $('reload').hidden = true;
       if (!data.lines.length) setStatus('This meeting\'s transcript has no lines.');
       updateActions();
@@ -302,6 +314,13 @@ const MeetingMindReview = (() => {
       }
     }
 
+    // Hiding only changes what is shown: hidden lines keep their text and any unsaved edit.
+    function showEcho() {
+      const hide = !!$('hide-echo').checked;
+      for (const row of state.rows) row.li.hidden = hide && !!row.line.likely_echo;
+    }
+
+    $('hide-echo').addEventListener('change', showEcho);
     $('save').addEventListener('click', save);
     $('discard').addEventListener('click', discard);
     $('reload').addEventListener('click', () => {
