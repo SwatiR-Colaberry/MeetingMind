@@ -36,7 +36,7 @@ step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
 - [x] Given a meeting is detected, when it starts, then the user receives a notification about the detection.
-- [ ] Given a transcript is ready, when the processing completes, then the user receives a notification about the transcript availability.
+- [x] Given a transcript is ready, when the processing completes, then the user receives a notification about the transcript availability.
 - [x] Trust: When a notification is sent, an entry is logged with the notification type and timestamp.
 
 When every box above is ticked, stop and show the demo.

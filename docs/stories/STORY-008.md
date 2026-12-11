@@ -31,8 +31,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given a meeting has ended, when real-time transcription was unavailable, then the system generates the transcript immediately.
-- [ ] Given a generated transcript, when the user accesses it, then it is available in the meeting history.
-- [ ] Trust: Given a transcript is generated post-meeting, when it is saved, then it includes timestamps and speaker identification for audit purposes.
+- [x] Given a meeting has ended, when real-time transcription was unavailable, then the system generates the transcript immediately.
+- [x] Given a generated transcript, when the user accesses it, then it is available in the meeting history.
+- [x] Trust: Given a transcript is generated post-meeting, when it is saved, then it includes timestamps and speaker identification for audit purposes.
 
 When every box above is ticked, stop and show the demo.

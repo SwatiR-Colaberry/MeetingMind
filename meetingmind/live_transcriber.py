@@ -59,7 +59,13 @@ def run_whisper_cli(argv: Sequence[str], timeout_s: float) -> Dict:
 
 
 def is_silent(pcm: bytes) -> bool:
-    return len(pcm) < 2 or audioop.rms(pcm, 2) < SILENCE_RMS
+    """Quiet in every second of it. Not the window's average: a few seconds of soft speech in a
+    long quiet window (STORY-008 uses 30 s) would average below SILENCE_RMS and be skipped."""
+    if len(pcm) < 2:
+        return True
+    step = audio_store.BYTES_PER_SECOND
+    return all(audioop.rms(pcm[i:i + step], 2) < SILENCE_RMS for i in range(0, len(pcm), step)
+               if len(pcm[i:i + step]) >= 2)
 
 
 def window_ms(pcm: bytes) -> int:

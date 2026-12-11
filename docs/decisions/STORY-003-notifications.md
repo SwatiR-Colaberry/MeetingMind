@@ -40,6 +40,9 @@ STORY-008 really calls it when transcription finishes, and is ticked then.
 ticking it would claim something the app does not do. A partly finished story is an expected,
 honest state.
 
+**Update 2026-12-11.** STORY-008 now calls the hook whenever a meeting's transcript is saved
+(live or after the call). Criterion 2 is ticked; see docs/decisions/STORY-008-post-meeting.md.
+
 ## D3. The post-call gap reminder is one macOS notification
 
 **Question.** After a call with capture gaps, show one notification, a window listing every

@@ -261,6 +261,15 @@ class TranscribingCapture:
                 print("[MeetingMind] could not record that either: %s" % audit_error,
                       file=self.log)
 
+    def busy(self, meeting_id: str) -> bool:
+        """The live pass still has this meeting: open, or its final save still running. The
+        post-meeting job (STORY-008) waits for it rather than transcribe the meeting twice."""
+        with self._lock:
+            if meeting_id in self._live:
+                return True
+            t = self._finishing.get(meeting_id)
+            return t is not None and t.is_alive()
+
     def discard(self, meeting_id: str) -> None:
         self.inner.discard(meeting_id)
         with self._lock:

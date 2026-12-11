@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-008",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-11T15:00:00Z",
+  "sourceCommitSha": "5536b285016cbc7250525ccfe96278a361095a4a",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "Every ended meeting still 'processing' is finished by a background job: a saved live transcript is checked and the meeting marked done; with none, the encrypted audio is transcribed after the call (30 s windows, best downloaded model) and saved with timestamps and speakers.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "'Transcript ready' is sent once per meeting when its transcript is saved, for both the live and the after-the-call path, and only for meetings that ended in the last hour.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "The meeting history is the command `python3 -m meetingmind history [--json]`: every meeting, its local time, length and transcript state (ready / being made / none with the reason / recording).",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "dimension": "data",
+      "value": "Meeting status 'done' now means processing is over: transcript ready (meeting.transcript_ready) or closed with the reason there is none (meeting.no_transcript).",
+      "evidence": "command-center/data-model.json"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "One job for every ended meeting, whether the live pass worked or not; it runs on a background thread every 5 s, once after `record`, and by hand with `transcribe`.",
+      "rationale": "'Transcript ready' then fires in one place for both paths, and detection is never held up by whisper.",
+      "evidence": "docs/decisions/STORY-008-post-meeting.md"
+    },
+    {
+      "statement": "One process per meeting (an advisory file lock the system drops on a crash) and one claimed attempt per number (audit key); at most 3 attempts, then the meeting is closed with the reason.",
+      "rationale": "Two processes must not transcribe the same meeting, and a crash must never block a retry or loop for ever.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "statement": "Silence is judged per second, not over the whole window.",
+      "rationale": "Found on real data: soft speech in a quiet 30 s window averaged below the threshold and was skipped.",
+      "evidence": "meetingmind/live_transcriber.py"
+    },
+    {
+      "statement": "No 'transcript ready' notification for meetings older than an hour; the backlog is caught up silently, newest first, saved ones before any whisper run.",
+      "rationale": "Catching up must not fill Notification Centre, and a call that has just ended must not wait behind old meetings.",
+      "evidence": "docs/decisions/STORY-008-post-meeting.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "A live transcript that has whisper-failure gaps is accepted as it is; the failed windows are not refilled from the audio afterwards.",
+      "evidence": "docs/decisions/STORY-008-post-meeting.md"
+    },
+    {
+      "statement": "The meeting history is a command, not a page; search and filters are STORY-019.",
+      "evidence": "docs/decisions/STORY-008-post-meeting.md"
+    },
+    {
+      "statement": "A job already running when a newer call ends is not interrupted; the new call waits for it (minutes for a long meeting).",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "statement": "That the 'transcript ready' notification of the 2026-12-11 test call was seen on screen was not confirmed; only the audit line.",
+      "evidence": ".colaberry/progress.json"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_post_meeting.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_live_session.py"
+    },
+    {
+      "kind": "file",
+      "ref": "scripts/demo_story008.py"
+    },
+    {
+      "kind": "file",
+      "ref": "docs/decisions/STORY-008-post-meeting.md"
+    }
+  ],
+  "measurementEvents": []
+}

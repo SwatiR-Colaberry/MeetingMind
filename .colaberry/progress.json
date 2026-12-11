@@ -211,7 +211,7 @@
         },
         {
           "text": "Given a transcript is ready, when the processing completes, then the user receives a notification about the transcript availability.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: When a notification is sent, an entry is logged with the notification type and timestamp.",
@@ -236,8 +236,8 @@
         "tests/test_notify.py",
         "tests/test_menubar.py"
       ],
-      "notes": "Notifications go through an outbox folder (meetingmind/notify.py) that the menu-bar app reads every second. In-call events (meeting detected) use the private alert: a banner kept out of screen shares, with a sound. After-call events (transcript ready, gap reminder) are macOS notifications, falling back to the private alert if notifications are off, fail or time out (5 s). Each of detected/transcript_ready/gap_reminder is sent once per meeting (audit event key); every send writes notification.sent (type, channel, timestamp), a failure notification.failed. Criteria 1 and 3 checked live on the user's Mac 2026-12-04: two real Zoom calls each gave exactly one 'Meeting detected' banner and one notification.sent line; a test transcript-ready file showed as a real macOS notification. Criterion 2 is NOT passed on purpose (owner decision D2): the transcript_ready() hook is built and tested, but nothing calls it until STORY-008 builds transcription. Not verified: that the private alert is really hidden from a screen share (sharingType = .none) on this macOS version.",
-      "updated_at": "2026-12-04T17:40:00Z",
+      "notes": "Notifications go through an outbox folder (meetingmind/notify.py) that the menu-bar app reads every second. In-call events (meeting detected) use the private alert: a banner kept out of screen shares, with a sound. After-call events (transcript ready, gap reminder) are macOS notifications, falling back to the private alert if notifications are off, fail or time out (5 s). Each of detected/transcript_ready/gap_reminder is sent once per meeting (audit event key); every send writes notification.sent (type, channel, timestamp), a failure notification.failed. Criteria 1 and 3 checked live on the user's Mac 2026-12-04: two real Zoom calls each gave exactly one 'Meeting detected' banner and one notification.sent line; a test transcript-ready file showed as a real macOS notification. Criterion 2 is NOT passed on purpose (owner decision D2): the transcript_ready() hook is built and tested, but nothing calls it until STORY-008 builds transcription. Not verified: that the private alert is really hidden from a screen share (sharingType = .none) on this macOS version. UPDATE 2026-12-11: criterion 2 now passes: STORY-008's post-meeting job calls transcript_ready() when a meeting's transcript is saved. Real test call 2026-12-11: transcript.saved 14:31:01.274Z, notification.sent (system, transcript_ready) 14:31:01.537Z. Not checked for that call: that it was seen on screen.",
+      "updated_at": "2026-12-11T15:00:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,
@@ -478,21 +478,39 @@
       "criteria": [
         {
           "text": "Given a meeting has ended, when real-time transcription was unavailable, then the system generates the transcript immediately.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given a generated transcript, when the user accesses it, then it is available in the meeting history.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: Given a transcript is generated post-meeting, when it is saved, then it includes timestamps and speaker identification for audit purposes.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/post_meeting.py",
+        "meetingmind/live_session.py",
+        "meetingmind/live_transcriber.py",
+        "meetingmind/runner.py",
+        "meetingmind/store.py",
+        "tests/test_post_meeting.py",
+        "tests/test_live_session.py",
+        "scripts/demo_story008.py",
+        "docs/decisions/STORY-008-post-meeting.md",
+        "docs/stories/STORY-008.md",
+        ".colaberry/progress.json",
+        ".colaberry/enrichment/STORY-008.json",
+        "command-center/data-model.json",
+        "docs/stories/STORY-003.md"
+      ],
+      "tests_added": [
+        "tests/test_post_meeting.py",
+        "tests/test_live_session.py"
+      ],
+      "notes": "After a call, a background job (meetingmind/post_meeting.py, every 5 s inside `run`; once after `record`; by hand with `transcribe`) takes every ended meeting still 'processing': a saved live transcript is checked and the meeting marked done; with none, the encrypted audio is transcribed (30 s windows, best model), saved with its transcript.saved + transcript.generated audit lines, the meeting marked done, and 'transcript ready' sent (only if it ended in the last hour). Failures: no readable audio -> meeting.no_transcript with the reason, no retry; whisper missing or failing -> transcript.post_failed, 3 attempts, then closed with the reason; a damaged part -> transcript.gap; a line without a valid speaker -> refused, nothing saved; one process per meeting (file lock) and one claimed attempt per number (audit key). History: `python3 -m meetingmind history [--json]`. Checked: 31 new tests; full suite 509 Python + 49 Node, secrets scan clean; scripts/demo_story008.py on made-up data; in the real app 2026-12-11: 7 older meetings with audio and no transcript were transcribed by the job (one on attempt 2 after an app restart), the 14 with live transcripts were marked done in 0.1 s without notifications, and a real test call (Zoom, 3 min, both speakers) was saved at 14:31:01.274Z, marked done at .527 and 'transcript ready' sent at .537Z. Found by real data: silence judged over a 30 s window skipped soft speech (is_silent now per second). Found in the close-out review and fixed with tests: two processes could transcribe one meeting at once (file lock); a worker whose setup failed died silently (now said once and retried); one meeting's unexpected error stopped the sweep for the others (isolated). NOT checked: that the 'transcript ready' notification of the test call was seen on screen (the audit line says sent; the display path was checked on 2026-12-04); a fresh call whose live pass really failed, in the real app (the backlog is the real-world evidence); whisper gaps inside a live transcript are not refilled; the history is a command, not a page (STORY-019).",
+      "updated_at": "2026-12-11T15:00:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

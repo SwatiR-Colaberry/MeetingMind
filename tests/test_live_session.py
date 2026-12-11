@@ -105,6 +105,26 @@ class TranscribingCaptureTests(Case):
         self.assertEqual(saved[0]["detail"]["segments"], len(segs))
         self.assertIn("transcript saved", self.log.getvalue())
 
+    def test_busy_until_the_final_save_is_done(self):
+        """STORY-008 waits on this, so a meeting is never transcribed by both passes."""
+        release = threading.Event()
+
+        def slow(pcm, source, start_ms):
+            release.wait(10)
+            return fake_transcribe(pcm, source, start_ms)
+        cap = self.wrap(lambda m: live_transcriber.LiveTranscriber(
+            m, self.dir, slow, self.store, show_indicator=False, log=self.log))
+        self.assertFalse(cap.busy(self.mid))
+        cap.start(self.mid, ["microphone"])
+        self.assertTrue(cap.busy(self.mid))                 # recording
+        self.inner.emit(self.mid, "microphone", tone(2))
+        cap.stop(self.mid)
+        self.assertTrue(cap.busy(self.mid))                 # stopped, still saving
+        release.set()
+        cap.close(timeout_s=10)
+        self.assertFalse(cap.busy(self.mid))
+        self.assertTrue(os.path.exists(transcript.transcript_path(self.dir, self.mid)))
+
     def test_restart_in_same_meeting_keeps_counting_time(self):
         cap = self.wrap()
         cap.start(self.mid, ["microphone"])

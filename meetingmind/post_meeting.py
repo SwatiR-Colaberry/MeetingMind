@@ -1,0 +1,465 @@
+"""After the call: make sure every ended meeting has a transcript (STORY-008, REQ-085).
+
+The live pass (STORY-006) usually saves the transcript when capture stops. When it could not
+(whisper or a model missing, the save failed, MeetingMind crashed mid-meeting), the meeting's
+encrypted audio is still on disk, and this job transcribes it as soon as the meeting has ended.
+
+process(meeting) runs on a meeting that has ended and is still "processing":
+
+- A saved transcript exists (the live pass worked): check it (every line has its time and its
+  speaker), mark the meeting "done" and send "transcript ready".
+- None exists: claim an attempt in the audit trail ("transcript.post_started", unique per
+  meeting and attempt number, so two processes never transcribe the same meeting at once),
+  decrypt each source's parts in memory, cut them into windows, run whisper on each, check
+  the speakers, save the transcript with its audit line ("transcript.saved", then
+  "transcript.generated"), mark the meeting "done", send "transcript ready".
+
+Failures, never silent:
+- No readable audio at all: nothing to transcribe, ever. "transcript.post_failed" says why,
+  and the meeting is closed as "done" with "meeting.no_transcript", so it is not retried and
+  the history says why there is no transcript.
+- A part that cannot be read (damaged, wrong key): the source is transcribed up to that part
+  and the rest is a "transcript.gap" line (later parts' times cannot be placed without it).
+- whisper missing or failing on every window: "transcript.post_failed"; tried again on the next
+  pass, at most MAX_ATTEMPTS times, then closed with "meeting.no_transcript".
+- A line without its speaker, or with one that does not match its audio source: refused
+  (TranscriptError), nothing saved; it counts as a failed attempt.
+
+"Transcript ready" is sent only for meetings that ended within NOTIFY_WITHIN_S, so catching up
+on old meetings does not fill Notification Centre. Decisions: docs/decisions/STORY-008-post-
+meeting.md.
+"""
+import fcntl
+import os
+import sys
+import threading
+import time
+import traceback
+from functools import partial
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+from . import audio_store, live_transcriber, notify, replay, transcript, transcription_settings
+from .live_transcriber import TranscriptionFailed, choose_cut, window_ms
+from .store import parse_ts
+from .transcript import Segment, TranscriptError
+
+MAX_ATTEMPTS = 3
+NOTIFY_WITHIN_S = 3600.0
+WINDOW_S = 30.0                    # whisper's own window: best accuracy, fewest runs
+WINDOW_TIMEOUT_S = 120.0           # one whisper run on 30 s of audio, larger model
+LIVE_QUIET_S = 120.0               # a working copy touched this recently: live pass still busy
+SWEEP_S = 5.0
+
+Transcribe = Callable[[bytes, str, int], List[Segment]]
+
+
+class NoAudio(Exception):
+    """Nothing readable was recorded for this meeting: there is nothing to transcribe."""
+
+
+# ---- reading the recorded audio ---------------------------------------------------------------
+
+def recorded_audio(audio_dir: str, keystore, meeting_id: str) -> Tuple[Dict[str, bytes], List[Dict]]:
+    """Each source's audio, its parts joined in recording order (the times the live pass and
+    replay use). Returns (pcm by source, problems). A part that cannot be read ends that source
+    there: the parts after it cannot be placed in time without its length."""
+    key = keystore.get_or_create()
+    audio: Dict[str, bytes] = {}
+    problems: List[Dict] = []
+    for source in sorted(transcript.SPEAKERS):
+        pcm = bytearray()
+        for path in replay._parts(audio_dir, meeting_id, source):
+            try:
+                _, part, truncated = audio_store.read_audio(path, key)
+            except (audio_store.AudioIntegrityError, OSError) as e:
+                problems.append({"source": source, "part": os.path.basename(path),
+                                 "after_ms": window_ms(bytes(pcm)),
+                                 "error": "%s: %s" % (type(e).__name__, e)})
+                break
+            if truncated:   # a crash: every complete record is still good audio
+                problems.append({"source": source, "part": os.path.basename(path),
+                                 "after_ms": window_ms(bytes(pcm)) + window_ms(part),
+                                 "error": "recording cut off (no end record); kept what was "
+                                          "complete", "truncated": True})
+            pcm.extend(part)
+        if pcm:
+            audio[source] = bytes(pcm)
+    return audio, problems
+
+
+def windows(pcm: bytes, window_s: float = WINDOW_S):
+    """(start_ms, chunk) pieces of about window_s, each cut at a quiet moment (choose_cut)."""
+    size = int(window_s * audio_store.BYTES_PER_SECOND) // 2 * 2
+    pos = 0
+    while pos < len(pcm):
+        rest = pcm[pos:]
+        cut = choose_cut(rest, size) if len(rest) > size else len(rest)
+        cut = cut or len(rest)
+        yield pos * 1000 // audio_store.BYTES_PER_SECOND, rest[:cut]
+        pos += cut
+
+
+def transcribe_audio(audio: Dict[str, bytes], transcribe: Transcribe,
+                     window_s: float = WINDOW_S) -> Tuple[List[Segment], List[Dict]]:
+    """All sources, window by window. A window whisper cannot do is a gap, not an empty one."""
+    segments: List[Segment] = []
+    gaps: List[Dict] = []
+    for source in sorted(audio):
+        for start_ms, chunk in windows(audio[source], window_s):
+            try:
+                segments.extend(transcribe(chunk, source, start_ms))
+            except (TranscriptionFailed, TranscriptError) as e:
+                gaps.append({"source": source, "start_ms": start_ms,
+                             "end_ms": start_ms + window_ms(chunk), "error": str(e)})
+    return transcript.merge(segments), gaps
+
+
+def check_speakers(segments: Sequence[Segment]) -> None:
+    """Every line says who spoke, and it is the speaker of the audio it came from (Q41)."""
+    for i, seg in enumerate(segments):
+        if not seg.speaker or transcript.SPEAKERS.get(seg.source) != seg.speaker:
+            raise TranscriptError("line %d has no valid speaker (source %r, speaker %r)"
+                                  % (i, seg.source, seg.speaker))
+        if not isinstance(seg.start_ms, int) or not isinstance(seg.end_ms, int):
+            raise TranscriptError("line %d has no timestamp" % i)
+
+
+def default_transcribe(data_dir: str, log=None) -> Transcribe:
+    """whisper-cli with the best downloaded model first (accuracy matters more than speed
+    after the call). Raises TranscriptionFailed saying what is missing."""
+    settings = transcription_settings.load(data_dir)
+    engine = transcription_settings.find_engine(settings["engine"])
+    if not engine:
+        raise TranscriptionFailed(
+            "whisper-cli not found (install whisper.cpp: `brew install whisper-cpp`)")
+    models = [transcription_settings.model_path(data_dir, m)
+              for m, _ in transcription_settings.candidates(data_dir, settings["model"])]
+    if not models:
+        raise TranscriptionFailed(
+            "no whisper model downloaded (see `python3 -m meetingmind transcription-setup`)")
+    return partial(live_transcriber.transcribe_window, engine=engine, models=models,
+                   timeout_s=WINDOW_TIMEOUT_S, log=log)
+
+
+# ---- the job ------------------------------------------------------------------------------------
+
+def pending(store) -> List[Dict]:
+    """Meetings that ended and are waiting for their transcript, oldest first."""
+    return [m for m in store.meetings() if m["ended_at"] is not None
+            and m["status"] == "processing"]
+
+
+def live_busy(data_dir: str, meeting_id: str, now: float) -> bool:
+    """The live pass is probably still finishing: its working copy changed moments ago."""
+    try:
+        return now - os.path.getmtime(live_transcriber.live_path(data_dir, meeting_id)) < LIVE_QUIET_S
+    except FileNotFoundError:
+        return False
+
+
+def why_no_live(store, meeting_id: str) -> str:
+    for event in ("transcript.unavailable", "transcript.save_failed"):
+        found = store.entries(meeting_id, event)
+        if found:
+            d = found[-1]["detail"]
+            return "%s: %s" % (event, d.get("reason") or d.get("error") or "")
+    return "no live transcript was saved"
+
+
+class PostMeeting:
+    def __init__(self, store, data_dir: str, keystore, notifier=None,
+                 make_transcribe: Optional[Callable[[], Transcribe]] = None,
+                 is_busy: Optional[Callable[[str], bool]] = None, log=None,
+                 window_s: float = WINDOW_S, wall_time: Callable[[], float] = None, tz=None):
+        self.store, self.data_dir, self.keystore = store, data_dir, keystore
+        self.notifier = notifier
+        self.log = log or sys.stderr
+        self.make_transcribe = make_transcribe or (
+            lambda: default_transcribe(data_dir, log=lambda m: print(m, file=self.log)))
+        self.window_s = window_s
+        self._reported: Dict[str, str] = {}
+        self.wall_time = wall_time or time.time
+        # Inside the app the live pass says itself whether it is busy (capture.busy). From
+        # another process the only sign is its working copy being written to.
+        self.is_busy = is_busy or (lambda mid: live_busy(data_dir, mid, self.wall_time()))
+        self.tz = tz
+
+    @property
+    def audio_dir(self) -> str:
+        return os.path.join(self.data_dir, "audio")
+
+    def run_pending(self) -> List[Dict]:
+        """One meeting at a time, the list read again after each, so a call that ends while an
+        old meeting is being caught up is next: meetings whose live transcript is saved first
+        (no whisper, a moment each), then the most recently ended."""
+        results, seen = [], set()
+        while True:
+            todo = [m for m in pending(self.store) if m["id"] not in seen]
+            if not todo:
+                return results
+            m = min(todo, key=lambda m: (
+                not os.path.exists(transcript.transcript_path(self.data_dir, m["id"])),
+                -parse_ts(m["ended_at"]).timestamp()))
+            seen.add(m["id"])
+            try:
+                results.append(self.process(m["id"]))
+            except Exception as e:      # one meeting must not stop the others being done
+                results.append(self._unexpected(m["id"], e))
+
+    def _unexpected(self, mid: str, e: Exception) -> Dict:
+        """Something no handler above expected. Said once per distinct error (not every sweep);
+        written to the audit trail on the attempt in progress, and the attempt cap still ends
+        it (the claim comes first), so it cannot go round for ever."""
+        error = "%s: %s" % (type(e).__name__, e)
+        if self._reported.get(mid) != error:
+            self._reported[mid] = error
+            print("[MeetingMind] %s: post-meeting transcription failed unexpectedly: %s"
+                  % (mid, error), file=self.log)
+            traceback.print_exc(file=self.log)
+        self._failed(mid, max(1, len(self.store.entries(mid, "transcript.post_started"))), error)
+        return {"status": "error", "error": error}
+
+    def lock_dir(self) -> str:
+        return os.path.join(self.data_dir, "post-meeting-locks")
+
+    def lock_path(self, meeting_id: str) -> str:
+        return os.path.join(self.lock_dir(), "%s.lock" % meeting_id)
+
+    def process(self, meeting_id: str) -> Dict:
+        """Returns {"status": "skipped" | "busy" | "ready" | "generated" | "failed" |
+        "gave_up", ...}. Safe to call again, and from two processes."""
+        m = self.store.meeting(meeting_id)
+        if m is None or m["ended_at"] is None or m["status"] != "processing":
+            return {"status": "skipped"}
+        if self.is_busy(meeting_id):
+            return {"status": "busy"}
+        path = transcript.transcript_path(self.data_dir, meeting_id)
+        if os.path.exists(path):
+            return self._ready_from_live(m, path)
+        # One process at a time per meeting, whichever one it is (the app, `transcribe`): an
+        # advisory lock the system drops when the process dies, so a crash never blocks a retry.
+        os.makedirs(self.lock_dir(), mode=0o700, exist_ok=True)
+        with open(self.lock_path(meeting_id), "a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return {"status": "busy"}
+            m = self.store.meeting(meeting_id)       # the other process may just have finished
+            if m["status"] != "processing":
+                return {"status": "skipped"}
+            if os.path.exists(path):
+                return self._ready_from_live(m, path)
+            return self._generate(m, path)
+
+    def _ready_from_live(self, m: Dict, path: str) -> Dict:
+        try:
+            _, segments = transcript.load(path)
+            check_speakers(segments)
+        except (TranscriptError, ValueError, KeyError, OSError) as e:
+            # A saved transcript that does not pass its check is not shown as ready. It is kept
+            # (never overwritten): the user's corrections may be in it.
+            reason = "%s: %s" % (type(e).__name__, e)
+            self.store.audit("transcript.check_failed", "error", m["id"], {"error": reason},
+                             event_key="transcript.check_failed:%s" % m["id"])
+            self._no_transcript(m, "the saved transcript did not pass its check: " + reason)
+            return {"status": "failed", "error": reason}
+        self._done(m, "live", segments)
+        return {"status": "ready", "segments": len(segments)}
+
+    def _attempt(self, meeting_id: str) -> int:
+        return len(self.store.entries(meeting_id, "transcript.post_started")) + 1
+
+    def _generate(self, m: Dict, path: str) -> Dict:
+        mid = m["id"]
+        attempt = self._attempt(mid)
+        if attempt > MAX_ATTEMPTS:
+            return self._give_up(m, "%d attempts failed" % MAX_ATTEMPTS)
+        reason = why_no_live(self.store, mid)
+        _, claimed = self.store.audit("transcript.post_started", "ok", mid,
+                                      {"attempt": attempt, "why": reason},
+                                      event_key="transcript.post_started:%s:%d" % (mid, attempt))
+        if not claimed:
+            return {"status": "busy"}          # another process took this attempt
+        print("[MeetingMind] %s: transcribing after the call (attempt %d; %s)"
+              % (mid, attempt, reason), file=self.log)
+        try:
+            audio, problems = recorded_audio(self.audio_dir, self.keystore, mid)
+            if not audio:
+                raise NoAudio("no readable audio was recorded"
+                              + ("" if not problems else " (%s)" % problems[0]["error"]))
+            transcribe = self.make_transcribe()
+            segments, gaps = transcribe_audio(audio, transcribe, self.window_s)
+            if gaps and not segments:
+                raise TranscriptionFailed("every window failed: %s" % gaps[0]["error"])
+            check_speakers(segments)
+        except NoAudio as e:
+            self._failed(mid, attempt, str(e))
+            return self._give_up(m, str(e))
+        except (TranscriptionFailed, TranscriptError, audio_store.KeyStoreError, OSError,
+                ValueError) as e:
+            error = "%s: %s" % (type(e).__name__, e)
+            self._failed(mid, attempt, error)
+            if attempt >= MAX_ATTEMPTS:
+                return self._give_up(m, error)
+            return {"status": "failed", "error": error, "attempt": attempt}
+
+        for g in gaps:
+            self.store.audit("transcript.gap", "error", mid, dict(g, during="post_meeting"),
+                             event_key="transcript.gap:%s:post:%s:%d"
+                                       % (mid, g["source"], g["start_ms"]))
+        for p in problems:
+            self.store.audit("transcript.gap", "error", mid, dict(p, during="post_meeting"),
+                             event_key="transcript.gap:%s:post:%s:%s"
+                                       % (mid, p["source"], p["part"]))
+        entry, _ = transcript.save(path, mid, segments, self.store)
+        self.store.audit("transcript.generated", "ok", mid,
+                         {"mode": "post_meeting", "attempt": attempt, "why": reason,
+                          "segments": len(segments),
+                          "speakers": sorted({s.speaker for s in segments}),
+                          "sha256": entry["detail"]["sha256"], "gaps": len(gaps),
+                          "audio_problems": len(problems)},
+                         event_key="transcript.generated:%s" % mid)
+        try:
+            os.remove(live_transcriber.live_path(self.data_dir, mid))   # a stale partial copy
+        except FileNotFoundError:
+            pass
+        self._done(m, "post_meeting", segments)
+        return {"status": "generated", "segments": len(segments), "gaps": len(gaps)}
+
+    def _failed(self, mid: str, attempt: int, error: str) -> None:
+        print("[MeetingMind] %s: transcript after the call failed (attempt %d): %s"
+              % (mid, attempt, error), file=self.log)
+        self.store.audit("transcript.post_failed", "error", mid,
+                         {"attempt": attempt, "error": error},
+                         event_key="transcript.post_failed:%s:%d" % (mid, attempt))
+
+    def _give_up(self, m: Dict, reason: str) -> Dict:
+        self._no_transcript(m, reason)
+        return {"status": "gave_up", "error": reason}
+
+    def _no_transcript(self, m: Dict, reason: str) -> None:
+        self.store.set_status(m["id"], "done", "meeting.no_transcript", {"reason": reason},
+                              audit_status="error",
+                              event_key="meeting.no_transcript:%s" % m["id"])
+
+    def _done(self, m: Dict, how: str, segments: Sequence[Segment]) -> None:
+        self.store.set_status(m["id"], "done", "meeting.transcript_ready",
+                              {"how": how, "segments": len(segments)},
+                              event_key="meeting.transcript_ready:%s" % m["id"])
+        ended_s = (self.store.clock.now() - parse_ts(m["ended_at"])).total_seconds()
+        if self.notifier is not None and ended_s <= NOTIFY_WITHIN_S:
+            notify.transcript_ready(self.notifier, m, self.tz)
+
+
+class Worker:
+    """Runs PostMeeting.run_pending() on its own thread every SWEEP_S, so whisper never holds up
+    call detection. The store is made on that thread (sqlite connections belong to one)."""
+
+    def __init__(self, make_job: Callable[[], Tuple["PostMeeting", Callable[[], None]]],
+                 sweep_s: float = SWEEP_S, log=None):
+        self.make_job, self.sweep_s = make_job, sweep_s
+        self.log = log or sys.stderr
+        self.stop_event = threading.Event()
+        self.error: Optional[str] = None      # why it is not running, until it is
+        self._thread = threading.Thread(target=self._run, daemon=True, name="mm-post-meeting")
+
+    def start(self) -> "Worker":
+        self._thread.start()
+        return self
+
+    def _start_job(self):
+        """The job's own store is opened on this thread. If that fails (disk, permissions) it is
+        said once and tried again every sweep, never a silently dead thread."""
+        while not self.stop_event.is_set():
+            try:
+                job = self.make_job()
+                self.error = None
+                return job
+            except Exception as e:
+                message = "%s: %s" % (type(e).__name__, e)
+                if message != self.error:
+                    self.error = message
+                    print("[MeetingMind] post-meeting transcription cannot start: %s (trying "
+                          "again every %ss)" % (message, self.sweep_s), file=self.log)
+                self.stop_event.wait(self.sweep_s)
+        return None
+
+    def _run(self) -> None:
+        started = self._start_job()
+        if started is None:
+            return
+        job, close = started
+        last_error = None
+        try:
+            while not self.stop_event.is_set():
+                try:
+                    job.run_pending()
+                    last_error = None
+                except Exception as e:
+                    message = "%s: %s" % (type(e).__name__, e)
+                    if message != last_error:     # once per distinct error, not every sweep
+                        last_error = message
+                        print("[MeetingMind] post-meeting transcription failed: %s" % message,
+                              file=self.log)
+                        try:
+                            job.store.audit("transcript.post_job_failed", "error",
+                                            detail={"error": message})
+                        except Exception as audit_error:
+                            print("[MeetingMind] could not record that either: %s"
+                                  % audit_error, file=self.log)
+                self.stop_event.wait(self.sweep_s)
+        finally:
+            close()
+
+    def stop(self, timeout_s: float = 10.0) -> None:
+        """A whisper run in progress is not waited for beyond timeout_s: the claimed attempt
+        stays in the audit trail, and the next start tries again (up to MAX_ATTEMPTS)."""
+        self.stop_event.set()
+        self._thread.join(timeout_s)
+
+
+# ---- meeting history (criterion 2) -----------------------------------------------------------
+
+def history(store, data_dir: str) -> List[Dict]:
+    """Every meeting not deleted, newest first, with where its transcript stands."""
+    rows = []
+    for m in reversed(store.meetings()):
+        if m["status"] == "deleted":
+            continue
+        path = transcript.transcript_path(data_dir, m["id"])
+        if os.path.exists(path):
+            how = "made after the call" if store.entry_by_key(
+                "transcript.generated:%s" % m["id"]) else "made live"
+            state, note = "ready", how
+            try:
+                if not transcript.load(path)[1]:
+                    note += "; no speech heard"
+            except (TranscriptError, ValueError, KeyError, OSError) as e:
+                state, note = "unreadable", "%s: %s" % (type(e).__name__, e)
+        elif m["ended_at"] is None:
+            state, note = "recording", ""
+        elif m["status"] == "processing":
+            failed = store.entries(m["id"], "transcript.post_failed")
+            state = "being made"
+            note = "last try failed: %s" % failed[-1]["detail"]["error"] if failed else ""
+        else:
+            why = store.entry_by_key("meeting.no_transcript:%s" % m["id"])
+            state = "none"
+            note = why["detail"].get("reason", "") if why else "not a meeting / not recorded"
+        rows.append({"id": m["id"], "platform": m["platform"], "started_at": m["started_at"],
+                     "duration_s": m["duration_s"], "status": m["status"],
+                     "transcript": state, "note": note,
+                     "path": path if state == "ready" else None})
+    return rows
+
+
+def render_history(rows: Sequence[Dict], tz=None) -> str:
+    lines = []
+    for r in rows:
+        local = parse_ts(r["started_at"]).astimezone(tz)
+        mins = "%d min" % round((r["duration_s"] or 0) / 60) if r["duration_s"] is not None else "-"
+        platform = notify.PLATFORM_NAMES.get(r["platform"], r["platform"])
+        lines.append("%s  %-12s %6s  transcript: %s%s  [%s]"
+                     % (local.strftime("%Y-%m-%d %H:%M"), platform, mins, r["transcript"],
+                        " (%s)" % r["note"] if r["note"] else "", r["id"]))
+    return "\n".join(lines) if lines else "No meetings yet."

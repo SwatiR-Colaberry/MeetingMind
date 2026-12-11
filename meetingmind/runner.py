@@ -10,6 +10,8 @@
                                                Meeting Details in the browser: replay, correct
     python3 -m meetingmind transcription-setup [--model auto|large-v3-turbo|small|base]
     python3 -m meetingmind autostart on|off|status [--app PATH]   start in the menu bar at login
+    python3 -m meetingmind transcribe [MEETING-ID]     transcripts for ended meetings that lack one
+    python3 -m meetingmind history [--json]            every meeting and where its transcript is
 
 On quit, every meeting still capturing gets a "quit" gap starting at that moment
 (Engine.shutdown), then every running capture is stopped. Started again during the same call,
@@ -36,8 +38,8 @@ from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
-from . import (autostart, data_processing, delete_meeting, manual_record, review_server,
-               transcript, transcription_settings, user_requests)
+from . import (autostart, data_processing, delete_meeting, manual_record, post_meeting,
+               review_server, transcript, transcription_settings, user_requests)
 from .store import PLATFORMS, Store
 
 
@@ -263,10 +265,26 @@ def handle_requests(engine, store, data_dir: str, log=sys.stderr, now=None) -> L
     return done
 
 
+def _post_meeting(data_dir: str, keystore, is_busy=None) -> post_meeting.PostMeeting:
+    """STORY-008: the after-the-call job, with its own store (call on the thread that uses it)."""
+    store = Store(os.path.join(data_dir, "meetingmind.db"), SystemClock())
+    return post_meeting.PostMeeting(store, data_dir, keystore,
+                                    notifier=Notifier(store, outbox_dir(data_dir)),
+                                    is_busy=is_busy)
+
+
+def post_meeting_worker(data_dir: str, capture) -> post_meeting.Worker:
+    def make_job():
+        job = _post_meeting(data_dir, capture.keystore, is_busy=capture.busy)
+        return job, job.store.close
+    return post_meeting.Worker(make_job).start()
+
+
 def cmd_run(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
     capture = None
+    worker = None
     try:
         # First, so a start that fails later (Keychain, permissions) is still on record.
         log_startup(store, a.startup)
@@ -289,6 +307,7 @@ def cmd_run(a) -> int:
         print("[MeetingMind] watching for calls every %ss; Ctrl+C to quit" % a.interval,
               file=sys.stderr)
         indicator = Indicator(store, indicator_path(a.data_dir))
+        worker = post_meeting_worker(a.data_dir, capture)
         run_loop(engine, capture, store, a.interval, stop,
                  parent_alive=parent_check(a.parent_pid),
                  show_state=lambda: indicator.publish(
@@ -296,6 +315,8 @@ def cmd_run(a) -> int:
                      calls_using_mic=getattr(detector, "mic_platforms", None)),
                  handle_requests=lambda: handle_requests(engine, store, a.data_dir))
     finally:
+        if worker is not None:
+            worker.stop()
         if capture is not None:
             capture.close()                 # wait for the last transcripts to be saved
         store.close()
@@ -337,6 +358,42 @@ def cmd_record(a) -> int:
         capture.close()                     # wait for the transcript to be saved
         store.close()
     print("audio: %s" % os.path.join(a.data_dir, "audio", ended["id"]))
+    job = _post_meeting(a.data_dir, capture.keystore, is_busy=lambda _id: False)  # closed above
+    try:
+        result = job.process(ended["id"])   # STORY-008: no live transcript -> made now
+    finally:
+        job.store.close()
+    print("transcript: %s" % result["status"])
+    return 0 if result["status"] in ("ready", "generated", "skipped") else 1
+
+
+def cmd_transcribe(a) -> int:
+    """Transcripts for ended meetings that have none yet (STORY-008). The running app does this
+    by itself; this is for when it is not running, or to see what happens."""
+    job = _post_meeting(a.data_dir, KeyringKeyStore())
+    try:
+        ids = [a.meeting_id] if a.meeting_id else [m["id"] for m in post_meeting.pending(job.store)]
+        if not ids:
+            print("Every ended meeting already has its transcript.")
+        worst = 0
+        for mid in ids:
+            result = job.process(mid)
+            print("%s: %s%s" % (mid, result["status"],
+                                " (%s)" % result["error"] if "error" in result else ""))
+            if result["status"] in ("failed", "gave_up"):
+                worst = 1
+        return worst
+    finally:
+        job.store.close()
+
+
+def cmd_history(a) -> int:
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        rows = post_meeting.history(store, a.data_dir)
+    finally:
+        store.close()
+    print(json.dumps(rows) if a.json else post_meeting.render_history(rows))
     return 0
 
 
@@ -651,6 +708,12 @@ def main(argv=None) -> int:
     t.add_argument("--model", default=None,
                    choices=[transcription_settings.AUTO] + transcription_settings.MODEL_NAMES)
     t.set_defaults(func=cmd_transcription_setup)
+    tr = sub.add_parser("transcribe", help="make the transcripts ended meetings are missing")
+    tr.add_argument("meeting_id", nargs="?", default=None)
+    tr.set_defaults(func=cmd_transcribe)
+    hi = sub.add_parser("history", help="every meeting and where its transcript is")
+    hi.add_argument("--json", action="store_true", help="one JSON line (for the menu-bar app)")
+    hi.set_defaults(func=cmd_history)
     s = sub.add_parser("autostart", help="start MeetingMind in the menu bar at login, or not")
     s.add_argument("action", choices=["on", "off", "status"])
     s.add_argument("--app", default=None, help="path to MeetingMind.app (default build/)")

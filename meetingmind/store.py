@@ -226,11 +226,25 @@ class Store:
         return [dict(r) for r in self._conn.execute("SELECT * FROM meetings ORDER BY started_at")]
 
     def set_status(self, meeting_id: str, status: str, event: str,
-                   detail: Optional[Dict] = None, audit_status: str = "ok") -> Dict:
+                   detail: Optional[Dict] = None, audit_status: str = "ok",
+                   event_key: Optional[str] = None) -> Dict:
+        """Status and its audit line in one transaction. With an event_key a second call finds
+        the existing line, returns it and changes nothing."""
+        if event_key is not None:
+            existing = self.entry_by_key(event_key)
+            if existing is not None:
+                return existing
         ts = self._now()
-        with self._tx() as cur:
-            self._set_status(cur, meeting_id, status)
-            return self._write_audit(cur, event, audit_status, meeting_id, detail, None, ts)
+        try:
+            with self._tx() as cur:
+                self._set_status(cur, meeting_id, status)
+                return self._write_audit(cur, event, audit_status, meeting_id, detail,
+                                         event_key, ts)
+        except sqlite3.IntegrityError:
+            existing = self.entry_by_key(event_key) if event_key else None
+            if existing is None:
+                raise
+            return existing
 
     # ---- consent and capture ---------------------------------------------------------
 
