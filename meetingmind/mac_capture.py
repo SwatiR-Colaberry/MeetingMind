@@ -27,7 +27,8 @@ from typing import Callable, Dict, List, Optional, Sequence
 
 from .adapters import (CaptureError, DENIED, GRANTED, PAUSED, RECORDING, STOPPED,
                        UNSUPPORTED)
-from .audio_store import (EncryptedAudioWriter, KeyStoreError, next_segment, segment_path)
+from .audio_store import (BYTES_PER_SECOND, EncryptedAudioWriter, KeyStoreError, next_segment,
+                          segment_path)
 
 FRAME_EVENT, FRAME_MIC, FRAME_SYSTEM = b"E", b"M", b"S"
 FRAME_SOURCES = {FRAME_MIC: "microphone", FRAME_SYSTEM: "system_audio"}
@@ -59,6 +60,27 @@ class _Session:
         self.writers: Dict[str, EncryptedAudioWriter] = {}
         self.cond = threading.Condition()
         self.reader: Optional[threading.Thread] = None
+        # Timing, for the stream-offset diagnosis (2026-12-11): when each source's first audio
+        # arrived and how much of it came, against the clock. Nothing here changes the audio.
+        self.began = time.monotonic()
+        self.first_audio: Dict[str, float] = {}
+        self.audio_bytes: Dict[str, int] = {}
+        self.paused_s = 0.0
+        self.paused_at: Optional[float] = None
+
+    def timing_line(self, now: Optional[float] = None) -> str:
+        """One line saying when each source began and how much audio it delivered. A source
+        whose audio is shorter than the clock lost sound, or began late; the two sources'
+        starts differing is an offset between their timelines."""
+        now = time.monotonic() if now is None else now
+        parts = []
+        for source in sorted(self.audio_bytes):
+            got = self.audio_bytes[source] / float(BYTES_PER_SECOND)
+            parts.append("%s began +%.2f s, %.1f s of audio" % (
+                source, self.first_audio[source] - self.began, got))
+        elapsed = now - self.began - self.paused_s
+        return "%s; session %.1f s%s" % ("; ".join(parts) or "no audio", elapsed,
+                                         " (paused earlier)" if self.paused_s else "")
 
     def alive(self) -> bool:
         return self.status != "dead" and self.proc.poll() is None
@@ -161,6 +183,8 @@ class MacCapture:
                     except Exception as e:
                         write_errors.append("%s: %s" % (type(e).__name__, e))
             finally:
+                print("[MeetingMind capture] timing for %s: %s"
+                      % (s.meeting_id, s.timing_line()), file=self.log)
                 with s.cond:
                     if write_errors and not s.error:
                         s.error = "could not finish the audio file: %s" % "; ".join(write_errors)
@@ -172,8 +196,12 @@ class MacCapture:
         with s.cond:
             if name in ("recording", "resumed"):
                 s.status = "recording"
+                if s.paused_at is not None:
+                    s.paused_s += time.monotonic() - s.paused_at
+                    s.paused_at = None
             elif name == "paused":
                 s.status = "paused"
+                s.paused_at = time.monotonic()
             elif name == "stopped":
                 s.status = "stopped"
             elif name == "error":
@@ -182,6 +210,8 @@ class MacCapture:
             s.cond.notify_all()
 
     def _on_audio(self, s: _Session, source: str, pcm: bytes) -> None:
+        s.first_audio.setdefault(source, time.monotonic())
+        s.audio_bytes[source] = s.audio_bytes.get(source, 0) + len(pcm)
         w = s.writers.get(source)
         if w is None:
             path = segment_path(self.audio_dir, s.meeting_id, source, s.segment)

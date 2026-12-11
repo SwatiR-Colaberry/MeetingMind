@@ -259,6 +259,33 @@ class MacCaptureTest(CaptureCase):
             self.assertGreater(len(pcm), 0)
             self.assertFalse(truncated)
 
+    def test_the_timing_line_shows_when_each_source_began_and_how_much_it_gave(self):
+        import io
+        from meetingmind.mac_capture import _Session
+        s = _Session("m1", None, 1)
+        s.began = 100.0
+        s.first_audio = {"microphone": 100.0, "system_audio": 103.5}
+        s.audio_bytes = {"microphone": 32000 * 20, "system_audio": 32000 * 16}
+        line = s.timing_line(now=120.0)
+        self.assertIn("microphone began +0.00 s, 20.0 s of audio", line)
+        self.assertIn("system_audio began +3.50 s, 16.0 s of audio", line)
+        self.assertIn("session 20.0 s", line)
+        s.paused_s = 5.0
+        self.assertIn("session 15.0 s (paused earlier)", s.timing_line(now=120.0))
+
+    def test_audio_is_counted_per_source_and_the_session_logs_its_timing_on_stop(self):
+        import io
+        log = io.StringIO()
+        self.capture.log = log
+        self.capture.start("m1", SOURCES)
+        time.sleep(0.3)
+        self.capture.stop("m1")
+        time.sleep(0.2)
+        text = log.getvalue()
+        self.assertIn("timing for m1:", text)
+        for source in SOURCES:
+            self.assertIn("%s began +" % source, text)
+
     def test_listener_gets_exactly_the_recorded_audio(self):
         heard = {}
         self.capture = self.make(on_audio=lambda m, src, pcm: heard.setdefault(
