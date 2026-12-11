@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump new" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump new" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -470,7 +470,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 then; 3/3 since 2026-12-11</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -851,7 +851,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="errors-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state">Closed 2026-12-10 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r7">
       <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span></div>
@@ -918,6 +918,92 @@
               <div class="field-label err-label">What happened</div><div class="field-value">Found while building the <code class="path">record</code> command. After a helper crash, the dead process was dropped without <code class="path">wait()</code>, leaving one zombie per restart.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A long call with flaky audio would pile up dead processes.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The old helper is reaped before the new one starts; covered by the restart tests in <code class="path">tests/test_manual_record.py</code>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Soft speech in a quiet 30-second window was never sent to whisper</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found on the real recordings, 2026-12-11. Silence was judged by the whole window&rsquo;s average loudness. The live pass uses 3-second windows, where that is fine; the new 30-second windows can hold a few seconds of soft speech among quiet, and the average fell below the threshold, so whisper never ran on it.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Words would have been missing from after-the-call transcripts with no gap and no error: the transcript would look complete.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A window is silent only if every second of it is quiet. Test first, failing: <code class="path">test_two_soft_seconds_in_a_quiet_30_s_window_are_not_skipped</code>. This also changes the live pass slightly, in the safe direction.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">An empty transcript looked like an ordinary one</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found on the real recordings. A 2-minute call whose call audio was all zeros and whose microphone was barely above the threshold gave a saved transcript of 0 lines, listed as &ldquo;ready&rdquo;.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A reader could think the transcript was lost, or that nothing was said, with no way to tell.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The history says &ldquo;no speech heard&rdquo; for a transcript with no lines. Test: <code class="path">test_an_empty_transcript_says_no_speech_was_heard</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A call that had just ended would have waited behind the old meetings</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the real app on 2026-12-11. The first version took meetings oldest first, so on first start it began a 6-minute whisper run on a meeting from 1 December before the 14 that only needed marking done, and a new call would have queued behind all seven old ones.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">&ldquo;Immediately after the meeting ends&rdquo; (criterion 1) would have been false for as long as there was a backlog.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">One meeting at a time, the list read again after each: meetings whose transcript is already saved first (no whisper), then the most recently ended. Test: <code class="path">test_saved_ones_first_then_the_most_recently_ended</code>. Seen in the real app: the 14 were marked done in 0.1&nbsp;s.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Two processes could transcribe the same meeting at the same time</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the close-out review. An attempt was claimed in the audit trail by number, which only stops two processes taking the <em>same</em> number. With the app in the middle of a long whisper run, running <code class="path">transcribe</code> by hand would have claimed attempt 2 and started the same meeting again.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Double the work, two writers of one transcript file, and attempts used up for nothing.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">An advisory file lock per meeting, released by the system if the process dies (so a crash never blocks a retry); the meeting&rsquo;s state is read again once the lock is held. Test first, failing: <code class="path">test_a_meeting_being_transcribed_by_another_process_is_not_started_again</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">One meeting&rsquo;s unexpected error stopped the job for all the others</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the close-out review. An error no handler expected (anything beyond whisper, audio and file errors) left the sweep, so the meetings after it were not done that time round.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">One bad meeting could delay every transcript behind it by several sweeps.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each meeting is isolated: the error is logged once, written to the audit trail on the attempt in progress, and the next meeting goes on. The attempt cap still ends it. Test first, failing: <code class="path">test_one_meeting_that_blows_up_does_not_stop_the_others</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">If the job could not start, it died without a word</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the close-out review. The job&rsquo;s own database connection is opened on its thread; if that failed (disk, permissions) the thread ended with only a traceback on the error stream.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The app would have gone on running with no after-call transcripts and no sign of it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The failure is said once in the log, kept as <code class="path">Worker.error</code>, and the start is tried again every sweep. Test first, failing: <code class="path">test_the_worker_says_so_when_it_cannot_even_start</code>.</div>
             </div>
           </div>
         </details>

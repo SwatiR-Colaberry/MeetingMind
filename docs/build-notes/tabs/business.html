@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump new" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump new" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -185,16 +185,16 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="business-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 then; 3/3 since 2026-12-11</span></div>
 
     <div class="storyblock" data-release="r0">
-      <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span><span class="verify-badge">Repo claim 2/3 &middot; closed 2026-12-04 &middot; portal not checked yet</span></div>
+      <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-04, 3/3 since 2026-12-11 &middot; portal not checked yet</span></div>
       <div class="business-case">
         <div class="bc-kicker">Business case</div>
         <div class="bc-fields">
           <div class="bc-label">Solves</div><div class="bc-value">An assistant that starts recording without saying so feels like secret recording, and one that finishes a transcript without saying so leaves the user checking by hand. During a call there is a second trap: a system notification may be silenced by Focus, or show up in the screen the user is sharing (REQ-005, SCENARIOS C3).</div>
           <div class="bc-label">For</div><div class="bc-value">The user in a call, often presenting, who must know MeetingMind has started without the other people seeing it; and the user after the call, who wants to know when the transcript is ready and whether any part was not recorded.</div>
-          <div class="bc-label">So that</div><div class="bc-value">When a call starts, a small &ldquo;Meeting detected&rdquo; banner appears at the top right of the user's own screen with a short sound, once per call, marked to stay out of screen shares. After the call, &ldquo;transcript ready&rdquo; and a list of any parts not recorded arrive as normal macOS notifications, and fall back to the banner if notifications are off. Every notification is logged with its type and time. <strong>Proven live on the user's Mac, 2026-12-04:</strong> two real Zoom calls each gave exactly one banner and one <code class="path">notification.sent</code> line, and a test &ldquo;transcript ready&rdquo; showed as a real macOS notification. <strong>Not claimed, by the user's decision:</strong> &ldquo;transcript ready&rdquo; is built and tested, but nothing makes transcripts until STORY-008. <strong>Not yet seen live:</strong> the banner staying out of a screen share.</div>
+          <div class="bc-label">So that</div><div class="bc-value">When a call starts, a small &ldquo;Meeting detected&rdquo; banner appears at the top right of the user's own screen with a short sound, once per call, marked to stay out of screen shares. After the call, &ldquo;transcript ready&rdquo; and a list of any parts not recorded arrive as normal macOS notifications, and fall back to the banner if notifications are off. Every notification is logged with its type and time. <strong>Proven live on the user's Mac, 2026-12-04:</strong> two real Zoom calls each gave exactly one banner and one <code class="path">notification.sent</code> line, and a test &ldquo;transcript ready&rdquo; showed as a real macOS notification. <strong>Since 2026-12-11 (3/3):</strong> STORY-008 sends &ldquo;transcript ready&rdquo; whenever a transcript is saved, and a real test call produced one; until then it was not claimed, by the user&rsquo;s decision. <strong>Not yet seen live:</strong> the banner staying out of a screen share.</div>
         </div>
       </div>
     </div>
@@ -255,7 +255,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="business-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state">Closed 2026-12-10 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r7">
       <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-10 &middot; portal not checked yet</span></div>
@@ -265,6 +265,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">MeetingMind alone decided when to record: it started on a call it detected and stopped about a minute after. A call it does not detect (the user&rsquo;s muted Discord call, kept open all day by a company rule) could not be recorded from the app, and nobody could stop, pause or resume a recording themselves (REQ-006).</div>
           <div class="bc-label">For</div><div class="bc-value">The user in any call, above all one MeetingMind cannot detect, who decides what is recorded and when; and the other people on that call, who are recorded only after the user says they agreed.</div>
           <div class="bc-label">So that</div><div class="bc-value">The menu bar offers <strong>Start recording&hellip;</strong> (it asks who agreed every time, and is offered only while a call app uses the microphone), <strong>Pause</strong>, <strong>Resume</strong> and <strong>Stop recording</strong>, both for a recording started from the menu and for a call MeetingMind detected. A pause is a gap in the same meeting, with one reminder after 5 minutes; Stop never starts again by itself for that call. A call now ends about 5&nbsp;s after it goes (60&nbsp;s for browsers and WhatsApp, which may switch the microphone off on mute). <strong>Shown:</strong> Start and Stop used in the real app on 2026-12-09 (a recording started from the menu was transcribed); pause and resume pass 15 tests and a demo with a stand-in capture helper. <strong>Said openly:</strong> pause and resume have not yet been tried once in the rebuilt app, so 1/3 is claimed; the transcript does not yet mark a pause inline.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-11 &middot; portal not checked yet</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Every meeting stayed &ldquo;processing&rdquo; for good, and a meeting whose live transcript failed (whisper or a model missing, a failed save, a crash mid-call) simply had no transcript, even though its audio was safe on disk. Seven meetings recorded between 1 and 7 December were in exactly that state (REQ-085).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user, who expects a transcript of every call that was recorded, and has nothing to do to get it.</div>
+          <div class="bc-label">So that</div><div class="bc-value">A background job looks at every ended meeting every 5 seconds. If the live transcript was saved it checks it and marks the meeting <strong>done</strong>; if not, it transcribes the stored audio after the call (30-second windows, the best downloaded model), saves it with every line timed and labelled <strong>You</strong> or <strong>Remote</strong>, marks the meeting done and sends the &ldquo;transcript ready&rdquo; notification. <code class="path">python3 -m meetingmind history</code> lists every meeting and where its transcript is, and says why when there is none. A meeting with no readable audio, or where whisper keeps failing, is closed with its reason after at most 3 tries, never left &ldquo;processing&rdquo;. <strong>Proven on the user&rsquo;s Mac, 2026-12-11:</strong> the app transcribed all seven older meetings by itself (139 lines for the 36-minute one), and a real Zoom test call with a second voice was saved at 14:31:01.274 and its notification sent 0.26&nbsp;s later. <strong>Not checked:</strong> that the notification of that call was seen on screen. <strong>Not built:</strong> refilling windows whisper failed on inside a live transcript; the history as a page (STORY-019).</div>
         </div>
       </div>
     </div>

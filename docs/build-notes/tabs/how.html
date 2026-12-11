@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">526 / 526 passing</span>
+        <span class="pill">558 / 558 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump new" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump new" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -736,7 +736,7 @@ start at login: on</div>
       </div>
     </div>
 
-    <div class="group-head" id="how-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="how-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 then; 3/3 since 2026-12-11</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -815,7 +815,7 @@ flowchart TD
       <div class="proof">
         <div class="proof-head">
           <h4>Proof it actually works</h4>
-          <span class="pill">2 of 3 criteria &middot; 28 new tests &middot; 2 real calls</span>
+          <span class="pill">2 of 3 criteria then (3 of 3 since 2026-12-11) &middot; 28 new tests &middot; 2 real calls</span>
         </div>
         <p class="explain"><code class="path">python3 -m unittest tests.test_notify tests.test_menubar</code> at the close-out, 2026-12-04 (the menu-bar tests build and run the real app and queue files through the real Notifier; nothing records):</p>
         <div class="log"><span class="k">✔</span> detection is queued for the private alert and logged (type, channel, time)
@@ -1335,7 +1335,7 @@ flowchart TD
       </div>
     </div>
 
-    <div class="group-head" id="how-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state">Closed 2026-12-10 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r7">
       <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span></div>
@@ -1441,6 +1441,126 @@ trail: meeting.detected, consent.verified, capture.started, capture.paused, paus
 icon/capture: (recording, recording) → (paused, paused) → (recording, recording)
 one meeting: 1 | gaps: ['user'] | capture calls: start, pause, resume, stop</div>
         <p class="explain">In the real app, 2026-12-09: Start recorded a call MeetingMind does not detect, and Stop ended it; its transcript was finished within a second. Pause and Resume are not yet tried in the rebuilt app, so criteria 2 and 3 are not claimed.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  E["&lt;b&gt;The call ends&lt;/b&gt;&lt;br/&gt;meeting status: processing"]
+  J["&lt;b&gt;The job, every 5 s&lt;/b&gt;&lt;br/&gt;saved ones first, then newest;&lt;br/&gt;waits while the live pass is busy"]
+  L["&lt;b&gt;Live transcript saved&lt;/b&gt;&lt;br/&gt;checked: every line timed,&lt;br/&gt;speaker You or Remote"]
+  A["&lt;b&gt;No transcript yet&lt;/b&gt;&lt;br/&gt;claim an attempt, lock the meeting,&lt;br/&gt;decrypt audio in memory,&lt;br/&gt;30 s windows, whisper"]
+  S["&lt;b&gt;Saved&lt;/b&gt;&lt;br/&gt;transcript.saved,&lt;br/&gt;transcript.generated"]
+  D["&lt;b&gt;Done&lt;/b&gt;&lt;br/&gt;status done, one&lt;br/&gt;&amp;quot;transcript ready&amp;quot;"]
+  X["&lt;b&gt;Closed with the reason&lt;/b&gt;&lt;br/&gt;no audio, or 3 attempts failed:&lt;br/&gt;meeting.no_transcript"]
+  E --&gt; J
+  J --&gt; L
+  J --&gt; A
+  L --&gt; D
+  A --&gt; S
+  S --&gt; D
+  A --&gt;|fails| X
+  class D good
+  class S accent
+  class X bad
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 250" role="img" aria-label="When a call ends the job picks it up within 5 seconds. If the live transcript was saved it is checked and the meeting marked done. If not, the stored audio is decrypted in memory, cut into 30 second windows and transcribed, checked for speakers, saved with two audit lines, and the meeting marked done with one transcript ready notification. With no audio or after three failed attempts the meeting is closed with the reason.">
+          <defs>
+            <marker id="arrow-s008" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="150" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">The call ends</text>
+          <text x="20" y="50" font-size="9.5" class="diagram-eg">status: processing</text>
+          <rect x="200" y="10" width="160" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="210" y="32" font-size="11">The job, every 5 s</text>
+          <text x="210" y="50" font-size="9.5" class="diagram-eg">waits while live is busy</text>
+          <rect x="400" y="10" width="150" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="410" y="32" font-size="11">Live transcript saved?</text>
+          <text x="410" y="50" font-size="9.5" class="diagram-eg">yes: check it</text>
+          <rect x="400" y="100" width="300" height="56" rx="4" class="diagram-accent"></rect>
+          <text x="410" y="122" font-size="11" class="diagram-accent-text">No: transcribe the audio</text>
+          <text x="410" y="140" font-size="9.5" class="diagram-eg">decrypt, 30 s windows, whisper, save</text>
+          <line x1="160" y1="40" x2="198" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s008)"></line>
+          <line x1="360" y1="40" x2="398" y2="40" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s008)"></line>
+          <line x1="480" y1="70" x2="480" y2="98" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s008)"></line>
+          <rect x="10" y="180" width="300" height="56" rx="4" class="diagram-good"></rect>
+          <text x="20" y="202" font-size="11" class="diagram-good-text">Done: status done, one notification</text>
+          <text x="20" y="220" font-size="9.5" class="diagram-eg">&ldquo;transcript ready&rdquo;, in the history</text>
+          <rect x="400" y="180" width="300" height="56" rx="4" class="diagram-bad"></rect>
+          <text x="410" y="202" font-size="11" class="diagram-bad-text">Closed with the reason</text>
+          <text x="410" y="220" font-size="9.5" class="diagram-eg">no audio, or 3 attempts failed</text>
+          <path d="M550,40 L580,40 L580,170 L160,170 L160,178" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s008)"></path>
+          <line x1="300" y1="156" x2="200" y2="178" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s008)"></line>
+          <line x1="550" y1="156" x2="550" y2="178" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-s008)"></line>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>The call ends and <code class="path">end_meeting</code> leaves the meeting <strong>processing</strong>. The job (<code class="path">meetingmind/post_meeting.py</code>) runs on its own thread inside <code class="path">run</code> every 5&nbsp;s, so whisper never holds up detection. It takes meetings whose transcript is already saved first, then the most recently ended, one at a time.</li>
+        <li>It waits while the live pass still has the meeting (<code class="path">TranscribingCapture.busy</code>; from another process, a working copy written in the last 2 minutes).</li>
+        <li><strong>A live transcript is saved:</strong> it is loaded and checked, every line must have its times and the speaker of its audio source (You for the microphone, Remote for the call). The meeting is marked <strong>done</strong> (<code class="path">meeting.transcript_ready</code>).</li>
+        <li><strong>None is saved:</strong> the job takes the meeting&rsquo;s lock, claims attempt <em>n</em> as a <code class="path">transcript.post_started</code> audit line (the line says why there was no live transcript), decrypts each source&rsquo;s parts in memory in recording order, cuts 30-second windows at quiet moments and runs whisper with the best downloaded model. A window whisper fails on is a gap line; every window failing is a failed attempt.</li>
+        <li>The lines are checked (speaker and times), then saved: file written aside, <code class="path">transcript.saved</code> audit line, file moved into place, then <code class="path">transcript.generated</code> (mode, attempt, why, speakers, gaps). A stale working copy is removed.</li>
+        <li>The meeting is marked <strong>done</strong> and, if it ended in the last hour, <code class="path">transcript_ready()</code> sends the macOS notification once (STORY-003, decision D2).</li>
+        <li>No readable audio, or 3 failed attempts: the meeting is closed as <strong>done</strong> with <code class="path">meeting.no_transcript</code> and the reason. <code class="path">python3 -m meetingmind history</code> shows every meeting, its transcript state and that reason.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 of 3 criteria claimed &middot; 32 new tests &middot; 7 old meetings and a real call in the real app</span>
+        </div>
+        <p class="explain">The story&rsquo;s tests at the close-out, 2026-12-11 (made-up audio, stand-in whisper; nothing real is recorded):</p>
+        <div class="log"><span class="k">✔</span> a meeting with no live transcript is transcribed, marked done, notified once; speakers You and Remote, times kept
+<span class="k">✔</span> times run on across audio parts; the same meeting twice changes nothing (one transcript.saved, one notification)
+<span class="k">✔</span> a saved live transcript is only checked and marked ready; a stale working copy from a crash is replaced
+<span class="k">✔</span> old meetings are caught up without a notification; a meeting still open, or the live pass still saving, is left alone
+<span class="k">✔</span> no audio: closed with the reason, not retried; a damaged part is a gap and the rest is kept; every part damaged is no audio
+<span class="k">✔</span> whisper missing: 3 attempts, then closed with the reason; every window failing saves nothing; one failing window is a gap
+<span class="k">✔</span> a line without a speaker is refused and nothing is saved; a saved transcript that fails its check is kept, not shown as ready
+<span class="k">✔</span> history: newest first, ready / being made / none with the reason / no speech heard; deleted ones not listed
+<span class="k">✔</span> review fixes: another process holding the lock; one meeting&rsquo;s error does not stop the rest; the worker says it cannot start; the worker finishes an ended meeting by itself
+<span class="k">✔</span> soft speech in a quiet 30 s window is not skipped; saved ones first, then the newest; the live pass reports busy until its save is done
+32 tests (31 in test_post_meeting, 1 in test_live_session) · OK</div>
+        <p class="explain">Made-up data (<code class="path">python3 scripts/demo_story008.py</code>, close-out):</p>
+        <div class="log">1. A call ends and the live pass left no transcript (whisper was not available).
+   status before: processing
+   job: {'status': 'generated', 'segments': 6, 'gaps': 0}
+   status after:  done
+   notification:  ['transcript_ready-7e737c05-01a7-4b08-8206-cb199fe4b13c.json']
+2. The meeting history lists it:
+   2026-11-30 19:30  Zoom          1 min  transcript: ready (made after the call)  [7e737c05-01a7-4b08-8206-cb199fe4b13c]
+3. Timestamps and speakers are in the saved file and the audit line:
+   [00:00:00.000] You: (made-up words from the microphone)
+   [00:00:00.000] Remote: (made-up words from the system_audio)
+   [00:00:02.050] You: (made-up words from the microphone)
+   [00:00:02.050] Remote: (made-up words from the system_audio)
+   [00:00:04.100] You: (made-up words from the microphone)
+   [00:00:04.100] Remote: (made-up words from the system_audio)
+   audit: mode=post_meeting speakers=['Remote', 'You'] sha256=78f2e75f1a77...
+4. Failure: no audio was recorded.
+   job: {'status': 'gave_up', 'error': 'no readable audio was recorded'}
+   history: no readable audio was recorded
+5. Failure: whisper missing is tried 3 times, then closed with the reason.
+   job: failed
+   job: failed
+   job: gave_up
+   history: TranscriptionFailed: whisper-cli not found
+6. Failure: a line without its speaker is refused, nothing is saved.
+   job: failed - TranscriptError: line 0 has no valid speaker (source 'microphone', speaker '')
+   transcript file exists: False</div>
+        <p class="explain">In the real app on the user&rsquo;s Mac, 2026-12-11 (audit trail, times UTC): the job transcribed the seven older meetings that had audio and no transcript, one of them on attempt 2 after the app was restarted (139 lines for the 36-minute one, which took 13.5 minutes); the 14 meetings with live transcripts were marked done within 0.1&nbsp;s of the start, with no notification; then a real Zoom test call, 3 minutes with a second voice: transcript saved 14:31:01.274 (44 lines, You and Remote, times in order), meeting done 14:31:01.527, <code class="path">notification.sent</code> (system, transcript_ready) 14:31:01.537. That call took the live path; a fresh call whose live pass really failed was not tried in the real app. Not checked: that the notification was seen on screen.</p>
       </div>
     </div>
 

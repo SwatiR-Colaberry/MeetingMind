@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump new" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump new" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -100,7 +100,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="reliability-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 then; 3/3 since 2026-12-11</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -170,7 +170,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="reliability-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state">Closed 2026-12-10 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r7">
       <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span></div>
@@ -180,6 +180,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">The record command restarts a dead helper up to 3 times; the watcher tries a stop or pause up to 3 times. A request is never retried: it is taken once and dropped after 30&nbsp;s, so a click while the watcher was down cannot act on a later call. Each helper command has its own timeout.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">A pause that does not take becomes a stop (never &ldquo;paused&rdquo; while audio is kept). A failed resume stays paused, is audited and shows a banner; Resume can be chosen again, and a helper lost while paused is started again. A recording started from the menu stops if the app is gone (<code class="path">--parent-pid</code>). A crash while recording is a gap, closed when capture restarts. Bad requests go to <code class="path">requests/bad/</code> with an audit line.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">The menu cannot pause or stop a <code class="path">record</code> run in a terminal (the user is told to use that terminal). The transcript does not mark a pause inline. After Stop in a browser call whose site turns the mic off on mute, a mute of over 60&nbsp;s followed by unmuting is a new call and is recorded again. Pause and resume with the real capture helper are not yet tried in the rebuilt app.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">no audio was recorded or none can be read; a part is damaged or cut off by a crash; whisper or its model is missing; whisper times out or fails on a window (120&nbsp;s each, 2 retries per model, then the next model); a line has no valid speaker; the database cannot be opened or written; the app quits in the middle of a run.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">At most 3 attempts per meeting, each claimed in the audit trail first, one every 5-second sweep; then the meeting is closed with the reason. No readable audio is not retried. Whisper has its own capped retries per window. The worker&rsquo;s start is retried every sweep and said once.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">The audio stays encrypted on disk and is read in memory only. A damaged part ends that source there and is a <code class="path">transcript.gap</code> line, the rest is kept; a window whisper fails on is a gap, the rest is kept; every window failing saves nothing and counts as a failed attempt. An attempt cut short by a quit or crash is simply attempt 2 next time (seen in the real app). The file lock is dropped by the system when a process dies. Two runs never double a transcript, a status line or a notification (audit keys).</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Windows whisper failed on inside a live transcript are not filled in afterwards. A run already in progress is not interrupted when a newer call ends, so a long old meeting delays the new one by its remaining time. A meeting that already has a transcript cannot be regenerated. Whether the notification was seen on screen is not known to the app.</div>
         </div>
       </div>
     </div>

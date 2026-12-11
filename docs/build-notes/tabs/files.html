@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump new" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump new" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -146,7 +146,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="files-s003"><span class="gh-id">STORY-003</span><span class="gh-title">Notifications: meeting detected, transcript ready</span><span class="gh-state">Closed 2026-12-04 &middot; 2/3 then; 3/3 since 2026-12-11</span></div>
 
     <div class="storyblock" data-release="r0">
       <div class="story-subhead"><h3>Notifications: meeting detected, transcript ready</h3><span class="story-id">STORY-003</span></div>
@@ -162,7 +162,7 @@
         <div class="filerow"><div class="fpath">command-center/data-model.json</div><div class="fdesc">The Notification entity now matches what was built: an audit line with type, channel and status.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/progress.json</div><div class="fdesc">Criteria 1 and 3 passed, 2 not (by decision D2), with notes on what was checked live.</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-003.json</div><div class="fdesc">Facts, decisions and limits this story showed, each with its evidence.</div></div>
-        <div class="filerow"><div class="fpath">docs/stories/STORY-003.md</div><div class="fdesc">Boxes 1 and 3 ticked; box 2 waits for STORY-008.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-003.md</div><div class="fdesc">Boxes 1 and 3 ticked; box 2 ticked on 2026-12-11, when STORY-008 sent &ldquo;transcript ready&rdquo;.</div></div>
       </div>
     </div>
 
@@ -274,7 +274,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state new">Newest &middot; closed 2026-12-10 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s046"><span class="gh-id">STORY-046</span><span class="gh-title">Manual control of recording: start, pause, resume, stop</span><span class="gh-state">Closed 2026-12-10 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r7">
       <div class="story-subhead"><h3>Manual control of recording: start, pause, resume, stop</h3><span class="story-id">STORY-046</span></div>
@@ -293,6 +293,26 @@
         <div class="filerow"><div class="fpath">tests/test_manual_record.py</div><div class="fdesc">New. The <code class="path">record</code> command against the stand-in capture helper.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-046-manual-record.md</div><div class="fdesc">The user&rsquo;s questions Q1&ndash;Q7 and their answers.</div></div>
         <div class="filerow"><div class="fpath">docs/REQUIREMENTS.md, docs/decisions/STORY-001-mic-detection.md</div><div class="fdesc">The end-of-call rule sharpened: 5&nbsp;s, 60&nbsp;s for browsers and WhatsApp (Q5).</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/post_meeting.py</div><div class="fdesc">New. The job: reads the encrypted audio parts in order, cuts 30-second windows at quiet moments, runs whisper, checks every line has its speaker and times, saves with <code class="path">transcript.saved</code> and <code class="path">transcript.generated</code>, marks the meeting done and sends &ldquo;transcript ready&rdquo;. Attempts are claimed in the audit trail (3 at most), one process per meeting by a file lock. Also the background <code class="path">Worker</code> and <code class="path">history()</code>.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">The worker starts with <code class="path">run</code>; <code class="path">record</code> runs the job once when it stops; new commands <code class="path">transcribe [MEETING-ID]</code> and <code class="path">history [--json]</code>.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_session.py</div><div class="fdesc"><code class="path">busy(meeting_id)</code>: true while the live pass has the meeting open or is saving it, so the two passes never both transcribe it.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_transcriber.py</div><div class="fdesc"><code class="path">is_silent()</code> now means quiet in every second of the window, not on average (found on real data).</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/store.py</div><div class="fdesc"><code class="path">set_status()</code> takes an optional event key: the status change and its audit line happen once, however often it is called.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_post_meeting.py</div><div class="fdesc">New. 31 tests: the job, its waits and failures, the history, the worker, the order, and the four review fixes.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_live_session.py</div><div class="fdesc">One new test: the live pass reports busy until its final save is done.</div></div>
+        <div class="filerow"><div class="fpath">scripts/demo_story008.py</div><div class="fdesc">New. The demo on made-up audio: the happy path and three failure paths.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-008-post-meeting.md</div><div class="fdesc">New. Decisions D1&ndash;D7 and what is left open.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-003-notifications.md, docs/stories/STORY-003.md</div><div class="fdesc">Decision D2 of STORY-003 carried out: its criterion 2 is ticked now that STORY-008 calls the hook.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-008.md, command-center/data-model.json</div><div class="fdesc">The three boxes ticked; the Transcript and Meeting entries say what is built.</div></div>
+        <div class="filerow"><div class="fpath">.colaberry/progress.json, .colaberry/enrichment/STORY-008.json</div><div class="fdesc">STORY-008 3/3 and STORY-003 3/3 claimed, with notes of what was and was not checked; the facts, decisions and limits of this story.</div></div>
       </div>
     </div>
 
