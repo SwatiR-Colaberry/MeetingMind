@@ -28,7 +28,7 @@
     },
     {
       "path": "artifacts/INDEX.md",
-      "sha256": "fceaa07554da477f8a3c6a32fa6663e752c0e8f20aaa6de687574a74b254bff7"
+      "sha256": "3faf8143b1f53596b5201f181bb620547c5bfa27f9ed67846436b32d63c87b4a"
     },
     {
       "path": "artifacts/week-00/01-master-project-specification.docx",
@@ -128,7 +128,7 @@
     },
     {
       "path": "artifacts/week-07/agent-role-description-document.pdf",
-      "sha256": "80e09abebae0416e700357aa86d697b3ebf9cb31454cfb4f8d19ec8745bd5721"
+      "sha256": "55a21b3f61bce68689f320b565f4123f11d3b9ef8caa2d694ede90b1f96d8700"
     },
     {
       "path": "artifacts/week-07/eval.jsonl",
