@@ -28,7 +28,7 @@
     },
     {
       "path": "artifacts/INDEX.md",
-      "sha256": "3faf8143b1f53596b5201f181bb620547c5bfa27f9ed67846436b32d63c87b4a"
+      "sha256": "54248332dec420d43321f3b6b9e8db321bb459fbee6feae255bbed0ac435029c"
     },
     {
       "path": "artifacts/week-00/01-master-project-specification.docx",
@@ -133,6 +133,10 @@
     {
       "path": "artifacts/week-07/eval.jsonl",
       "sha256": "7f28905a4627b9d6b3c2e845d7407439359fc9d4346140705ab05c96cb0b3dde"
+    },
+    {
+      "path": "artifacts/week-07/exploration-editing-workflow.pptx",
+      "sha256": "ceda54ca70bf76bfafe17db08f2d6cccc298e05860f6f26c6e9a23845a7f86b4"
     },
     {
       "path": "artifacts/week-07/score-prompt.py",
