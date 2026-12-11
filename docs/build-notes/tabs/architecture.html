@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump new" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump new" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -825,7 +825,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state">Closed 2026-12-11 &middot; 3/3 claimed</span></div>
 
     <div class="rows">
       <details class="item">
@@ -926,6 +926,56 @@
           </div>
         </div>
       </details>
+    </div>
+
+    <div class="group-head" id="architecture-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span></div>
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">64</span>
+          <span class="item-title">When you leave a call and nobody has said you are gone for good, what happens to the meeting?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">It is held open, paused with the cause &ldquo;left&rdquo;, for 5 minutes. The same code back resumes it; otherwise it ends at the moment you left.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Ending it at once would make every dropped connection two meetings and two summaries. Holding it open means a meeting can look unfinished for 5 minutes.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user chose &ldquo;hold it open, paused&rdquo;, 2026-12-11 (<code class="path">docs/decisions/STORY-L01-call-codes.md</code>).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The 5 minutes is a setting, not a measured number.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">65</span>
+          <span class="item-title">Two meetings that were really one call: copy them together, or link them?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Link them. A merge adds a row to a <code class="path">meeting_parts</code> table; each part keeps its own transcript and audio, and History and Meeting Details show them together.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Copying into one file would be simpler to read but loses where each part came from and cannot be undone cleanly.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user chose &ldquo;link them&rdquo;, 2026-12-11.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A merged meeting is read-only as a whole; a part opened on its own can still be corrected.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">66</span>
+          <span class="item-title">When was the call left: when the microphone stopped, or when the app noticed?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">When the microphone was last seen on. The end delay is only how long the app waits to be sure, so a pause or an end is stamped back to that moment.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Stamping when it was noticed is simpler but made meetings up to a minute too long, as the live test showed.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Made by the builder after the live run, 2026-12-11; the user was told and asked for the fix.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">The time is accurate to one check of the microphone (a few seconds).</div>
+          </div>
+        </div>
+      </details>
+    </div>
     </div>
 
     <div class="group-head" id="architecture-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>

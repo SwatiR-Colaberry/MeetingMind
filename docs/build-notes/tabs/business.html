@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump new" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump new" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -269,7 +269,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="business-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state">Closed 2026-12-11 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span><span class="verify-badge">Repo claim 3/3 &middot; closed 2026-12-11 &middot; portal not checked yet</span></div>
@@ -279,6 +279,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">Every meeting stayed &ldquo;processing&rdquo; for good, and a meeting whose live transcript failed (whisper or a model missing, a failed save, a crash mid-call) simply had no transcript, even though its audio was safe on disk. Seven meetings recorded between 1 and 7 December were in exactly that state (REQ-085).</div>
           <div class="bc-label">For</div><div class="bc-value">The user, who expects a transcript of every call that was recorded, and has nothing to do to get it.</div>
           <div class="bc-label">So that</div><div class="bc-value">A background job looks at every ended meeting every 5 seconds. If the live transcript was saved it checks it and marks the meeting <strong>done</strong>; if not, it transcribes the stored audio after the call (30-second windows, the best downloaded model), saves it with every line timed and labelled <strong>You</strong> or <strong>Remote</strong>, marks the meeting done and sends the &ldquo;transcript ready&rdquo; notification. <code class="path">python3 -m meetingmind history</code> lists every meeting and where its transcript is, and says why when there is none. A meeting with no readable audio, or where whisper keeps failing, is closed with its reason after at most 3 tries, never left &ldquo;processing&rdquo;. <strong>Proven on the user&rsquo;s Mac, 2026-12-11:</strong> the app transcribed all seven older meetings by itself (139 lines for the 36-minute one), and a real Zoom test call with a second voice was saved at 14:31:01.274 and its notification sent 0.26&nbsp;s later. <strong>Not checked:</strong> that the notification of that call was seen on screen. <strong>Not built:</strong> refilling windows whisper failed on inside a live transcript; the history as a page (STORY-019).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span><span class="verify-badge">Repo claim 6/6 &middot; local story, not in the portal &middot; closed 2026-12-11</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Two calls in a row, or one call you dropped out of and came back to, looked the same to MeetingMind: it only watched the microphone, so a short break split one call in two and a quick second call could be glued onto the first (REQ-001, sharpened 2026-12-10).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user, who wants one transcript and one summary for each call.</div>
+          <div class="bc-label">So that</div><div class="bc-value">The microphone still decides when a call stopped; the <strong>meeting code</strong> (for Google Meet, the <code class="path">abc-defg-hij</code> in the window title) decides which call it is. The same code back within 5 minutes is the same meeting, with a gap marked &ldquo;left and rejoined&rdquo;. A different code is a new meeting, even seconds later. A call with no readable code (Zoom today) falls back to the old time rule, and two such meetings can be linked afterwards with <code class="path">python3 -m meetingmind merge FIRST SECOND</code>. A merge is a link, not a rewrite, and <code class="path">--undo</code> reverses it. Only call codes are read from window titles, never other titles.</div>
         </div>
       </div>
     </div>

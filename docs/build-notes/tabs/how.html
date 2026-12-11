@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">558 / 558 passing</span>
+        <span class="pill">599 / 599 passing</span>
       </div>
-      <p class="explain">Latest run, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump new" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump new" data-target="how-sL01">L01</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1444,7 +1444,7 @@ one meeting: 1 | gaps: ['user'] | capture calls: start, pause, resume, stop</div
       </div>
     </div>
 
-    <div class="group-head" id="how-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="how-s008"><span class="gh-id">STORY-008</span><span class="gh-title">The transcript after the call: made from the stored audio when the live pass left none</span><span class="gh-state">Closed 2026-12-11 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>The transcript after the call: made from the stored audio when the live pass left none</h3><span class="story-id">STORY-008</span></div>
@@ -1561,6 +1561,86 @@ flowchart TD
    job: failed - TranscriptError: line 0 has no valid speaker (source 'microphone', speaker '')
    transcript file exists: False</div>
         <p class="explain">In the real app on the user&rsquo;s Mac, 2026-12-11 (audit trail, times UTC): the job transcribed the seven older meetings that had audio and no transcript, one of them on attempt 2 after the app was restarted (139 lines for the 36-minute one, which took 13.5 minutes); the 14 meetings with live transcripts were marked done within 0.1&nbsp;s of the start, with no notification; then a real Zoom test call, 3 minutes with a second voice: transcript saved 14:31:01.274 (44 lines, You and Remote, times in order), meeting done 14:31:01.527, <code class="path">notification.sent</code> (system, transcript_ready) 14:31:01.537. That call took the live path; a fresh call whose live pass really failed was not tried in the real app. Not checked: that the notification was seen on screen.</p>
+      </div>
+    </div>
+
+    <div class="group-head" id="how-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span></div>
+
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  M["&lt;b&gt;Microphone in use&lt;/b&gt;&lt;br/&gt;a call is on"]
+  C["&lt;b&gt;Meeting code read&lt;/b&gt;&lt;br/&gt;from the window title only"]
+  S["&lt;b&gt;Same code back&lt;/b&gt;&lt;br/&gt;within 5 minutes"]
+  R["&lt;b&gt;Same meeting&lt;/b&gt;&lt;br/&gt;gap: left and rejoined"]
+  D["&lt;b&gt;Different code&lt;/b&gt;&lt;br/&gt;or after 5 minutes"]
+  N["&lt;b&gt;New meeting&lt;/b&gt;&lt;br/&gt;the old one ends when you left"]
+  T["&lt;b&gt;No code readable&lt;/b&gt;&lt;br/&gt;Zoom, hidden tab, no permission"]
+  O["&lt;b&gt;Old time rule&lt;/b&gt;&lt;br/&gt;merge by hand afterwards"]
+  M --&gt; C
+  C --&gt; S
+  C --&gt; D
+  C --&gt; T
+  S --&gt; R
+  D --&gt; N
+  T --&gt; O
+  class R good
+  class N accent
+  class O bad
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 150" role="img" aria-label="The microphone says a call is on. The meeting code in the window title says which call it is: the same code within 5 minutes is the same meeting, a different code is a new meeting, and no readable code uses the old time rule and a manual merge.">
+          <defs><marker id="arrow-sL01" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+          <rect x="10" y="10" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Microphone in use</text>
+          <text x="20" y="48" font-size="9.5" class="diagram-eg">a call is on</text>
+          <rect x="260" y="10" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="270" y="32" font-size="11">Meeting code read</text>
+          <text x="270" y="48" font-size="9.5" class="diagram-eg">window title only</text>
+          <line x1="210" y1="35" x2="258" y2="35" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL01)"></line>
+          <rect x="10" y="90" width="220" height="50" rx="4" class="diagram-good"></rect>
+          <text x="20" y="112" font-size="11" class="diagram-good-text">Same code: same meeting</text>
+          <text x="20" y="128" font-size="9.5" class="diagram-eg">gap: left and rejoined</text>
+          <rect x="250" y="90" width="220" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="260" y="112" font-size="11" class="diagram-accent-text">Different code: new meeting</text>
+          <text x="260" y="128" font-size="9.5" class="diagram-eg">the old one ends when you left</text>
+          <rect x="490" y="90" width="220" height="50" rx="4" class="diagram-bad"></rect>
+          <text x="500" y="112" font-size="11" class="diagram-bad-text">No code: old time rule</text>
+          <text x="500" y="128" font-size="9.5" class="diagram-eg">merge by hand afterwards</text>
+          <line x1="320" y1="60" x2="120" y2="88" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL01)"></line>
+          <line x1="360" y1="60" x2="360" y2="88" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL01)"></line>
+          <line x1="400" y1="60" x2="600" y2="88" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-sL01)"></line>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>The helper (<code class="path">mmcapture call-codes</code>) lists the browser and call-app windows and keeps only titles of the form <code class="path">Meet - abc-defg-hij</code>. Titles never leave the helper; Python (<code class="path">meetingmind/call_codes.py</code>) receives codes only and refuses anything else without echoing it. It needs Screen Recording permission, and says so in the audit trail when it does not have it.</li>
+        <li>The detector keeps a call alive while its code is known, for 330 s after the microphone stops. A different code is a different call id.</li>
+        <li>After the 60 s end delay the engine <strong>pauses</strong> the meeting with the cause &ldquo;left&rdquo;, stamped with the moment the microphone was last on, and writes <code class="path">meeting.left</code>.</li>
+        <li>The same code back within 5 minutes resumes that gap (&ldquo;left and rejoined&rdquo;, <code class="path">meeting.rejoined</code> with the time away). After 5 minutes the meeting ends at the moment it was left and the next call is a new meeting.</li>
+        <li>A different code on the same app ends the other meeting at once (<code class="path">meeting.split</code> names both codes), also at the moment it was left.</li>
+        <li>No code (Zoom, a hidden tab): the old rule. <code class="path">python3 -m meetingmind merge FIRST SECOND</code> links two ended meetings of the same platform; History shows the second under the first, and Meeting Details shows both as one read-only transcript with &ldquo;left and rejoined: N min not recorded&rdquo;.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">6 of 6 criteria claimed &middot; 37 new tests &middot; a live run on the real app</span>
+        </div>
+        <p class="explain">Live run on the user&rsquo;s Mac, 2026-12-11 (a local test page in Safari whose title is <code class="path">Meet - CODE</code> and which uses the microphone, opened and closed on a timer; times UTC):</p>
+        <div class="log"><span class="k">✔</span> left 17:12:48, same code back 17:15:01: one meeting, gap &ldquo;left and rejoined&rdquo;, 104 s away
+<span class="k">✔</span> another tab in front for 2 minutes: no pause, no gap, the meeting carried on
+<span class="k">✔</span> left, a different code 15 s later: first meeting ended, a second started, meeting.split names both codes
+<span class="k">✔</span> left, rejoined after 6 minutes: the first ended (&ldquo;did not rejoin within 300 s&rdquo;), a third meeting started
+<span class="k">✔</span> two Zoom meetings 2 s apart merged with the command; History shows the second as &ldquo;+ rejoined&rdquo;
+<span class="k">✔</span> audit trail verify: no problems
+Recheck after the end-time fix: left 17:36:55 &rarr; paused from 17:36:53.9 (was 60 s late); left 17:38:57 &rarr; first meeting ended 17:38:55.8 (was 20 s late)</div>
+        <p class="explain">Not tested live: the real Google Meet window title. The test page imitates it, and the pattern matches the titles seen in the 2026-12-10 probes.</p>
       </div>
     </div>
 
