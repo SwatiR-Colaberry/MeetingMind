@@ -70,7 +70,7 @@
     var RELEASES = [
       { id: 'cc', name: 'Before the releases · Command Center and demo', stories: ['000', '900'] },
       { id: 'r0', name: 'R0 · Initial Setup and Detection', stories: ['001', '002', '003', '004', '005', '059'] },
-      { id: 'r1', name: 'R1 · Real-Time Transcription', stories: ['006', '007', '008', '009', '010'] },
+      { id: 'r1', name: 'R1 · Real-Time Transcription', stories: ['006', '007', '008', 'L01', '009', '010'] },
       { id: 'r2', name: 'R2 · Audio Management and Enhancement', stories: ['011', '012', '013', '014', '015', '016', '017'] },
       { id: 'r3', name: 'R3 · Dashboard and Meeting History', stories: ['018', '019', '020', '021', '022', '060'] },
       { id: 'r4', name: 'R4 · AI-Powered Summaries', stories: ['023', '024', '025', '026', '027', '028', '029'] },

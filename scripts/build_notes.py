@@ -25,9 +25,9 @@ TABS = ("business", "how", "files", "errors", "reliability", "architecture")
 # Tabs with no stories (the Project guide): checked for balanced HTML only.
 PLAIN_TABS = ("guide",)
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-GROUP_HEAD = re.compile(r'<div class="group-head" id="(?P<tab>[a-z]+)-(?P<key>s\d{3}|sup)">(?P<rest>.*?)</div>')
+GROUP_HEAD = re.compile(r'<div class="group-head" id="(?P<tab>[a-z]+)-(?P<key>s\d{3}|s[A-Z]\d{2}|sup)">(?P<rest>.*?)</div>')
 GH_STATE = re.compile(r'<span class="gh-state(?P<new> new)?">(?P<state>.*?)</span>')
-JUMP = re.compile(r'<button type="button" class="jump(?P<new> new)?" data-target="(?P<target>[a-z]+-(?:s\d{3}|sup))">')
+JUMP = re.compile(r'<button type="button" class="jump(?P<new> new)?" data-target="(?P<target>[a-z]+-(?:s\d{3}|s[A-Z]\d{2}|sup))">')
 RELEASE = re.compile(r"\{ id: '(?P<id>\w+)', name: '(?P<name>[^']*)', stories: \[(?P<stories>[^\]]*)\] \}")
 STAT = re.compile(r'<div class="stat-value[^"]*">(?P<value>.*?)</div>\s*<div class="stat-label">(?P<label>.*?)</div>', re.S)
 

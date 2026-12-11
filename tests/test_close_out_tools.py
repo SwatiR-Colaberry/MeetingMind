@@ -37,7 +37,7 @@ class BuildNotesTests(unittest.TestCase):
             self.assertIn(f"tabs/{tab}.html stories", out)
         # One story is marked newest in each story tab; which one changes at every close-out.
         import re
-        self.assertEqual(len(re.findall(r"\bs\d{3}\*", out)), len(build_notes.TABS))
+        self.assertEqual(len(re.findall(r"\bs[A-Z0-9]\d{2}\*", out)), len(build_notes.TABS))
 
     def test_a_story_missing_from_one_tab_fails_check(self):
         errors = self.page / "tabs" / "errors.html"
