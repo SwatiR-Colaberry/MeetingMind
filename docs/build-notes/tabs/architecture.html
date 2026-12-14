@@ -668,7 +668,7 @@
           <div class="fields">
             <div class="field-label">Answer</div><div class="field-value">In the first real call, 316 of 412 &ldquo;You&rdquo; lines repeated a &ldquo;Remote&rdquo; line spoken at the same moment: without headphones the microphone hears the other side through the speakers. No line overlapped another from the same source, so this is echo, not a timing fault.</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">A: leave it and advise headphones (today). B: mark a You line that repeats a simultaneous Remote line as likely echo, dimmed, kept in the file. C: leave such lines out of the transcript (audio kept), with an audit count. D: echo cancellation on the microphone before transcription (macOS voice processing), which changes what is recorded.</div>
-            <div class="field-label">Decision</div><div class="field-value muted">B, decided by the user on 2026-12-10 and built on 2026-12-11 (commit ddc0bed): a You line that repeats a Remote line is marked likely echo, shown dimmed with &ldquo;likely echo &mdash; the microphone picked up Remote&rdquo;, and a &ldquo;Hide likely echo (N)&rdquo; box hides them. Nothing is removed; the line can still be replayed and corrected. D (echo cancellation) stays for later if B is not enough.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">B, decided by the user on 2026-12-10 and built on 2026-12-11 (commit ddc0bed): a You line that repeats a Remote line is marked likely echo, shown dimmed with &ldquo;likely echo &mdash; the microphone picked up Remote&rdquo;, and a &ldquo;Hide likely echo (N)&rdquo; box hides them. Nothing is removed; the line can still be replayed and corrected. D (echo cancellation) stays for later if B is not enough. Since 2026-12-14 Meeting Details leaves these lines out until &ldquo;Show echo and noise&rdquo; is ticked, instead of showing them dimmed (Architecture 69).</div>
             <div class="field-label">Built how</div><div class="field-value muted">The marks are worked out when the transcript is read, not stored, so the file format is unchanged and older transcripts get them too. The microphone&rsquo;s copy trails the Remote line by a different lag per meeting (about 0 s, 3.3 s, 5 s and 10.6 s on real calls), so the lag is estimated per meeting from confident pairs (You lines of 4+ words that nearly equal a Remote line starting within 15 s). A You line is likely echo when 80% of its words are in the Remote text at that lag &plusmn;2.5 s; lines under 3 words must equal a Remote line exactly; with no confident pair nothing is marked. These choices were mine; the user was not asked.</div>
             <div class="field-label">Result on real data</div><div class="field-value muted">303 of 412 marked in the first real call (316 counted by hand), 59 of 73, 25 of 30 and 8 of 33 in three others; meetings recorded with headphones get none. Still open: a per-line &ldquo;not echo&rdquo; override (needs stored state), and the 3&ndash;11 s offset between the two streams in some meetings, which the new timing line in the capture log is meant to explain.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">With headphones (the demo) there was no echo; most real calls are on speakers.</div>
@@ -988,6 +988,34 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">A merge is rare (a rejoin with the same code already merges by itself), and the person who needs it is looking at a meeting, not the menu bar. A permanent menu item would be clutter. The risk is merging the wrong pair, which is low because the link can be undone; the page asks first and shows each meeting&rsquo;s date, app and length.</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user agreed with the recommendation, 2026-12-14. Built the same day.</div>
             <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Not yet clicked in the real app. A merged meeting stays read-only as a whole, so a correction means opening a part on its own.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">68</span>
+          <span class="item-title">Which recordings should Meeting Details offer to combine with?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Only recordings from the same app within 12 hours of this call, each labelled with its time, length and distance, nearest first. The <code class="path">merge</code> command still allows any distance.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A wider list lets an unrelated call be picked, which happened on the first real use. A narrower one hides a real rejoin after a long break. 12 hours is meant to cover a rejoin or a restart on the same day.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Made after the user found the first version confusing, 2026-12-14 (commit c18f706).</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A call resumed the next day cannot be combined from the page, only with the command.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">69</span>
+          <span class="item-title">How should the transcript read in Meeting Details?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">As paragraphs per speaker, with short times and a colour per speaker. Clicking a sentence opens Play and Correct for it. Likely echo and lines that are only sounds are left out until &ldquo;Show echo and noise&rdquo; is ticked. The combine controls sit behind &ldquo;Manage&rdquo;.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">One line per row with every control showing kept every action one click away but was hard to read on an 800-line call. Paragraphs read like a document; the cost is one click before Play or Correct. Leaving echo out by default changes Architecture 49, where it was shown dimmed; nothing is deleted, so the risk is a real You line wrongly marked and not seen.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user found the transcript hard to read, saw the mockup (<code class="path">docs/mockups/meeting-details.html</code>) and approved it, 2026-12-14. Built the same day (commit b907602). Editing stays a textarea per line, and the text stays selectable.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">A You line wrongly marked as echo is hidden by default, and there is still no per-line &ldquo;not echo&rdquo; override. Garbled words are speech-to-text, not the design.</div>
           </div>
         </div>
       </details>

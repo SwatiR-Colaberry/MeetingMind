@@ -1067,6 +1067,32 @@
             </div>
           </div>
         </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The merge choices let an unrelated call be merged into one from three days earlier</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the user in the first real use, 2026-12-14. The page listed every meeting that could be merged, without saying which one was probably the same call or what was merged already, so a test call was merged into a Zoom call from three days before.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Two different calls read as one transcript. Nothing was lost: a merge is a link, and it was undone.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The page offers only recordings within 12 hours, labels each with its time, length and distance from this call, and names the recordings already combined (commit c18f706, with a server test that a recording from days later is not offered).</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A recording separated from the middle of a call could never be combined again</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Fixed while making the page plainer, 2026-12-14. A recording could only be added after the last part, so one separated from between two parts was refused for being out of order.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Separate was not truly reversible, which the page promises.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A recording may go between two parts if it overlaps neither (commit c18f706, with a server test).</div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
