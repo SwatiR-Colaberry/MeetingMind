@@ -46,6 +46,9 @@
   .msg:empty, .note:empty { display: none; }
   li.echo .speaker, li.echo textarea { opacity: .55; }
   li.rejoined { border-top: 2px dashed var(--muted); }
+  #merge { padding: 6px 20px; font-size: 13px; }
+  #merge button { margin-right: 6px; }
+  #merge-parts button { margin-top: 4px; }
   #echo-filter { color: var(--muted); font-size: 13px; }
   footer { color: var(--muted); font-size: 13px; padding: 0 20px 24px; }
 </style>
@@ -62,6 +65,16 @@
   </span>
   <p id="status" role="status" aria-live="polite"></p>
 </header>
+<section id="merge" hidden>
+  <button id="merge-open" type="button" hidden>Merge with another meeting…</button>
+  <span id="merge-form" hidden>
+    <label>Same call, left and rejoined: <select id="merge-pick"></select></label>
+    <button id="merge-go" type="button" class="primary">Merge</button>
+    <button id="merge-cancel" type="button">Cancel</button>
+  </span>
+  <span id="merge-parts"></span>
+  <p id="merge-msg" class="note" role="status" aria-live="polite"></p>
+</section>
 <p id="banner" hidden></p>
 <ol id="lines"></ol>
 <footer>Corrections are saved on this Mac only. A corrected line keeps what speech-to-text heard,
@@ -204,10 +217,68 @@ const MeetingMindReview = (() => {
       $('echo-filter').hidden = echoes === 0;
       $('echo-count').textContent = String(echoes);
       showEcho();
+      renderMerge(data.merge);
       $('reload').hidden = true;
       if (!data.lines.length) setStatus('This meeting\'s transcript has no lines.');
       updateActions();
     }
+
+    function span(m) {
+      const mins = Math.max(1, Math.round((Date.parse(m.ended_at) - Date.parse(m.started_at)) / 60000));
+      return when(m.started_at) + ' · ' + m.platform + ' · ' + mins + ' min';
+    }
+
+    function renderMerge(info) {
+      const box = $('merge');
+      const parts = (info && info.parts) || [];
+      const cands = (info && info.candidates) || [];
+      const into = info && info.merged_into;
+      box.hidden = !info || (!parts.length && !cands.length && !into);
+      $('merge-open').hidden = !cands.length;
+      $('merge-form').hidden = true;
+      $('merge-pick').replaceChildren(...cands.map((c) => {
+        const o = el('option', '', span(c));
+        o.value = c.id;
+        return o;
+      }));
+      const undo = parts.map((p) => ({ id: p.id, label: 'Undo merge of ' + span(p) }));
+      if (into) undo.push({ id: state.data.meeting.id, label: 'Undo merge: this call is part of another meeting' });
+      $('merge-parts').replaceChildren(...undo.map((u) => {
+        const b = el('button', '', u.label);
+        b.type = 'button';
+        b.addEventListener('click', () => mergeCall('/api/unmerge', { part_id: u.id }, 'Separated.'));
+        return b;
+      }));
+    }
+
+    async function mergeCall(url, body, done) {
+      if (dirtyCount()) {
+        $('merge-msg').textContent = 'Save or discard your corrections first.';
+        return;
+      }
+      let res;
+      try {
+        res = await fetchFn(url, { method: 'POST', cache: 'no-store',
+          headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+      } catch (e) {
+        $('merge-msg').textContent = 'Could not reach MeetingMind (' + e.message + ').';
+        return;
+      }
+      const out = await readJson(res);
+      if (!res.ok) { $('merge-msg').textContent = out.message; return; }
+      await load();
+      $('merge-msg').textContent = done;
+    }
+
+    $('merge-open').addEventListener('click', () => { $('merge-form').hidden = false; $('merge-open').hidden = true; });
+    $('merge-cancel').addEventListener('click', () => { $('merge-form').hidden = true; $('merge-open').hidden = false; });
+    $('merge-go').addEventListener('click', () => {
+      const pick = $('merge-pick');
+      if (!pick.value) return;
+      const label = pick.options[pick.selectedIndex].textContent;
+      if (!win.confirm('Merge this meeting with ' + label + ' into one call? Nothing is deleted, and you can undo it here.')) return;
+      return mergeCall('/api/merge', { other_id: pick.value }, 'Merged. You can undo it below.');
+    });
 
     async function load() {
       if (!token) {

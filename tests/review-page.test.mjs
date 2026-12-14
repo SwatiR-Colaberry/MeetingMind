@@ -415,3 +415,71 @@ test('lines cannot be typed into while a Save is on its way, and can again if it
   assert.deepEqual([t.area(0).readOnly, t.area(1).readOnly], [false, false]);
   assert.equal(t.area(0).value, 'so the plan was');
 });
+
+// Merge from Meeting Details: offered only when something can be merged, asks first, and a
+// refusal is shown without losing the page.
+const MERGE_DATA = (merge) => Object.assign(DATA(), { merge });
+const OTHER = { id: 'm-2', platform: 'zoom', started_at: '2026-12-08T10:40:00+00:00', ended_at: '2026-12-08T10:50:00+00:00' };
+
+test('no merge controls when there is nothing to merge or undo', async () => {
+  const t = setup({ data: MERGE_DATA({ candidates: [], parts: [], merged_into: null }) });
+  await t.app.load();
+  assert.equal(t.$('merge').hidden, true);
+});
+
+test('merge asks first, sends the chosen meeting, then reloads and says so', async () => {
+  const merged = MERGE_DATA({ candidates: [], parts: [OTHER], merged_into: null });
+  const asked = [];
+  const t = setup({ data: MERGE_DATA({ candidates: [OTHER], parts: [], merged_into: null }),
+                    confirm: (m) => { asked.push(m); return true; },
+                    replies: [() => json(200, { ok: true, created: true, meeting_id: 'm-1' }), () => json(200, merged)] });
+  await t.app.load();
+  assert.equal(t.$('merge').hidden, false);
+  assert.equal(t.$('merge-open').hidden, false);
+  assert.equal(t.$('merge-pick').children.length, 1);
+  const pick = t.$('merge-pick'); pick.value = 'm-2'; pick.options = pick.children; pick.selectedIndex = 0;
+  await t.$('merge-go').fire('click');
+  assert.match(asked[0], /you can undo it/);
+  assert.deepEqual([t.calls[1].url, t.calls[1].body], ['/api/merge', { other_id: 'm-2' }]);
+  assert.equal(t.calls[2].url, '/api/transcript', 'reloaded');
+  assert.match(t.$('merge-msg').textContent, /Merged/);
+  assert.match(t.$('merge-parts').children[0].textContent, /Undo merge of/);
+});
+
+test('declining the question sends nothing', async () => {
+  const t = setup({ data: MERGE_DATA({ candidates: [OTHER], parts: [], merged_into: null }), confirm: () => false });
+  await t.app.load();
+  const pick = t.$('merge-pick'); pick.value = 'm-2'; pick.options = pick.children; pick.selectedIndex = 0;
+  await t.$('merge-go').fire('click');
+  assert.equal(t.calls.length, 1);
+});
+
+test('a refused merge shows the reason and keeps the page', async () => {
+  const t = setup({ data: MERGE_DATA({ candidates: [OTHER], parts: [], merged_into: null }),
+                    replies: [() => json(409, { error: 'cannot_merge', message: 'not merged: these meetings are in different apps' })] });
+  await t.app.load();
+  const pick = t.$('merge-pick'); pick.value = 'm-2'; pick.options = pick.children; pick.selectedIndex = 0;
+  await t.$('merge-go').fire('click');
+  assert.match(t.$('merge-msg').textContent, /different apps/);
+  assert.equal(t.rows().length, 2);
+});
+
+test('unsaved corrections are never lost to a merge', async () => {
+  const t = setup({ data: MERGE_DATA({ candidates: [OTHER], parts: [], merged_into: null }) });
+  await t.app.load();
+  await t.type(0, 'changed');
+  const pick = t.$('merge-pick'); pick.value = 'm-2'; pick.options = pick.children; pick.selectedIndex = 0;
+  await t.$('merge-go').fire('click');
+  assert.match(t.$('merge-msg').textContent, /Save or discard/);
+  assert.equal(t.calls.length, 1);
+});
+
+test('Undo merge sends the part to separate', async () => {
+  const t = setup({ data: MERGE_DATA({ candidates: [], parts: [OTHER], merged_into: null }),
+                    replies: [() => json(200, { ok: true, changed: true, meeting_id: 'm-1' }),
+                              () => json(200, MERGE_DATA({ candidates: [OTHER], parts: [], merged_into: null }))] });
+  await t.app.load();
+  await t.$('merge-parts').children[0].fire('click');
+  assert.deepEqual([t.calls[1].url, t.calls[1].body], ['/api/unmerge', { part_id: 'm-2' }]);
+  assert.equal(t.$('merge-parts').children.length, 0);
+});

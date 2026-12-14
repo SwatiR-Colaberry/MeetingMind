@@ -171,6 +171,77 @@ class ReviewServerTests(unittest.TestCase):
                                                           "edit_id": "e1", "edits": {"0": "x"}})
         self.assertEqual(status, 409)
 
+    def another_meeting(self, platform="zoom", code="call-2"):
+        """An ended meeting that starts 10 min after this one (not merged)."""
+        clock = FakeClock()
+        clock.advance(10 * 60)
+        store = Store(self.db, clock)
+        mid = store.detect_meeting(platform, code)[0]["id"]
+        clock.advance(60)
+        store.end_meeting(mid, "call ended")
+        store.close()
+        return mid
+
+    def test_the_page_is_offered_the_meetings_it_could_merge_with(self):
+        other = self.another_meeting()
+        self.another_meeting("teams", "call-3")      # a different app: never offered
+        data = self.call("GET", "/api/transcript")[1]
+        self.assertEqual([c["id"] for c in data["merge"]["candidates"]], [other])
+        self.assertEqual(data["merge"]["parts"], [])
+        self.assertIsNone(data["merge"]["merged_into"])
+
+    def test_merge_from_meeting_details_links_the_calls_once_and_audits_it(self):
+        other = self.another_meeting()
+        status, out, _ = self.call("POST", "/api/merge", {"other_id": other})
+        self.assertEqual((status, out["created"], out["meeting_id"]), (200, True, self.mid))
+        again = self.call("POST", "/api/merge", {"other_id": other})
+        self.assertEqual((again[0], again[1]["created"]), (200, False))
+        store = Store(self.db, FakeClock())
+        try:
+            merged = store.entries(other, "meeting.merged")
+            self.assertEqual(len(merged), 1, "asking twice writes one audit line")
+            self.assertEqual(merged[0]["detail"]["merged_by"], "the user, in Meeting Details")
+            self.assertEqual(store.merged_into(other), self.mid)
+        finally:
+            store.close()
+        data = self.call("GET", "/api/transcript")[1]
+        self.assertEqual([p["id"] for p in data["merge"]["parts"]], [other])
+
+    def test_merging_into_a_later_meeting_shows_the_earlier_one(self):
+        other = self.another_meeting()
+        self.srv.meeting_id = other                    # the page was opened on the later call
+        status, out, _ = self.call("POST", "/api/merge", {"other_id": self.mid})
+        self.assertEqual((status, out["meeting_id"]), (200, self.mid))
+        self.assertEqual(self.srv.meeting_id, self.mid)
+
+    def test_a_merge_that_is_refused_changes_nothing(self):
+        other = self.another_meeting("teams", "call-3")
+        status, out, _ = self.call("POST", "/api/merge", {"other_id": other})
+        self.assertEqual((status, out["error"]), (409, "cannot_merge"))
+        self.assertIn("different apps", out["message"])
+        self.assertEqual(self.call("POST", "/api/merge", {})[0], 400)
+        self.assertEqual(self.call("POST", "/api/merge", {"other_id": "nope"})[0], 404)
+        store = Store(self.db, FakeClock())
+        try:
+            self.assertEqual(store.entries(other, "meeting.merged"), [])
+            self.assertIsNone(store.merged_into(other))
+        finally:
+            store.close()
+
+    def test_undo_separates_a_part_and_refuses_a_stranger(self):
+        part = self.merge_a_rejoined_part()
+        stranger = self.another_meeting("zoom", "call-9")
+        self.assertEqual(self.call("POST", "/api/unmerge", {"part_id": stranger})[0], 400)
+        status, out, _ = self.call("POST", "/api/unmerge", {"part_id": part})
+        self.assertEqual((status, out["changed"]), (200, True))
+        store = Store(self.db, FakeClock())
+        try:
+            self.assertIsNone(store.merged_into(part))
+            self.assertEqual(len(store.entries(part, "meeting.unmerged")), 1)
+        finally:
+            store.close()
+        self.assertEqual(self.call("GET", "/api/transcript")[1]["merge"]["parts"], [])
+
     def test_a_line_of_a_merged_part_plays_that_parts_audio(self):
         self.merge_a_rejoined_part()
         status, body, headers = self.call("GET", "/api/audio?line=2")

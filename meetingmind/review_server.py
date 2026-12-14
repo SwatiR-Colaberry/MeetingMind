@@ -163,6 +163,7 @@ class ReviewServer(HTTPServer):
             locked = self._locked_reason(store)
             calls = self._calls(store)
             meeting = calls[0]
+            merge = self._merge_info(store, calls)
         finally:
             store.close()
         if len(calls) > 1:
@@ -170,18 +171,68 @@ class ReviewServer(HTTPServer):
             return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at",
                                                          "ended_at")},
                     "sha256": hashlib.sha256(raw).hexdigest(), "editable": False,
-                    "locked_reason": locked, "lines": lines}
+                    "locked_reason": locked, "merge": merge, "lines": lines}
         raw, data = self._read()
         segments = transcript.from_dict(data)
         echo = transcript.likely_echo(segments)
         return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at", "ended_at")},
                 "sha256": hashlib.sha256(raw).hexdigest(),
-                "editable": locked is None, "locked_reason": locked,
+                "editable": locked is None, "locked_reason": locked, "merge": merge,
                 "lines": [{"line": i, "speaker": s.speaker, "source": s.source,
                            "start_ms": s.start_ms, "end_ms": s.end_ms,
                            "start": transcript.fmt_ms(s.start_ms), "text": s.text,
                            "original_text": s.original_text, "likely_echo": echo[i]}
                           for i, s in enumerate(segments)]}
+
+    def _merge_info(self, store, calls: List[Dict]) -> Dict:
+        """What the page needs for the merge controls: meetings this one could be merged with,
+        the parts already merged into it (each can be undone), and the meeting it is itself
+        part of (when opened on its own)."""
+        def brief(m):
+            return {k: m[k] for k in ("id", "platform", "started_at", "ended_at")}
+        return {"candidates": [dict(brief(c["meeting"])) for c in
+                               store.merge_candidates(self.meeting_id)],
+                "parts": [brief(p) for p in calls[1:]],
+                "merged_into": store.merged_into(self.meeting_id)}
+
+    def merge(self, body: Dict) -> Dict:
+        """Merge another meeting with this one (STORY-L01's link, from Meeting Details). The
+        earlier of the two becomes the meeting shown. Same idempotent store call as the
+        merge command: asking twice changes nothing the second time."""
+        other = body.get("other_id")
+        if not isinstance(other, str) or not other:
+            raise ApiError(400, "bad_request", "say which meeting to merge with")
+        store = self.store_factory()
+        try:
+            me = store.meeting(self.meeting_id)
+            them = store.meeting(other)
+            if me is None or them is None:
+                raise ApiError(404, "no_meeting", "that meeting no longer exists")
+            first, second = ((them, me) if them["started_at"] < me["started_at"] else (me, them))
+            try:
+                _entry, created = store.merge_meetings(first["id"], second["id"],
+                                                       "the user, in Meeting Details")
+            except (KeyError, ValueError) as e:
+                raise ApiError(409, "cannot_merge", "not merged: %s" % (e.args[0] if e.args else e))
+        finally:
+            store.close()
+        self.meeting_id = first["id"]
+        return {"ok": True, "created": created, "meeting_id": self.meeting_id}
+
+    def unmerge(self, body: Dict) -> Dict:
+        """Undo a merge: a part of this meeting (or this meeting itself, when it was opened
+        as a part) is its own meeting again."""
+        part = body.get("part_id")
+        if not isinstance(part, str) or not part:
+            raise ApiError(400, "bad_request", "say which part to separate")
+        store = self.store_factory()
+        try:
+            if part != self.meeting_id and part not in [p["id"] for p in store.parts(self.meeting_id)]:
+                raise ApiError(400, "bad_request", "that meeting is not part of this one")
+            done = store.unmerge(part, "the user, in Meeting Details")
+        finally:
+            store.close()
+        return {"ok": True, "changed": done, "meeting_id": self.meeting_id}
 
     def audio(self, line: int) -> Tuple[bytes, Dict]:
         store = self.store_factory()
@@ -302,7 +353,9 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         def work(path, query):
-            if path != "/api/save":
+            handlers = {"/api/save": self.server.save, "/api/merge": self.server.merge,
+                        "/api/unmerge": self.server.unmerge}
+            if path not in handlers:
                 raise ApiError(404, "not_found", "no such page")
             if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
                 raise ApiError(415, "bad_request", "send the corrections as JSON")
@@ -315,7 +368,7 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ApiError(400, "bad_request", "the corrections are not valid JSON")
             if not isinstance(body, dict):
                 raise ApiError(400, "bad_request", "the corrections are not valid JSON")
-            self._json(200, self.server.save(body))
+            self._json(200, handlers[path](body))
         self._handle(work)
 
 

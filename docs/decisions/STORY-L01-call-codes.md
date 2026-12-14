@@ -81,3 +81,17 @@ The 5-minute rejoin window now counts from that moment too, and `away_s` is the 
 - The real Meet window title was not checked (the test page imitates it); one real Meet call.
 - Zoom meeting ids (Accessibility API or the calendar), Teams titles.
 - The menu-bar app has no merge button yet; merging is the command above.
+
+## Merge from Meeting Details (2026-12-14)
+
+The user asked for a merge button. A menu bar item was rejected: the menu bar app has no meeting
+list, so it would need a picker in Swift and a rebuild for a rare action. Built in Meeting
+Details instead (decided with the user):
+- `GET /api/transcript` carries `merge`: meetings that could be merged (same app, ended, not
+  deleted, nearest in time), the parts already merged in (each with Undo), and the meeting this
+  one is part of.
+- `POST /api/merge {other_id}` and `POST /api/unmerge {part_id}` call the same store methods as
+  the command, so the same rules and audit lines apply (`merged_by` says "in Meeting Details").
+  The earlier meeting becomes the one shown. Asking twice changes nothing.
+- The page asks before merging, refuses while corrections are unsaved, and shows a refusal's
+  reason. `Store.merge_problem` is the one place that says why two meetings cannot merge.

@@ -468,21 +468,10 @@ class Store:
         if self.merged_into(second_id) == first_id:
             merged = self.entries(second_id, "meeting.merged")
             return merged[-1], False
-        if self.merged_into(first_id) is not None:
-            raise ValueError("meeting %s is already part of meeting %s; merge into that one"
-                             % (first_id, self.merged_into(first_id)))
-        if self.merged_into(second_id) is not None:
-            raise ValueError("meeting %s is already part of meeting %s"
-                             % (second_id, self.merged_into(second_id)))
-        if self.parts(second_id):
-            raise ValueError("meeting %s has merged parts of its own; merge it first" % second_id)
-        if first["platform"] != second["platform"]:
-            raise ValueError("these meetings are in different apps (%s, %s): not one call"
-                             % (first["platform"], second["platform"]))
+        problem = self.merge_problem(first_id, second_id)
+        if problem:
+            raise ValueError(problem)
         last_end = max([first["ended_at"]] + [p["ended_at"] for p in self.parts(first_id)])
-        if second["started_at"] < last_end:
-            raise ValueError("meeting %s starts before meeting %s ends; give the earlier"
-                             " meeting first" % (second_id, first_id))
         ts = self._now()
         detail = {"into_id": first_id, "part_id": second_id, "merged_by": merged_by,
                   "codes": [self.call_code(first_id) or "unknown",
@@ -497,6 +486,47 @@ class Store:
             self._write_audit(cur, "meeting.merged", "ok", second_id, detail,
                                       "%s:merged:%d" % (second_id, n), ts)
         return self.entries(second_id, "meeting.merged")[-1], True
+
+    def merge_problem(self, first_id: str, second_id: str) -> Optional[str]:
+        """Why `second_id` cannot be merged into `first_id` (both ended, not deleted, not the
+        same), or None. Read-only: the check merge_meetings makes before it writes."""
+        first, second = self.meeting(first_id), self.meeting(second_id)
+        if self.merged_into(first_id) is not None:
+            return ("meeting %s is already part of meeting %s; merge into that one"
+                    % (first_id, self.merged_into(first_id)))
+        if self.merged_into(second_id) is not None:
+            return "meeting %s is already part of meeting %s" % (second_id,
+                                                                 self.merged_into(second_id))
+        if self.parts(second_id):
+            return "meeting %s has merged parts of its own; merge it first" % second_id
+        if first["platform"] != second["platform"]:
+            return ("these meetings are in different apps (%s, %s): not one call"
+                    % (first["platform"], second["platform"]))
+        last_end = max([first["ended_at"]] + [p["ended_at"] for p in self.parts(first_id)])
+        if second["started_at"] < last_end:
+            return ("meeting %s starts before meeting %s ends; give the earlier meeting first"
+                    % (second_id, first_id))
+        return None
+
+    def merge_candidates(self, meeting_id: str, limit: int = 20) -> List[Dict]:
+        """Meetings that could be merged with this one, nearest in time first, each with the
+        order it would be merged in: {"meeting": row, "first_id", "second_id"}."""
+        me = self.meeting(meeting_id)
+        if me is None or me["ended_at"] is None or me["status"] == "deleted":
+            return []
+        out = []
+        for other in self.meetings():
+            if other["id"] == meeting_id or other["ended_at"] is None \
+                    or other["status"] == "deleted":
+                continue
+            first, second = ((other, me) if other["started_at"] < me["started_at"]
+                             else (me, other))
+            if self.merge_problem(first["id"], second["id"]) is None:
+                out.append({"meeting": other, "first_id": first["id"],
+                            "second_id": second["id"]})
+        mine = parse_ts(me["started_at"])
+        out.sort(key=lambda c: abs((parse_ts(c["meeting"]["started_at"]) - mine).total_seconds()))
+        return out[:limit]
 
     def unmerge(self, part_id: str, unmerged_by: str) -> bool:
         """Undo a merge: the part is its own meeting again. False if it was not merged."""
