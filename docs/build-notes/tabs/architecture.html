@@ -977,6 +977,20 @@
           </div>
         </div>
       </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">67</span>
+          <span class="item-title">Where should the merge button live: the menu bar, or Meeting Details?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">In Meeting Details. The menu bar app has no list of meetings, so a merge item there would need a meeting picker written in Swift, a bridge to Python, and a rebuild (which also brings back the stale Screen Recording permission). Meeting Details already runs a local page that reads merged meetings as one.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A merge is rare (a rejoin with the same code already merges by itself), and the person who needs it is looking at a meeting, not the menu bar. A permanent menu item would be clutter. The risk is merging the wrong pair, which is low because the link can be undone; the page asks first and shows each meeting&rsquo;s date, app and length.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user agreed with the recommendation, 2026-12-14. Built the same day.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Not yet clicked in the real app. A merged meeting stays read-only as a whole, so a correction means opening a part on its own.</div>
+          </div>
+        </div>
+      </details>
     </div>
     </div>
 

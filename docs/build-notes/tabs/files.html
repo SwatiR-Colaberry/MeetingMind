@@ -340,6 +340,9 @@
         <div class="filerow"><div class="fpath">tests/test_call_codes.py</div><div class="fdesc">New. 29 tests: the reader, rejoin, split, no-code fallback, merge, the end-time rule.</div></div>
         <div class="filerow"><div class="fpath">tests/test_review_server.py, tests/review-page.test.mjs, tests/test_mac_capture.py</div><div class="fdesc">The merged view and its audio; the page note; the screen-capture guard now allows the one permission check inside the code reader.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-L01-call-codes.md, docs/stories/STORY-L01.md, docs/STORIES.md, .colaberry/enrichment/STORY-L01.json</div><div class="fdesc">The questions and answers, the design, the live test and what is left open; the criteria ticked; the story line; facts, decisions and limits.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/store.py</div><div class="fdesc">Changed 2026-12-14. <code class="path">merge_problem()</code> is the one place that says why two meetings cannot merge; <code class="path">merge_candidates()</code> lists the ones that can.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/review_server.py, meetingmind/review_page.html</div><div class="fdesc">Changed 2026-12-14. <code class="path">POST /api/merge</code> and <code class="path">/api/unmerge</code>, the candidates in the transcript reply, and the merge controls on the page.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_review_server.py, tests/review-page.test.mjs</div><div class="fdesc">Changed 2026-12-14. Five server tests (offered, merged once and audited, merged from the later meeting, refused with nothing changed, undo and a stranger) and six page tests.</div></div>
       </div>
     </div>
 

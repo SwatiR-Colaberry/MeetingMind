@@ -1054,6 +1054,19 @@
             </div>
           </div>
         </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Moving the merge checks into their own method broke the merge itself</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the tests on 2026-12-14. To let the page ask &ldquo;can these merge?&rdquo; without merging, the checks moved into <code class="path">merge_problem()</code>. The merge still used a value computed inside those checks (when the earlier meeting ended), which no longer existed, so every merge failed with a NameError. Five tests failed at once.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It would have broken the merge command and the new button together, after the check and before any write, so nothing was half-merged.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The merge works that value out for itself. The existing merge tests and the new ones pass; the full suite is green (552 passed).</div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
