@@ -243,6 +243,16 @@
         <div class="filerow"><div class="fpath">docs/decisions/2026-12-09-real-meeting-findings.md</div><div class="fdesc">New. What the first real meeting showed, the two fixes, and the user's questions on audio capture and echo (Architecture 48&ndash;49).</div></div>
         <div class="filerow"><div class="fpath">.colaberry/enrichment/STORY-006.json</div><div class="fdesc">Changed. The whisper lookup, the restart clock and the audio-only capture decision; the window badges and echo as limits.</div></div>
       </div>
+      <p class="explain"><strong>Likely-echo marks, 2026-12-11</strong> (decision Q48, option B; commit ddc0bed):</p>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/transcript.py</div><div class="fdesc">Changed. <code class="path">echo_lag()</code> estimates the per-meeting lag; <code class="path">likely_echo()</code> returns one true/false per line. Worked out on read; the stored file is unchanged.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/review_server.py</div><div class="fdesc">Changed. Each line sent to Meeting Details carries <code class="path">likely_echo</code>.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/review_page.html</div><div class="fdesc">Changed. Dimmed line with the note, and the &ldquo;Hide likely echo (N)&rdquo; box.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_transcript.py</div><div class="fdesc">Changed. Marks a repeat at a lag, leaves a short &ldquo;Yes.&rdquo; alone, nothing marked without a confident pair, empty and one-source input, file format untouched.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_review_server.py</div><div class="fdesc">Changed. The flag reaches the page and the file on disk is left as it was.</div></div>
+        <div class="filerow"><div class="fpath">tests/review-page.test.mjs</div><div class="fdesc">Changed. The page dims a marked line and the box hides and shows them.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/2026-12-09-real-meeting-findings.md</div><div class="fdesc">Changed. Q48 now records what was built, the design choices and what is still open.</div></div>
+      </div>
     </div>
 
     <div class="group-head" id="files-s007"><span class="gh-id">STORY-007</span><span class="gh-title">Manual transcript correction and audio replay</span><span class="gh-state">Closed 2026-12-09 &middot; 3/3 claimed</span></div>

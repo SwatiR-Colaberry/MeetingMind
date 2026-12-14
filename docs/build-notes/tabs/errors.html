@@ -775,6 +775,19 @@
             </div>
           </div>
         </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The first echo rule, &ldquo;spoken at the same moment&rdquo;, found almost nothing on real calls</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The plan was to mark a You line that repeats a Remote line at the same time. On the real transcripts the microphone&rsquo;s copy trailed the Remote line by about 0 s in three meetings and by 3.3 s, 5 s and 10.6 s in others, so a same-moment rule marked almost none of the 316 echo lines in the biggest call.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The feature would have looked fine on a demo while doing nothing on the call that motivated it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The lag is estimated per meeting from confident pairs, and a line is compared at that lag &plusmn;2.5 s. Checked on the real transcripts (303 of 412 in that call). The cause of the 3&ndash;11 s offset itself is not found yet; the capture log now records when each source began and how much audio it delivered, and the first short call showed no offset.</div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 

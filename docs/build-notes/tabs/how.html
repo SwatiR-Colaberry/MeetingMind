@@ -1221,6 +1221,10 @@ every microphone line is You, every system_audio line is Remote</div>
 11:00:28 transcript.saved ok {"segments": 11, "first_ms": 13900, "last_ms": 112943}
 first line after the restart: 66,943 ms, not 0 &middot; no "whisper-cli not found" in the log</div>
         <p class="explain">New tests since the first close-out: whisper-cli found outside PATH (<code class="path">tests/test_transcription_settings.py</code>), the clock after untranscribed audio and after unmeasurable audio (<code class="path">tests/test_live_session.py</code>), and the retime repair (<code class="path">tests/test_retime.py</code>).</p>
+        <p class="explain"><strong>Likely echo, 2026-12-11.</strong> Without headphones the microphone hears the call, so remote words also appear as &ldquo;You&rdquo;. When the transcript is read, each You line is compared with the Remote lines near it. The microphone&rsquo;s copy can trail by a different lag in every meeting (0 to about 11 s on real calls), so the lag is first estimated from confident pairs: You lines of 4 or more words that nearly equal a Remote line starting within 15 s, taking the median. A You line is marked when 80% of its words are in the Remote text at that lag &plusmn;2.5 s; lines under 3 words must equal a Remote line exactly; with no confident pair nothing is marked. Meeting Details shows a marked line dimmed with &ldquo;likely echo &mdash; the microphone picked up Remote&rdquo;, and a &ldquo;Hide likely echo (N)&rdquo; box. Nothing is removed from the file.</p>
+        <div class="log">f1e7b02f  303 of 412 You lines marked (316 counted by hand) &middot; 650b1be8  59/73 &middot; a8152cab  25/30 &middot; de08e44a  8/33
+meetings recorded with headphones: none marked &middot; transcript file bytes unchanged</div>
+        <p class="explain">Tests: 7 echo tests in <code class="path">tests/test_transcript.py</code> and <code class="path">tests/test_review_server.py</code> (happy path, a lone &ldquo;Yes.&rdquo;, no confident pair, empty input, the file left untouched), plus the page tests in <code class="path">tests/review-page.test.mjs</code>.</p>
       </div>
     </div>
 
