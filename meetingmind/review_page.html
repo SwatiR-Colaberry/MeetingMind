@@ -8,82 +8,108 @@
      Self-contained: no external scripts, styles, fonts or images. Every transcript line is
      ordinary, selectable text in a textarea; nothing here turns text selection off. -->
 <style>
-  :root { color-scheme: light dark; --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea;
-          --changed: #fff4cc; --accent: #0a66c2; --err: #b3261e; --ok: #1b7f3b; --lock: #f2f2f7; }
+  :root { color-scheme: light dark; --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --line: #e8e8ed;
+          --soft: #f5f5f7; --changed: #fff4cc; --accent: #0a66c2; --err: #b3261e; --ok: #1b7f3b;
+          --you: #0a66c2; --remote: #8a4fbf; --pick: #e3eefb; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #1c1c1e; --fg: #f2f2f7; --muted: #a1a1a6; --line: #3a3a3c;
-            --changed: #3d3418; --accent: #5ea2ef; --err: #ff8a80; --ok: #7fd18b; --lock: #2c2c2e; }
+    :root { --bg: #1c1c1e; --fg: #f2f2f7; --muted: #a1a1a6; --line: #38383a; --soft: #2c2c2e;
+            --changed: #3d3418; --accent: #5ea2ef; --err: #ff8a80; --ok: #7fd18b;
+            --you: #5ea2ef; --remote: #c393ee; --pick: #223a55; }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--fg);
-         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
-  header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
-           padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-  h1 { font-size: 17px; margin: 0; }
-  #meta { color: var(--muted); flex: 1 1 auto; }
+         font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  .column { max-width: 720px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  header.column { padding-top: 32px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 4px; overflow-wrap: anywhere; }
+  #meta { color: var(--muted); font-size: 14px; margin: 0; }
+  #bar { position: sticky; top: 0; z-index: 1; background: var(--bg); padding-top: 12px; }
+  #tools { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 14px;
+           padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+           color: var(--muted); }
+  #echo-filter { margin-left: auto; }
   #actions { display: flex; gap: 8px; }
-  button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line);
-           background: var(--bg); color: var(--fg); cursor: pointer; }
+  button { font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px; padding: 3px 12px;
+           border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; font-size: 14px; }
   button:disabled { opacity: .5; cursor: default; }
-  #status { flex-basis: 100%; min-height: 1.2em; margin: 0; }
-  #banner { margin: 0; padding: 10px 20px; background: var(--lock); border-bottom: 1px solid var(--line); }
+  #status { font-size: 14px; margin: 0; }
+  #status:not(:empty) { padding: 6px 0; }
   .error { color: var(--err); }
   .ok { color: var(--ok); }
-  ol { list-style: none; margin: 0; padding: 4px 20px 48px; }
-  li { display: grid; grid-template-columns: 13ch 110px 40px 1fr; gap: 4px 10px;
-       padding: 8px 6px; border-bottom: 1px solid var(--line); align-items: start; }
-  li.changed { background: var(--changed); }
-  .time { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 5px; white-space: nowrap; }
-  .speaker { font-weight: 600; padding-top: 5px; overflow-wrap: anywhere; }
-  .play { padding: 4px 0; width: 36px; }
-  textarea { width: 100%; min-height: 2.4em; resize: vertical; font: inherit; color: inherit;
-             background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; }
-  textarea:hover, textarea:focus { border-color: var(--line); }
-  textarea[readonly] { cursor: text; resize: none; }
-  textarea[readonly]:hover, textarea[readonly]:focus { border-color: transparent; }
-  .note, .msg { font-size: 13px; margin: 2px 6px 0; }
-  .note { color: var(--muted); }
-  .msg:empty, .note:empty { display: none; }
-  li.echo .speaker, li.echo textarea { opacity: .55; }
-  li.rejoined { border-top: 2px dashed var(--muted); }
-  #merge { margin: 12px 20px 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
-  #merge p { margin: 0 0 6px; }
-  #merge p:empty { display: none; }
-  #merge button { margin: 0 6px 4px 0; }
-  #merge select { font: inherit; max-width: 100%; }
-  #echo-filter { color: var(--muted); font-size: 13px; }
-  footer { color: var(--muted); font-size: 13px; padding: 0 20px 24px; }
+  #merge-panel { background: var(--soft); border-radius: 10px; padding: 12px 16px; font-size: 14px;
+                 margin-top: 8px; }
+  #merge-panel p { margin: 0 0 6px; }
+  #merge-panel p:empty { display: none; }
+  #merge-panel button { margin: 0 6px 4px 0; }
+  #merge-panel select { font: inherit; max-width: 100%; }
+  #banner { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .turn { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 16px; margin-top: 24px; }
+  .who { font-size: 14px; font-weight: 600; line-height: 1.3; padding-top: 4px; overflow-wrap: anywhere; }
+  .who small { display: block; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .turn.you .speaker { color: var(--you); }
+  .turn.remote .speaker { color: var(--remote); }
+  .turn.echo { opacity: .55; }
+  .turn p { margin: 0; }
+  .s { border-radius: 4px; padding: 1px 0; cursor: text; overflow-wrap: anywhere; }
+  .s:hover { background: var(--soft); }
+  .s.edited { text-decoration: underline dotted var(--muted); text-underline-offset: 4px; }
+  .s.changed { background: var(--changed); }
+  .s.on { background: var(--pick); }
+  .line { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .line button { margin-right: 8px; }
+  textarea { width: 100%; min-height: 4.5em; resize: vertical; font: inherit; font-size: 16px;
+             color: var(--fg); background: var(--bg); margin-top: 8px; padding: 6px 8px;
+             border: 2px solid var(--accent); border-radius: 6px; }
+  .note:empty, .msg:empty { display: none; }
+  .break { text-align: center; color: var(--muted); font-size: 13px; margin-top: 32px;
+           border-top: 1px dashed var(--line); padding-top: 8px; }
+  footer { color: var(--muted); font-size: 13px; padding-top: 40px; padding-bottom: 32px; }
+  @media (max-width: 520px) {
+    .turn { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .who small { display: inline; margin-left: 8px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Meeting details</h1>
-  <span id="meta"></span>
-  <label id="echo-filter" hidden title="Lines the microphone most likely picked up from the speakers. They stay in the transcript."><input type="checkbox" id="hide-echo"> Hide likely echo (<span id="echo-count"></span>)</label>
-  <span id="actions">
-    <button id="discard" type="button" hidden>Discard</button>
-    <button id="save" type="button" class="primary" hidden>Save</button>
-    <button id="reload" type="button" hidden>Reload</button>
-  </span>
-  <p id="status" role="status" aria-live="polite"></p>
+<header class="column">
+  <h1 id="title">Meeting details</h1>
+  <p id="meta"></p>
 </header>
-<section id="merge" hidden>
-  <p id="merge-summary"></p>
-  <span id="merge-parts"></span>
-  <p id="merge-help" class="note"></p>
-  <button id="merge-open" type="button" hidden>Combine with another recording…</button>
-  <span id="merge-form" hidden>
-    <label>Which recording? <select id="merge-pick"></select></label>
-    <button id="merge-go" type="button" class="primary">Combine</button>
-    <button id="merge-cancel" type="button">Cancel</button>
-  </span>
-  <p id="merge-msg" class="note" role="status" aria-live="polite"></p>
-</section>
-<p id="banner" hidden></p>
-<ol id="lines"></ol>
-<footer>Corrections are saved on this Mac only. A corrected line keeps what speech-to-text heard,
-  so your edit and the machine's version stay distinguishable.</footer>
+<div id="bar" class="column">
+  <div id="tools">
+    <span id="merge" hidden><span id="merge-label"></span>
+      <button id="merge-manage" type="button" class="link" aria-expanded="false"></button></span>
+    <label id="echo-filter" hidden title="Sounds that are not speech, and lines the microphone most likely picked up from the speakers. They stay in the transcript."><input type="checkbox" id="show-hidden"> Show echo and noise (<span id="echo-count"></span>)</label>
+    <span id="actions">
+      <button id="discard" type="button" hidden>Discard</button>
+      <button id="save" type="button" class="primary" hidden>Save</button>
+      <button id="reload" type="button" hidden>Reload</button>
+    </span>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<main class="column">
+  <section id="merge-panel" hidden>
+    <p id="merge-summary"></p>
+    <span id="merge-parts"></span>
+    <p id="merge-help"></p>
+    <button id="merge-open" type="button" hidden>Combine with another recording…</button>
+    <span id="merge-form" hidden>
+      <label>Which recording? <select id="merge-pick"></select></label>
+      <button id="merge-go" type="button" class="primary">Combine</button>
+      <button id="merge-cancel" type="button">Cancel</button>
+    </span>
+    <p id="merge-msg" role="status" aria-live="polite"></p>
+  </section>
+  <p id="banner" hidden></p>
+  <div id="lines"></div>
+</main>
+<footer class="column">Click a sentence to play or correct it. Corrections are saved on this Mac
+  only. A corrected line keeps what speech-to-text heard, so your edit and the machine's version
+  stay distinguishable.</footer>
 <audio id="player" hidden></audio>
 <script>
 'use strict';
@@ -102,7 +128,7 @@ const MeetingMindReview = (() => {
       { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   }
 
-  const APPS = { zoom: 'Zoom', meet: 'Google Meet', teams: 'Microsoft Teams', other: 'Other app' };
+  const APPS = { discord: 'Discord', zoom: 'Zoom', meet: 'Google Meet', teams: 'Microsoft Teams', other: 'Other app' };
 
   function appName(platform) { return APPS[platform] || String(platform); }
 
@@ -131,6 +157,18 @@ const MeetingMindReview = (() => {
       + minutes(other) + ' · ' + howLong(gap) + (before ? ' before this one' : ' after this one');
   }
 
+  function clockTime(ms) {
+    const s = Math.floor(Math.max(0, ms) / 1000);
+    const two = (n) => String(n).padStart(2, '0');
+    const h = Math.floor(s / 3600);
+    return (h ? h + ':' + two(Math.floor(s / 60) % 60) : String(Math.floor(s / 60))) + ':' + two(s % 60);
+  }
+
+  // A line that is only sounds, such as "(chime)" or "[BLANK_AUDIO]".
+  const NOISE = /^\s*(?:(?:\([^()]*\)|\[[^\[\]]*\]|\*[^*]*\*)[\s.]*)+$/;
+  const PAUSE_MS = 10 * 1000;     // a longer silence starts a new paragraph
+  const PARAGRAPH = 600;          // so does this much text
+
   const PING_MS = 60 * 1000;   // the review stops after its idle time; typing must not count as idle
 
   // deps: doc, fetchFn, token, cryptoObj, urlApi, win (window-like: confirm, addEventListener),
@@ -139,7 +177,7 @@ const MeetingMindReview = (() => {
     const { doc, fetchFn, token, cryptoObj, urlApi, win } = deps;
     const now = deps.now || (() => Date.now());
     const $ = (id) => doc.getElementById(id);
-    const state = { data: null, rows: [], editId: null, saving: false, audioUrl: null, lastContact: now() };
+    const state = { data: null, rows: [], picked: null, open: false, editId: null, saving: false, audioUrl: null, lastContact: now() };
 
     function el(tag, cls, text) {
       const e = doc.createElement(tag);
@@ -199,8 +237,15 @@ const MeetingMindReview = (() => {
       }
     }
 
+    // The sentence on the page always shows what is in its text box.
+    function show(row) {
+      const v = row.textarea.value;
+      row.span.textContent = v.trim() ? v.trim() : '(empty line)';
+      row.span.classList.toggle('changed', v.trim() !== row.line.text);
+    }
+
     function onEdit(row) {
-      row.li.classList.toggle('changed', row.textarea.value.trim() !== row.line.text);
+      show(row);
       state.editId = null;          // different edits are a different Save: a new id
       updateActions();
       return keepAlive();
@@ -210,53 +255,136 @@ const MeetingMindReview = (() => {
       for (const row of state.rows) row.textarea.readOnly = !allowed;
     }
 
+    // One sentence is open at a time: its play and correct controls show under its paragraph.
+    function pick(row) {
+      const same = state.picked === row;
+      if (state.picked) {
+        state.picked.li.hidden = true;
+        state.picked.textarea.hidden = true;
+        state.picked.span.classList.remove('on');
+        state.picked = null;
+      }
+      if (same || !row) return;
+      state.picked = row;
+      row.li.hidden = false;
+      row.span.classList.add('on');
+    }
+
     function renderLine(line, editable) {
-      const li = el('li');
+      const span = el('span', 's', line.text);
+      span.setAttribute('tabindex', '0');
+      span.setAttribute('role', 'button');
+      if (line.original_text) span.classList.add('edited');
+      const li = el('div', 'line');
+      li.hidden = true;
       const textarea = el('textarea');
       textarea.value = line.text;
       textarea.readOnly = !editable;
+      textarea.hidden = true;
       textarea.setAttribute('aria-label', 'Line ' + (line.line + 1) + ', ' + line.speaker + ' at ' + line.start
         + (line.likely_echo ? ', likely echo' : ''));
-      const play = el('button', 'play', '▶');
+      const play = el('button', 'play', '▶ Play');
       play.type = 'button';
-      play.title = 'Play this line';
-      play.setAttribute('aria-label', 'Play line ' + (line.line + 1));
+      const correct = el('button', 'correct', 'Correct');
+      correct.type = 'button';
+      correct.hidden = !editable;
       const notes = [];
-      if (line.part_note) notes.push(line.part_note);
       if (line.likely_echo) notes.push('likely echo — the microphone picked up Remote');
       if (line.original_text) notes.push('edited — heard: “' + line.original_text + '”');
       const note = el('p', 'note', notes.join(' · '));
-      li.classList.toggle('echo', !!line.likely_echo);
-      li.classList.toggle('rejoined', !!line.part_note);
       const msg = el('p', 'msg');
-      const cell = el('div');
-      cell.append(textarea, note, msg);
-      li.append(el('span', 'time', line.start), el('span', 'speaker', line.speaker), play, cell);
-      const row = { line, li, textarea, play, msg };
+      li.append(play, correct, textarea, note, msg);
+      const noise = !line.original_text && NOISE.test(line.text);
+      const row = { line, span, li, textarea, play, msg, noise };
+      // Selecting text to copy it must not count as a click on the sentence.
+      const selecting = () => !!(win.getSelection && String(win.getSelection()));
+      span.addEventListener('click', () => { if (!selecting()) pick(row); });
+      span.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(row); }
+        else if (e.key === 'Escape') pick(null);
+      });
+      correct.addEventListener('click', () => {
+        textarea.hidden = false;
+        if (textarea.focus) textarea.focus();
+      });
       textarea.addEventListener('input', () => onEdit(row));
       play.addEventListener('click', () => playLine(row));
       return row;
     }
 
+    // Lines from one speaker read as one paragraph. Lines left out here are only not shown:
+    // they stay in state.rows, so an edit in one is still saved.
+    function layout() {
+      pick(null);
+      const all = !!$('show-hidden').checked;
+      const blocks = [];
+      let turn = null, note = null;
+      for (const row of state.rows) {
+        const line = row.line;
+        note = line.part_note || note;          // still marked if the first line back is left out
+        if (!all && (row.noise || line.likely_echo)) continue;
+        if (note) {
+          blocks.push(el('div', 'break', note.charAt(0).toUpperCase() + note.slice(1)));
+          note = null;
+          turn = null;
+        }
+        if (!turn || turn.speaker !== line.speaker || turn.echo !== !!line.likely_echo
+            || line.start_ms - turn.end > PAUSE_MS || turn.length > PARAGRAPH) {
+          const box = el('div', 'turn ' + (line.speaker === 'You' ? 'you' : 'remote'));
+          box.classList.toggle('echo', !!line.likely_echo);
+          const who = el('div', 'who');
+          who.append(el('span', 'speaker', line.speaker), el('small', '', clockTime(line.start_ms)));
+          const body = el('div');
+          const text = el('p');
+          body.append(text);
+          box.append(who, body);
+          blocks.push(box);
+          turn = { speaker: line.speaker, echo: !!line.likely_echo, body, text, length: 0, end: 0 };
+        }
+        turn.text.append(row.span, el('span', '', ' '));
+        turn.body.append(row.li);
+        turn.length += line.text.length;
+        turn.end = line.end_ms;
+      }
+      if (note) blocks.push(el('div', 'break', note.charAt(0).toUpperCase() + note.slice(1)));
+      $('lines').replaceChildren(...blocks);
+    }
+
+    function renderHeader(data) {
+      const m = data.meeting;
+      const recordings = [m].concat((data.merge && data.merge.parts) || []);
+      const recorded = recordings.reduce((ms, r) => ms + (r.ended_at
+        ? Date.parse(r.ended_at) - Date.parse(r.started_at) : 0), 0);
+      const title = m.title === 'Started from the menu bar' ? '' : m.title;
+      $('title').textContent = title || appName(m.platform) + ' call';
+      const speakers = [...new Set(data.lines.map((l) => l.speaker))];
+      $('meta').textContent = [when(m.started_at),
+        m.ended_at ? howLong(recorded) : 'still recording', appName(m.platform),
+        speakers.join(' and ')].filter(Boolean).join(' · ');
+    }
+
     function render(data) {
       state.data = data;
       state.editId = null;
-      const m = data.meeting;
-      $('meta').textContent = [appName(m.platform) + ' call', when(m.started_at),
-        data.lines.length === 1 ? '1 line' : data.lines.length + ' lines'].join(' · ');
+      state.picked = null;
+      renderHeader(data);
       const banner = $('banner');
       banner.hidden = data.editable;
       banner.textContent = data.editable ? '' : 'Read-only for now: ' + data.locked_reason + '. You can still select, copy and replay lines.';
       state.rows = data.lines.map((line) => renderLine(line, data.editable));
-      $('lines').replaceChildren(...state.rows.map((r) => r.li));
-      const echoes = state.rows.filter((r) => r.line.likely_echo).length;
-      $('echo-filter').hidden = echoes === 0;
-      $('echo-count').textContent = String(echoes);
-      showEcho();
+      const left = state.rows.filter((r) => r.noise || r.line.likely_echo).length;
+      $('echo-filter').hidden = left === 0;
+      $('echo-count').textContent = String(left);
+      layout();
       renderMerge(data.merge);
       $('reload').hidden = true;
       if (!data.lines.length) setStatus('This meeting\'s transcript has no lines.');
       updateActions();
+    }
+
+    function openPanel(open) {
+      $('merge-panel').hidden = !open;
+      $('merge-manage').setAttribute('aria-expanded', String(open));
     }
 
     function renderMerge(info) {
@@ -266,6 +394,11 @@ const MeetingMindReview = (() => {
       const into = info && info.merged_into;
       const me = state.data.meeting;
       box.hidden = !info || (!parts.length && !cands.length && !into);
+      if (box.hidden) state.open = false;
+      openPanel(!!state.open);
+      $('merge-label').textContent = into ? 'Part of a combined call ·'
+        : parts.length ? (parts.length + 1) + ' recordings combined ·' : '';
+      $('merge-manage').textContent = into || parts.length ? 'Manage' : 'Combine recordings';
       const all = [me].concat(parts);
       let summary = '';
       if (into) summary = 'This recording is part of a longer combined call.';
@@ -315,6 +448,7 @@ const MeetingMindReview = (() => {
       $('merge-msg').textContent = done;
     }
 
+    $('merge-manage').addEventListener('click', () => { state.open = !state.open; openPanel(state.open); });
     $('merge-open').addEventListener('click', () => { $('merge-form').hidden = false; $('merge-open').hidden = true; });
     $('merge-cancel').addEventListener('click', () => { $('merge-form').hidden = true; $('merge-open').hidden = false; });
     $('merge-go').addEventListener('click', () => {
@@ -398,7 +532,7 @@ const MeetingMindReview = (() => {
       if (!n || !win.confirm('Discard ' + (n === 1 ? '1 unsaved correction' : n + ' unsaved corrections') + '?')) return;
       for (const row of state.rows) {
         row.textarea.value = row.line.text;
-        row.li.classList.remove('changed');
+        show(row);
       }
       state.editId = null;
       setStatus('');
@@ -433,13 +567,7 @@ const MeetingMindReview = (() => {
       }
     }
 
-    // Hiding only changes what is shown: hidden lines keep their text and any unsaved edit.
-    function showEcho() {
-      const hide = !!$('hide-echo').checked;
-      for (const row of state.rows) row.li.hidden = hide && !!row.line.likely_echo;
-    }
-
-    $('hide-echo').addEventListener('change', showEcho);
+    $('show-hidden').addEventListener('change', layout);
     $('save').addEventListener('click', save);
     $('discard').addEventListener('click', discard);
     $('reload').addEventListener('click', () => {

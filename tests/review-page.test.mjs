@@ -89,14 +89,14 @@ function setup({ token = 'tok', replies = [], data = DATA(), confirm = () => tru
   const now = () => clock.t;
   const app = ctx.MeetingMindReview.create({ doc, fetchFn, token, cryptoObj, urlApi, win, now });
   const $ = doc.getElementById;
-  const rows = () => $('lines').children;
+  const rows = () => app.state.rows.map((r) => r.li);
   const area = (i) => rows()[i].find('textarea')[0];
   const type = async (i, v) => { area(i).value = v; await area(i).fire('input'); };
   return { app, $, calls, queue, rows, area, type, winListeners, pings, clock };
 }
 
 // ---- rendering ---------------------------------------------------------------
-test('every line is an editable, selectable textarea with time, speaker and a play button', async () => {
+test('every line has selectable text, an editable textarea and a play button, under its speaker', async () => {
   const t = setup();
   assert.equal(await t.app.load(), true);
   assert.equal(t.calls[0].url, '/api/transcript');
@@ -105,10 +105,11 @@ test('every line is an editable, selectable textarea with time, speaker and a pl
   for (const [i, line] of DATA().lines.entries()) {
     assert.equal(t.area(i).value, line.text);
     assert.equal(t.area(i).readOnly, false);
-    assert.equal(t.rows()[i].find('button').length, 1);
-    assert.match(t.rows()[i].textContent, new RegExp(line.speaker));
+    assert.equal(t.rows()[i].find('button').length, 2);
+    assert.equal(t.app.state.rows[i].span.textContent, line.text);
+    assert.match(t.$('lines').textContent, new RegExp(line.speaker));
   }
-  assert.match(t.$('meta').textContent, /Zoom call · .* · 2 lines/);
+  assert.match(t.$('meta').textContent, /30 min · Zoom · You and Others/);
   assert.equal(t.$('save').hidden, true, 'nothing to save yet');
   assert.equal(t.$('banner').hidden, true);
 });
@@ -128,24 +129,33 @@ const ECHO_DATA = () => {
   return data;
 };
 
-test('without likely echo the page looks as before: no dimmed line, no filter', async () => {
+const turns = (t) => t.$('lines').children.filter((c) => c.className.startsWith('turn'));
+const shown = (t) => turns(t).flatMap((turn) => turn.find('span').filter((x) => x.className === 's').map((x) => x.textContent));
+
+test('without echo or noise there is no dimmed paragraph and no filter', async () => {
   const t = setup();
   await t.app.load();
   assert.equal(t.$('echo-filter').hidden, true);
-  assert.equal(t.rows().some((r) => r.classList.contains('echo')), false);
+  assert.equal(turns(t).some((r) => r.classList.contains('echo')), false);
 });
 
-test('a likely echo line is dimmed and says why, and stays editable and playable', async () => {
-  const t = setup({ data: ECHO_DATA() });
+test('echo and noise are left out until asked for, then shown dimmed, editable and playable', async () => {
+  const data = ECHO_DATA();
+  data.lines.push({ line: 3, speaker: 'Others', source: 'system_audio', start_ms: 1000, end_ms: 1200,
+                    start: '00:01', text: '(chime) *door*', original_text: null });
+  const t = setup({ data });
   await t.app.load();
-  assert.equal(t.rows()[2].classList.contains('echo'), true);
+  assert.deepEqual(shown(t), ['so the plan is', 'can you hear me']);
+  assert.equal(t.$('echo-filter').hidden, false);
+  assert.equal(t.$('echo-count').textContent, '2');
+  t.$('show-hidden').checked = true;
+  await t.$('show-hidden').fire('change');
+  assert.equal(shown(t).length, 4);
+  assert.equal(turns(t).filter((r) => r.classList.contains('echo')).length, 1);
   assert.match(t.rows()[2].textContent, /likely echo — the microphone picked up Remote/);
   assert.match(t.area(2).attrs['aria-label'], /likely echo/);
   assert.equal(t.area(2).readOnly, false);
-  assert.equal(t.rows()[2].find('button').length, 1);
-  assert.equal(t.rows()[0].classList.contains('echo'), false);
-  assert.equal(t.$('echo-filter').hidden, false);
-  assert.equal(t.$('echo-count').textContent, '1');
+  assert.equal(t.rows()[2].find('button').length, 2);
 });
 
 test('an edited echo line shows both notes', async () => {
@@ -156,33 +166,60 @@ test('an edited echo line shows both notes', async () => {
   assert.match(t.rows()[2].textContent, /likely echo .* · edited — heard: “can you here me”/);
 });
 
-test('Hide likely echo hides only those lines and brings them back; an edit in a hidden line is still saved', async () => {
-  const after = ECHO_DATA();
-  const t = setup({ data: ECHO_DATA(), replies: [() => json(200, { changed: 1, sha256: 'sha-2' }), () => json(200, after)] });
+test('an edit in a line that is hidden again is still saved', async () => {
+  const t = setup({ data: ECHO_DATA(), replies: [() => json(200, { changed: 1, sha256: 'sha-2' }), () => json(200, ECHO_DATA())] });
   await t.app.load();
+  t.$('show-hidden').checked = true;
+  await t.$('show-hidden').fire('change');
   await t.type(2, 'can you hear me now');
-  t.$('hide-echo').checked = true;
-  await t.$('hide-echo').fire('change');
-  assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, true]);
+  t.$('show-hidden').checked = false;
+  await t.$('show-hidden').fire('change');
+  assert.equal(shown(t).length, 2);
   await t.app.save();
   assert.deepEqual(t.calls[1].body.edits, { 2: 'can you hear me now' });
-  assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, true], 'still hidden after the reload');
-  t.$('hide-echo').checked = false;
-  await t.$('hide-echo').fire('change');
-  assert.deepEqual(t.rows().map((r) => r.hidden), [false, false, false]);
 });
 
-test('a merged meeting marks where a rejoined call begins', async () => {
+test('one speaker\'s lines read as one paragraph; a long pause or another speaker starts a new one', async () => {
   const data = DATA();
-  data.editable = false;
-  data.locked_reason = 'this meeting was merged from 2 calls';
-  data.lines[1].part_note = 'left and rejoined: 2 min not recorded';
+  const line = (n, speaker, start_ms, text) => ({ line: n, speaker, source: 'microphone', start_ms,
+    end_ms: start_ms + 500, start: '', text, original_text: null });
+  data.lines = [line(0, 'You', 0, 'one'), line(1, 'You', 600, 'two'),
+                line(2, 'You', 60_000, 'after a pause'), line(3, 'Others', 61_000, 'reply')];
   const t = setup({ data });
   await t.app.load();
-  assert.equal(t.rows()[1].classList.contains('rejoined'), true);
-  assert.match(t.rows()[1].textContent, /left and rejoined: 2 min not recorded/);
-  assert.equal(t.rows()[0].classList.contains('rejoined'), false);
-  assert.match(t.$('banner').textContent, /merged from 2 calls/);
+  assert.equal(turns(t).length, 3);
+  assert.equal(turns(t)[0].find('p')[0].textContent.trim(), 'one two');
+  assert.match(turns(t)[1].textContent, /You1:00/);
+});
+
+test('a sentence opens its controls on click, only one at a time, and Correct opens its text box', async () => {
+  const t = setup();
+  await t.app.load();
+  const [a, b] = t.app.state.rows;
+  assert.deepEqual([a.li.hidden, b.li.hidden, a.textarea.hidden], [true, true, true]);
+  await a.span.fire('click');
+  assert.equal(a.li.hidden, false);
+  await a.li.find('button')[1].fire('click');
+  assert.equal(a.textarea.hidden, false);
+  await b.span.fire('keydown', { key: 'Enter', preventDefault() {} });
+  assert.deepEqual([a.li.hidden, a.textarea.hidden, b.li.hidden], [true, true, false]);
+  await b.span.fire('click');
+  assert.equal(b.li.hidden, true, 'a second click closes it');
+});
+
+test('a combined call marks where a rejoined call begins, even if that line is left out', async () => {
+  const data = DATA();
+  data.editable = false;
+  data.locked_reason = 'this call is 2 recordings combined';
+  data.lines[1].part_note = 'left and rejoined: 2 min not recorded';
+  data.lines[1].text = '(chime)';
+  data.lines[1].original_text = null;
+  data.lines.push({ ...data.lines[0], line: 2, text: 'back again' });
+  const t = setup({ data });
+  await t.app.load();
+  assert.deepEqual(t.$('lines').children.map((c) => c.className.split(' ')[0]), ['turn', 'break', 'turn']);
+  assert.match(t.$('lines').children[1].textContent, /Left and rejoined: 2 min not recorded/);
+  assert.match(t.$('banner').textContent, /2 recordings combined/);
 });
 
 test('transcript text is shown as text, never as markup', async () => {
@@ -227,11 +264,11 @@ test('editing highlights the line and offers Save and Discard; undoing the edit 
   const t = setup();
   await t.app.load();
   await t.type(0, 'so the plan was');
-  assert.ok(t.rows()[0].classList.contains('changed'));
+  assert.ok(t.app.state.rows[0].span.classList.contains('changed'));
   assert.equal(t.$('save').hidden, false);
   assert.equal(t.$('discard').hidden, false);
   await t.type(0, 'so the plan is  ');            // trailing spaces are not a change
-  assert.ok(!t.rows()[0].classList.contains('changed'));
+  assert.ok(!t.app.state.rows[0].span.classList.contains('changed'));
   assert.equal(t.$('save').hidden, true);
 });
 
@@ -325,7 +362,7 @@ test('Discard restores the saved text after asking; declining keeps the edits', 
   answer = true;
   t.app.discard();
   assert.equal(t.area(0).value, 'so the plan is');
-  assert.ok(!t.rows()[0].classList.contains('changed'));
+  assert.ok(!t.app.state.rows[0].span.classList.contains('changed'));
   assert.equal(t.$('save').hidden, true);
 });
 

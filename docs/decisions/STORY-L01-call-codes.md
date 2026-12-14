@@ -109,3 +109,11 @@ since). Changed:
   had been separated from the middle could never be put back.
 - Still open: a combined call is read-only, and the page cannot open its second recording to
   correct it. The redesign mockup is in `docs/mockups/`, not yet applied.
+
+### Meeting Details redesign (2026-12-14)
+
+The user found the transcript hard to read, saw a mockup (`docs/mockups/meeting-details.html`)
+and approved it. Lines from one speaker read as one paragraph; click a sentence to play or
+correct it. Editing is still a textarea per line and the text stays selectable.
+This changes the default of Q48: likely echo, and lines that are only sounds, are now hidden
+until "Show echo and noise" is ticked. Nothing is removed from the transcript.

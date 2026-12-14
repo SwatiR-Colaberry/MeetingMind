@@ -42,6 +42,7 @@ PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_pag
 MAX_BODY = 1 << 20                 # 1 MB of corrections is far more than any transcript needs
 SOCKET_TIMEOUT_S = 10              # a stuck browser connection cannot hold the server
 
+MEETING_FIELDS = ("id", "platform", "title", "started_at", "ended_at")
 OFFER_WITHIN_S = 12 * 3600      # the page offers to combine only recordings this close
 
 
@@ -169,14 +170,13 @@ class ReviewServer(HTTPServer):
             store.close()
         if len(calls) > 1:
             raw, lines = self._merged(calls)
-            return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at",
-                                                         "ended_at")},
+            return {"meeting": {k: meeting[k] for k in MEETING_FIELDS},
                     "sha256": hashlib.sha256(raw).hexdigest(), "editable": False,
                     "locked_reason": locked, "merge": merge, "lines": lines}
         raw, data = self._read()
         segments = transcript.from_dict(data)
         echo = transcript.likely_echo(segments)
-        return {"meeting": {k: meeting[k] for k in ("id", "platform", "started_at", "ended_at")},
+        return {"meeting": {k: meeting[k] for k in MEETING_FIELDS},
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "editable": locked is None, "locked_reason": locked, "merge": merge,
                 "lines": [{"line": i, "speaker": s.speaker, "source": s.source,
