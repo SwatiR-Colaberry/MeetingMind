@@ -153,13 +153,48 @@ class ReviewServerTests(unittest.TestCase):
         w.close()
         return part
 
+    def test_a_separated_middle_recording_can_be_combined_again(self):
+        middle = self.merge_a_rejoined_part()
+        store = Store(self.db, FakeClock())
+        try:
+            later = dict(store.meeting(middle))
+            later.update(id="later", call_id="later", started_at="2099-01-01T10:00:00.000Z",
+                         ended_at="2099-01-01T10:05:00.000Z")
+            with store._tx() as cur:
+                cur.execute("INSERT INTO meetings (%s) VALUES (%s)" % (
+                    ",".join(later), ",".join("?" * len(later))), list(later.values()))
+            store.merge_meetings(self.mid, "later", "test")
+            store.unmerge(middle, "test")
+            self.assertIn(middle, [c["meeting"]["id"] for c in store.merge_candidates(self.mid)])
+            entry, created = store.merge_meetings(self.mid, middle, "test")
+            self.assertTrue(created)
+            self.assertGreaterEqual(entry["detail"]["away_s"], 0)
+            self.assertEqual([p["id"] for p in store.parts(self.mid)], [middle, "later"])
+        finally:
+            store.close()
+
+    def test_a_recording_from_days_later_is_not_offered(self):
+        store = Store(self.db, FakeClock())
+        try:
+            later = dict(store.meeting(self.mid))
+            later.update(id="later", call_id="later", started_at="2099-01-01T10:00:00.000Z",
+                         ended_at="2099-01-01T10:05:00.000Z")
+            with store._tx() as cur:
+                cur.execute("INSERT INTO meetings (%s) VALUES (%s)" % (
+                    ",".join(later), ",".join("?" * len(later))), list(later.values()))
+            self.assertTrue(store.merge_candidates(self.mid), "the store would allow it")
+        finally:
+            store.close()
+        _status, data, _ = self.call("GET", "/api/transcript")
+        self.assertEqual(data["merge"]["candidates"], [])
+
     def test_a_merged_meeting_reads_as_one_read_only_transcript(self):
         part = self.merge_a_rejoined_part()
         status, data, _ = self.call("GET", "/api/transcript")
         self.assertEqual(status, 200)
         self.assertFalse(data["editable"])
-        self.assertIn("merged from 2 calls", data["locked_reason"])
-        self.assertIn(part, data["locked_reason"])
+        self.assertIn("2 recordings combined", data["locked_reason"])
+        self.assertNotIn(part, data["locked_reason"], "no ID codes on screen")
         lines = data["lines"]
         self.assertEqual([(l["line"], l["part"], l["text"]) for l in lines],
                          [(0, self.mid, "so the plan is"), (1, self.mid, "can you here me"),

@@ -471,7 +471,8 @@ class Store:
         problem = self.merge_problem(first_id, second_id)
         if problem:
             raise ValueError(problem)
-        last_end = max([first["ended_at"]] + [p["ended_at"] for p in self.parts(first_id)])
+        last_end = max(m["ended_at"] for m in [first] + self.parts(first_id)
+                       if m["ended_at"] <= second["started_at"])     # what it was away from
         ts = self._now()
         detail = {"into_id": first_id, "part_id": second_id, "merged_by": merged_by,
                   "codes": [self.call_code(first_id) or "unknown",
@@ -502,8 +503,10 @@ class Store:
         if first["platform"] != second["platform"]:
             return ("these meetings are in different apps (%s, %s): not one call"
                     % (first["platform"], second["platform"]))
-        last_end = max([first["ended_at"]] + [p["ended_at"] for p in self.parts(first_id)])
-        if second["started_at"] < last_end:
+        # It may fit between two parts (one that was separated goes back), but overlap none.
+        if second["started_at"] < first["ended_at"] or any(
+                second["started_at"] < p["ended_at"] and p["started_at"] < second["ended_at"]
+                for p in self.parts(first_id)):
             return ("meeting %s starts before meeting %s ends; give the earlier meeting first"
                     % (second_id, first_id))
         return None

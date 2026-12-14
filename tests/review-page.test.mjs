@@ -108,7 +108,7 @@ test('every line is an editable, selectable textarea with time, speaker and a pl
     assert.equal(t.rows()[i].find('button').length, 1);
     assert.match(t.rows()[i].textContent, new RegExp(line.speaker));
   }
-  assert.match(t.$('meta').textContent, /zoom · .* · 2 lines/);
+  assert.match(t.$('meta').textContent, /Zoom call · .* · 2 lines/);
   assert.equal(t.$('save').hidden, true, 'nothing to save yet');
   assert.equal(t.$('banner').hidden, true);
 });
@@ -439,11 +439,11 @@ test('merge asks first, sends the chosen meeting, then reloads and says so', asy
   assert.equal(t.$('merge-pick').children.length, 1);
   const pick = t.$('merge-pick'); pick.value = 'm-2'; pick.options = pick.children; pick.selectedIndex = 0;
   await t.$('merge-go').fire('click');
-  assert.match(asked[0], /you can undo it/);
+  assert.match(asked[0], /you can separate them again/);
   assert.deepEqual([t.calls[1].url, t.calls[1].body], ['/api/merge', { other_id: 'm-2' }]);
   assert.equal(t.calls[2].url, '/api/transcript', 'reloaded');
-  assert.match(t.$('merge-msg').textContent, /Merged/);
-  assert.match(t.$('merge-parts').children[0].textContent, /Undo merge of/);
+  assert.match(t.$('merge-msg').textContent, /Combined/);
+  assert.match(t.$('merge-parts').children[0].textContent, /Separate the recording from/);
 });
 
 test('declining the question sends nothing', async () => {
@@ -482,4 +482,17 @@ test('Undo merge sends the part to separate', async () => {
   await t.$('merge-parts').children[0].fire('click');
   assert.deepEqual([t.calls[1].url, t.calls[1].body], ['/api/unmerge', { part_id: 'm-2' }]);
   assert.equal(t.$('merge-parts').children.length, 0);
+});
+
+test('the choices say which recording is probably the same call, and never fail on a far one', async () => {
+  const near = { id: 'n', platform: 'zoom', started_at: '2026-12-11T15:17:00Z', ended_at: '2026-12-11T15:34:00Z' };
+  const far = { id: 'f', platform: 'zoom', started_at: '2026-12-09T15:00:00Z', ended_at: '2026-12-09T15:03:00Z' };
+  const data = MERGE_DATA({ candidates: [near, far], parts: [], merged_into: null });
+  data.meeting = { id: 'm-1', platform: 'zoom', started_at: '2026-12-11T15:14:00Z', ended_at: '2026-12-11T15:16:00Z' };
+  const t = setup({ data });
+  await t.app.load();
+  const [first, second] = t.$('merge-pick').children.map((o) => o.textContent);
+  assert.match(first, /^Probably the same call: .* · 17 min · 1 min after this one$/);
+  assert.doesNotMatch(second, /Probably/);
+  assert.match(second, /2 days before this one$/);
 });

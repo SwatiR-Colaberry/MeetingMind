@@ -95,3 +95,17 @@ Details instead (decided with the user):
   The earlier meeting becomes the one shown. Asking twice changes nothing.
 - The page asks before merging, refuses while corrections are unsaved, and shows a refusal's
   reason. `Store.merge_problem` is the one place that says why two meetings cannot merge.
+
+### After the first real use (2026-12-14)
+
+The user found the page confusing: it did not say what was already merged or which meeting to
+pick, and an unrelated test call was merged into a Zoom call from three days earlier (undone
+since). Changed:
+- The page says "Combine" and "Separate", lists the recordings in a combined call, and labels
+  each choice with its time, length and distance from this call. No commands or ids on screen.
+- The page offers only recordings within 12 hours (`OFFER_WITHIN_S`). The `merge` command still
+  allows any distance.
+- A recording may be combined between two parts if it overlaps none of them. Before, one that
+  had been separated from the middle could never be put back.
+- Still open: a combined call is read-only, and the page cannot open its second recording to
+  correct it. The redesign mockup is in `docs/mockups/`, not yet applied.

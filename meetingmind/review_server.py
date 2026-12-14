@@ -42,6 +42,8 @@ PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_pag
 MAX_BODY = 1 << 20                 # 1 MB of corrections is far more than any transcript needs
 SOCKET_TIMEOUT_S = 10              # a stuck browser connection cannot hold the server
 
+OFFER_WITHIN_S = 12 * 3600      # the page offers to combine only recordings this close
+
 
 class ApiError(Exception):
     def __init__(self, status: int, reason: str, message: str):
@@ -148,9 +150,8 @@ class ReviewServer(HTTPServer):
         calls = self._calls(store)
         meeting = calls[0]
         if len(calls) > 1:
-            return ("this meeting was merged from %d calls; to correct a line, open its call on"
-                    " its own (python3 -m meetingmind review %s)"
-                    % (len(calls), " or ".join(c["id"] for c in calls)))
+            return ("this call is %d recordings combined, so corrections are turned off"
+                    % len(calls))
         if meeting["ended_at"] is None:
             return "the meeting is still being recorded; correct it once it has ended"
         if os.path.exists(live_transcriber.live_path(self.data_dir, self.meeting_id)):
@@ -190,8 +191,13 @@ class ReviewServer(HTTPServer):
         part of (when opened on its own)."""
         def brief(m):
             return {k: m[k] for k in ("id", "platform", "started_at", "ended_at")}
+        def near(m):    # a call left and rejoined is close in time; days apart is another call
+            return any((parse_ts(m["started_at"]) - parse_ts(r["ended_at"])).total_seconds()
+                       <= OFFER_WITHIN_S
+                       and (parse_ts(r["started_at"]) - parse_ts(m["ended_at"])).total_seconds()
+                       <= OFFER_WITHIN_S for r in calls)
         return {"candidates": [dict(brief(c["meeting"])) for c in
-                               store.merge_candidates(self.meeting_id)],
+                               store.merge_candidates(self.meeting_id) if near(c["meeting"])],
                 "parts": [brief(p) for p in calls[1:]],
                 "merged_into": store.merged_into(self.meeting_id)}
 

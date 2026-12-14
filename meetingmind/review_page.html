@@ -40,15 +40,18 @@
   textarea { width: 100%; min-height: 2.4em; resize: vertical; font: inherit; color: inherit;
              background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; }
   textarea:hover, textarea:focus { border-color: var(--line); }
-  textarea[readonly] { cursor: text; }
+  textarea[readonly] { cursor: text; resize: none; }
+  textarea[readonly]:hover, textarea[readonly]:focus { border-color: transparent; }
   .note, .msg { font-size: 13px; margin: 2px 6px 0; }
   .note { color: var(--muted); }
   .msg:empty, .note:empty { display: none; }
   li.echo .speaker, li.echo textarea { opacity: .55; }
   li.rejoined { border-top: 2px dashed var(--muted); }
-  #merge { padding: 6px 20px; font-size: 13px; }
-  #merge button { margin-right: 6px; }
-  #merge-parts button { margin-top: 4px; }
+  #merge { margin: 12px 20px 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
+  #merge p { margin: 0 0 6px; }
+  #merge p:empty { display: none; }
+  #merge button { margin: 0 6px 4px 0; }
+  #merge select { font: inherit; max-width: 100%; }
   #echo-filter { color: var(--muted); font-size: 13px; }
   footer { color: var(--muted); font-size: 13px; padding: 0 20px 24px; }
 </style>
@@ -66,13 +69,15 @@
   <p id="status" role="status" aria-live="polite"></p>
 </header>
 <section id="merge" hidden>
-  <button id="merge-open" type="button" hidden>Merge with another meeting…</button>
+  <p id="merge-summary"></p>
+  <span id="merge-parts"></span>
+  <p id="merge-help" class="note"></p>
+  <button id="merge-open" type="button" hidden>Combine with another recording…</button>
   <span id="merge-form" hidden>
-    <label>Same call, left and rejoined: <select id="merge-pick"></select></label>
-    <button id="merge-go" type="button" class="primary">Merge</button>
+    <label>Which recording? <select id="merge-pick"></select></label>
+    <button id="merge-go" type="button" class="primary">Combine</button>
     <button id="merge-cancel" type="button">Cancel</button>
   </span>
-  <span id="merge-parts"></span>
   <p id="merge-msg" class="note" role="status" aria-live="polite"></p>
 </section>
 <p id="banner" hidden></p>
@@ -92,7 +97,38 @@ const MeetingMindReview = (() => {
 
   function when(iso) {
     const d = new Date(iso);
-    return isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+    // The month is named, so the day and month cannot be read the wrong way round.
+    return isNaN(d.getTime()) ? String(iso) : d.toLocaleString(undefined,
+      { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+
+  const APPS = { zoom: 'Zoom', meet: 'Google Meet', teams: 'Microsoft Teams', other: 'Other app' };
+
+  function appName(platform) { return APPS[platform] || String(platform); }
+
+  function howLong(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 60) return s + ' s';
+    if (s < 90 * 60) return Math.round(s / 60) + ' min';
+    if (s < 48 * 3600) return Math.round(s / 3600) + ' hours';
+    return Math.round(s / 86400) + ' days';
+  }
+
+  function minutes(m) {
+    return Math.max(1, Math.round((Date.parse(m.ended_at) - Date.parse(m.started_at)) / 60000)) + ' min';
+  }
+
+  const SOON_MS = 10 * 60 * 1000;   // this close together is probably one call, left and rejoined
+
+  // One choice in the list: when it was, how long, and how close it is to the nearest of the
+  // recordings on the page (it can fall between two of them).
+  function choice(other, shown) {
+    const before = Date.parse(other.started_at) < Date.parse(shown[0].started_at);
+    const earlier = shown.filter((r) => Date.parse(r.ended_at) <= Date.parse(other.started_at));
+    const gap = before ? Date.parse(shown[0].started_at) - Date.parse(other.ended_at)
+      : Date.parse(other.started_at) - Math.max(...earlier.map((r) => Date.parse(r.ended_at)));
+    return (gap <= SOON_MS ? 'Probably the same call: ' : '') + when(other.started_at) + ' · '
+      + minutes(other) + ' · ' + howLong(gap) + (before ? ' before this one' : ' after this one');
   }
 
   const PING_MS = 60 * 1000;   // the review stops after its idle time; typing must not count as idle
@@ -206,7 +242,7 @@ const MeetingMindReview = (() => {
       state.data = data;
       state.editId = null;
       const m = data.meeting;
-      $('meta').textContent = [m.platform, when(m.started_at),
+      $('meta').textContent = [appName(m.platform) + ' call', when(m.started_at),
         data.lines.length === 1 ? '1 line' : data.lines.length + ' lines'].join(' · ');
       const banner = $('banner');
       banner.hidden = data.editable;
@@ -223,30 +259,39 @@ const MeetingMindReview = (() => {
       updateActions();
     }
 
-    function span(m) {
-      const mins = Math.max(1, Math.round((Date.parse(m.ended_at) - Date.parse(m.started_at)) / 60000));
-      return when(m.started_at) + ' · ' + m.platform + ' · ' + mins + ' min';
-    }
-
     function renderMerge(info) {
       const box = $('merge');
       const parts = (info && info.parts) || [];
       const cands = (info && info.candidates) || [];
       const into = info && info.merged_into;
+      const me = state.data.meeting;
       box.hidden = !info || (!parts.length && !cands.length && !into);
+      const all = [me].concat(parts);
+      let summary = '';
+      if (into) summary = 'This recording is part of a longer combined call.';
+      else if (parts.length) {
+        summary = 'This call is ' + all.length + ' recordings combined: '
+          + all.map((p) => when(p.started_at) + ' (' + minutes(p) + ')').join(', then ') + '.';
+      }
+      $('merge-summary').textContent = summary;
+      $('merge-help').textContent = cands.length
+        ? 'Left a call and joined again? Combine the recordings to read them as one. Nothing is deleted, and you can separate them later.'
+        : '';
       $('merge-open').hidden = !cands.length;
       $('merge-form').hidden = true;
       $('merge-pick').replaceChildren(...cands.map((c) => {
-        const o = el('option', '', span(c));
+        const o = el('option', '', choice(c, all));
         o.value = c.id;
         return o;
       }));
-      const undo = parts.map((p) => ({ id: p.id, label: 'Undo merge of ' + span(p) }));
-      if (into) undo.push({ id: state.data.meeting.id, label: 'Undo merge: this call is part of another meeting' });
+      const undo = parts.map((p) => ({ id: p.id,
+        label: 'Separate the recording from ' + when(p.started_at) }));
+      if (into) undo.push({ id: me.id, label: 'Separate this recording' });
       $('merge-parts').replaceChildren(...undo.map((u) => {
         const b = el('button', '', u.label);
         b.type = 'button';
-        b.addEventListener('click', () => mergeCall('/api/unmerge', { part_id: u.id }, 'Separated.'));
+        b.addEventListener('click', () => mergeCall('/api/unmerge', { part_id: u.id },
+          'Separated. Both recordings are kept.'));
         return b;
       }));
     }
@@ -276,8 +321,8 @@ const MeetingMindReview = (() => {
       const pick = $('merge-pick');
       if (!pick.value) return;
       const label = pick.options[pick.selectedIndex].textContent;
-      if (!win.confirm('Merge this meeting with ' + label + ' into one call? Nothing is deleted, and you can undo it here.')) return;
-      return mergeCall('/api/merge', { other_id: pick.value }, 'Merged. You can undo it below.');
+      if (!win.confirm('Combine this call with this recording?\n\n' + label + '\n\nNothing is deleted, and you can separate them again.')) return;
+      return mergeCall('/api/merge', { other_id: pick.value }, 'Combined. You can separate them again here.');
     });
 
     async function load() {
