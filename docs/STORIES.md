@@ -43,6 +43,7 @@ and every screen says so.
 - **[STORY-009](stories/STORY-009.md)** — Transcript and Audio Encryption _(waits on STORY-005, STORY-006)_
 - **[STORY-010](stories/STORY-010.md)** — Network and Application Crash Recovery _(waits on STORY-005, STORY-006)_
 - **[STORY-L01](stories/STORY-L01.md)** — Tell calls apart: rejoined calls stay one meeting, back-to-back calls are separate _(local story, not in the portal: the cap is 50; built and live-tested 2026-12-11; real Meet title still untested; docs/decisions/STORY-L01-call-codes.md)_
+- **[STORY-L02](stories/STORY-L02.md)** — Tell the people on a call apart: Voice 1, Voice 2, then names _(local story, planned, nothing built; REQ-004)_
 
 ## r2 · Audio Management and Enhancement — weeks 3–3
 

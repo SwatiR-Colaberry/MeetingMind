@@ -9,7 +9,7 @@ none, because it is context rather than work.
 | REQ-001 | Functional | must | STORY-001, STORY-059, STORY-L01 (local) |
 | REQ-002 | Functional | must | STORY-001, STORY-059 |
 | REQ-003 | Functional | must | STORY-006 |
-| REQ-004 | Functional | must | STORY-006 |
+| REQ-004 | Functional | must | STORY-006, STORY-L02 (local, planned) |
 | REQ-005 | Functional | must | STORY-003 |
 | REQ-006 | Functional | must | STORY-046 |
 | REQ-007 | Functional | must | STORY-051 |
