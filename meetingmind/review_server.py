@@ -166,17 +166,22 @@ class ReviewServer(HTTPServer):
             calls = self._calls(store)
             meeting = calls[0]
             merge = self._merge_info(store, calls)
+            # A browser call whose window title showed a Meet code is a Google Meet call.
+            shown = dict(meeting)
+            if shown["platform"] == "other" and store.entries(self.meeting_id,
+                                                              "meeting.call_code"):
+                shown["platform"] = "meet"
         finally:
             store.close()
         if len(calls) > 1:
             raw, lines = self._merged(calls)
-            return {"meeting": {k: meeting[k] for k in MEETING_FIELDS},
+            return {"meeting": {k: shown[k] for k in MEETING_FIELDS},
                     "sha256": hashlib.sha256(raw).hexdigest(), "editable": False,
                     "locked_reason": locked, "merge": merge, "lines": lines}
         raw, data = self._read()
         segments = transcript.from_dict(data)
         echo = transcript.likely_echo(segments)
-        return {"meeting": {k: meeting[k] for k in MEETING_FIELDS},
+        return {"meeting": {k: shown[k] for k in MEETING_FIELDS},
                 "sha256": hashlib.sha256(raw).hexdigest(),
                 "editable": locked is None, "locked_reason": locked, "merge": merge,
                 "lines": [{"line": i, "speaker": s.speaker, "source": s.source,

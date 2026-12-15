@@ -446,7 +446,12 @@ def history(store, data_dir: str) -> List[Dict]:
             why = store.entry_by_key("meeting.no_transcript:%s" % m["id"])
             state = "none"
             note = why["detail"].get("reason", "") if why else "not a meeting / not recorded"
-        rows.append({"id": m["id"], "platform": m["platform"], "started_at": m["started_at"],
+        # A browser call whose window title showed a Google Meet code is a Meet call.
+        codes = store.entries(m["id"], "meeting.call_code")
+        app = "meet" if m["platform"] == "other" and codes else m["platform"]
+        rows.append({"id": m["id"], "platform": m["platform"], "app": app,
+                     "code": codes[-1]["detail"]["code"] if codes else None,
+                     "started_at": m["started_at"],
                      "ended_at": m["ended_at"], "duration_s": m["duration_s"],
                      "status": m["status"], "transcript": state, "note": note,
                      "path": path if state == "ready" else None,
@@ -477,7 +482,10 @@ def render_history(rows: Sequence[Dict], tz=None) -> str:
     for r in rows:
         local = parse_ts(r["started_at"]).astimezone(tz)
         mins = "%d min" % round((r["duration_s"] or 0) / 60) if r["duration_s"] is not None else "-"
-        platform = notify.PLATFORM_NAMES.get(r["platform"], r["platform"])
+        shown = r.get("app", r["platform"])
+        platform = notify.PLATFORM_NAMES.get(shown, shown)
+        if r.get("code") and shown == "meet":
+            platform = "%s %s" % (platform, r["code"])
         if r.get("merged_into"):
             away = r.get("away_s")
             platform = "+ rejoined" + (" %d min later" % round(away / 60) if away is not None

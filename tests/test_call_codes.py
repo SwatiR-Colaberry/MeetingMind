@@ -372,6 +372,16 @@ class MergeTests(unittest.TestCase):
         text = post_meeting.render_history(rows)
         self.assertIn("+ rejoined 0 min later", text.splitlines()[2])
 
+    def test_a_browser_call_with_a_meet_code_is_shown_as_google_meet(self):
+        from meetingmind import post_meeting
+        a = self.meeting("z1", 10, platform="other")
+        self.assertEqual(post_meeting.history(self.store, self.dir)[0]["app"], "other")
+        self.store.audit("meeting.call_code", "ok", a, {"code": "abc-defg-hij"},
+                         event_key="%s:call_code:abc-defg-hij" % a)
+        rows = post_meeting.history(self.store, self.dir)
+        self.assertEqual((rows[0]["app"], rows[0]["platform"]), ("meet", "other"))
+        self.assertIn("Google Meet abc-defg-hij", post_meeting.render_history(rows))
+
     def test_the_merge_command_merges_refuses_and_undoes(self):
         import io
         from contextlib import redirect_stderr, redirect_stdout
