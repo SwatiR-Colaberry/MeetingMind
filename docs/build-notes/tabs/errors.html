@@ -1106,6 +1106,45 @@
             </div>
           </div>
         </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A left call stayed open for minutes after the call was over</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the user in the Claude desktop verification run, 2026-12-15. After leaving a Meet call the recording stayed open: 60&nbsp;s for a browser call, then 5 minutes held &ldquo;paused&rdquo; in case the same code came back. In the real runs it closed after about 2 to 3 minutes, which the settings do not fully explain.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The user waited minutes for a transcript that was ready to make, and said Meet itself lets a person rejoin at once.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Decided with the user (Architecture 71, commit 61d2111): the recording closes within 20&nbsp;s and the same code back within 5 minutes is merged into the earlier meeting by the engine. Proven on a fake clock with 8 new tests; not yet timed on a real call, so the 2 to 3 minute difference is still unexplained.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The automatic merge could attach a real call to one the user had dismissed</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the close-out review, 2026-12-15, in the merge written the same day. A meeting the user had marked &ldquo;not a meeting&rdquo; ended without going through the end path, so it looked like any ended meeting with that code; a later rejoin of the same code was merged into it. Shown by a test that failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A real call would have vanished under a discarded one, with no audio behind it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A meeting with a <code class="path">meeting.dismissed</code> line is never an automatic merge target (commit 7b6c805), with a test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The audit trail said &ldquo;the user merged&rdquo; for a merge the app made</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found by the close-out review, 2026-12-15. <code class="path">merge_meetings</code> wrote the reason &ldquo;the user merged two meetings of one call&rdquo; whatever <code class="path">merged_by</code> said, so an automatic merge was logged as a person&rsquo;s act. Shown by a test that failed first.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The trust criterion says every merge is logged with its reason. A wrong reason is worse than none: it blames a person for what the app did.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The reason is &ldquo;the same meeting code came back within the rejoin window&rdquo; for <code class="path">merged_by = automatic</code> and unchanged for the user (commit 7b6c805), with a test.</div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 

@@ -1033,6 +1033,20 @@
           </div>
         </div>
       </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">71</span>
+          <span class="item-title">How long should a left call stay open, and how are rejoins joined?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The recording closes within 20&nbsp;s of the microphone stopping. When the closed meeting has a meeting code, the engine looks for an earlier ended meeting of the same app and code that ended no more than 5 minutes before this one began, and merges it into the earliest, as the user&rsquo;s own merge would: Meeting Details shows one call with &ldquo;left and rejoined: N min not recorded&rdquo;, and Separate undoes it. A rejoin inside the 20&nbsp;s simply carries on. A meeting the user dismissed is never joined. The old design (60&nbsp;s, then 5 minutes held paused) is still a setting, off by default.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Holding the call open kept one meeting and one transcript, but the user waited minutes after every call. Closing fast means a mute longer than 20&nbsp;s now ends the recording and the unmuted call starts a new meeting, which is then merged: the muted stretch is not recorded, and each return shows the &ldquo;detected a call&rdquo; notice again. Merging by code needs the code to have been seen; without it the meetings stay separate.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user, 2026-12-15, in the desktop verification run: the wait is too long, make it at most 20&nbsp;s, and merge when the code is the same. Asked whether a later same-code call should merge by itself or only stay open for 20&nbsp;s, the user chose to merge by code, and to make the change after the test run. Built the same day (commit 61d2111; review fixes 7b6c805).</div>
+            <div class="field-label">What I&rsquo;d flag if pushed</div><div class="field-value muted">Not timed on a real call: the recordings closed after about 2 to 3 minutes, which the old settings do not explain, and the running app needs a restart to use the new ones. A failed merge is written to the trail as <code class="path">meeting.auto_merge_skipped</code>, not dropped.</div>
+          </div>
+        </div>
+      </details>
     </div>
     </div>
 
