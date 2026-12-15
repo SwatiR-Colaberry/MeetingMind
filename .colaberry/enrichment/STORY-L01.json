@@ -76,7 +76,7 @@
       "evidence": "docs/decisions/STORY-L01-call-codes.md"
     },
     {
-      "statement": "One real call was timed (2026-12-15): the recording closed 35 s after the microphone stopped, because the call's audio stayed active about 14 s and the 20 s delay then ran; the user chose to keep 20 s. The automatic merge is proven on a fake clock only, not on a real rejoin.",
+      "statement": "One real call was timed (2026-12-15): the recording closed 35 s after the microphone stopped, because the call's audio stayed active about 14 s and the 20 s delay then ran; the user chose to keep 20 s. The automatic merge was tried on one real rejoin (2026-12-15, 214 s away): merged as 'automatic' with the break line shown; the calls had no speech, so line order across the break was not checked.",
       "evidence": "docs/decisions/STORY-L01-call-codes.md"
     },
     {

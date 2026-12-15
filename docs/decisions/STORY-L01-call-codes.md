@@ -157,4 +157,4 @@ stopped (most likely the Meet tab's audio output; not confirmed), then the 20 s 
 Options were to cut the browser delay to 5 s (about 19 s in practice, but more splits when
 someone is muted and silent for more than 5 s) or keep 20 s. The user chose to keep 20 s.
 So "closes within 20 s" means 20 s after the call's last sign of life, about 35 s after leaving
-in practice. The automatic merge was not exercised on a real call (no rejoin was made).
+in practice. The automatic merge was then tried on a real rejoin of the same code: the first meeting ended 22:55:08, the second began 22:58:43 and closed 22:59:55. History showed "+ rejoined 4 min later"; the trail has `meeting.merged` with merged_by `automatic`, away_s 214, both codes the same and the reason "the same meeting code came back within the rejoin window"; Meeting Details showed "2 recordings combined" and "Left and rejoined: 4 min not recorded". The test calls had no speech, so the order of lines across the break was not checked.
