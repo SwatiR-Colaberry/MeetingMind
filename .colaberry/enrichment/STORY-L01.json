@@ -3,8 +3,8 @@
   "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
   "storyId": "STORY-L01",
   "projectTruthBaseRevision": 1,
-  "observedAt": "2026-12-11T17:50:00Z",
-  "sourceCommitSha": "d8d92795b995161a147cf17a39b272d3e5ec1a44",
+  "observedAt": "2026-12-15T17:00:00Z",
+  "sourceCommitSha": "61d2111ac7b4e0f6d4064ec5b72008e9cc5d57c0",
   "factProposals": [
     {
       "dimension": "functionality",
@@ -15,6 +15,11 @@
       "dimension": "data",
       "value": "Merge is a link (meeting_parts table), not a rewrite: each part keeps its own transcript and audio, and the link can be undone.",
       "evidence": "meetingmind/store.py"
+    },
+    {
+      "dimension": "behaviour",
+      "value": "A left coded call closes 20 s after its microphone stops; the same meeting code within 300 s is merged into the earlier meeting by the engine (merged_by 'automatic'), shown as one call with a 'left and rejoined' break line, and undone with Separate.",
+      "evidence": "meetingmind/engine.py"
     }
   ],
   "decisions": [
@@ -37,6 +42,16 @@
       "statement": "A browser call that has a Meet code is shown as Google Meet with its code; the stored platform stays 'other'.",
       "rationale": "The platform comes from the process list, which only sees a browser. Changing the stored value could stop a running recording being found; deciding at display time changes no data.",
       "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "A left call closes within 20 s and a same-code rejoin within 5 minutes is merged automatically, instead of holding the call paused for 5 minutes.",
+      "rationale": "The user found the old wait (60 s, then 5 minutes paused) too long: Meet lets a person rejoin at once. The recording closes quickly and the meeting code, not a timer, decides it is the same call. Cost: a mute longer than 20 s now ends the recording and returns as a merged part.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "A meeting the user dismissed as 'not a meeting' is never an automatic merge target, and an automatic merge is logged as the app's, not the user's.",
+      "rationale": "Found in the close-out review and proven by tests: a real rejoin was attached to a dismissed call, and the trail said 'the user merged' for a merge the app made.",
+      "evidence": "tests/test_call_codes.py"
     }
   ],
   "limitations": [
@@ -58,6 +73,14 @@
     },
     {
       "statement": "Only the Meet code is captured, not the call title; the 'You and Remote' header wording is unchanged.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "The 20 s close and the automatic merge are proven on a fake clock only. The running app needs a restart to use them, and no real call has been timed: closing took about 2 minutes in the 2026-12-15 runs, which the old settings do not explain.",
+      "evidence": "docs/decisions/STORY-L01-call-codes.md"
+    },
+    {
+      "statement": "A new recording after a mute longer than 20 s raises the 'detected a call' notice again, because it is a new meeting that is then merged.",
       "evidence": "docs/decisions/STORY-L01-call-codes.md"
     }
   ]

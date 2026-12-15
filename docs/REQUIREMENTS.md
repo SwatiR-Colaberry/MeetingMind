@@ -123,7 +123,7 @@ The system must identify when a meeting ends and automatically stop capturing au
 
 **Sharpened 2026-11-30:** A call has ended when there has been no call audio for 60 seconds and the platform no longer reports the user in a call; an open gap closes at the call's end (SCENARIOS D4, P3).
 
-**Sharpened 2026-12-10 (STORY-046 Q5):** the wait is 5 seconds for call apps that keep the microphone running while muted, so the recording ends a few seconds after the user leaves; it stays 60 seconds for apps that switch the microphone off on mute, or may (calls in a browser, WhatsApp), so a mute does not end the meeting.
+**Sharpened 2026-12-10 (STORY-046 Q5):** the wait is 5 seconds for call apps that keep the microphone running while muted, so the recording ends a few seconds after the user leaves; it stays 60 seconds for apps that switch the microphone off on mute, or may (calls in a browser, WhatsApp), so a mute does not end the meeting. **Sharpened 2026-12-15 (user, STORY-L01):** that 60 seconds is now 20, so no call waits longer than 20 seconds after the microphone stops.
 
 Fulfilled by: STORY-001, STORY-059
 
@@ -271,7 +271,7 @@ Fulfilled by: STORY-050
 
 The system must automatically detect when a meeting or voice call starts on supported platforms such as Zoom, Google Meet, Microsoft Teams, Webex, Skype, and WhatsApp Desktop.
 
-**Sharpened 2026-12-10:** One meeting per call. The microphone decides when a call stops; the meeting code (where the window title shows it) decides which call it is. The same code within 5 minutes is the same meeting, with a "left and rejoined" gap; a different code is a new meeting (Q8 in `docs/decisions/STORY-046-manual-record.md`).
+**Sharpened 2026-12-10:** One meeting per call. The microphone decides when a call stops; the meeting code (where the window title shows it) decides which call it is. The same code within 5 minutes is the same meeting, with a "left and rejoined" gap; a different code is a new meeting (Q8 in `docs/decisions/STORY-046-manual-record.md`). **Sharpened 2026-12-15 (user, STORY-L01):** the recording closes within 20 seconds of leaving; the same code within 5 minutes is then merged into the earlier meeting automatically, shown as one call with the same "left and rejoined" gap, and "Separate" undoes it (`docs/decisions/STORY-L01-call-codes.md`).
 
 Fulfilled by: STORY-001, STORY-059, STORY-L01 (local)
 

@@ -479,7 +479,9 @@ class Store:
                             self.call_code(second_id) or "unknown"],
                   "away_s": int((parse_ts(second["started_at"])
                                  - parse_ts(last_end)).total_seconds()),
-                  "reason": "the user merged two meetings of one call"}
+                  "reason": ("the same meeting code came back within the rejoin window"
+                             if merged_by == "automatic"
+                             else "the user merged two meetings of one call")}
         n = len(self.entries(second_id, "meeting.merged"))
         with self._tx() as cur:
             cur.execute("INSERT INTO meeting_parts (part_id, into_id, merged_at) VALUES (?, ?, ?)",

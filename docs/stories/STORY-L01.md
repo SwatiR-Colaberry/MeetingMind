@@ -34,9 +34,16 @@ Research and evidence: `docs/decisions/STORY-046-manual-record.md`, Q8 (probes 1
 
 ## Acceptance — your stop condition
 
-- [x] Given I am in a Google Meet call, when I leave and rejoin the same meeting code within 5 minutes, then it stays one meeting with a gap marked "left and rejoined"
+- [x] Given I am in a Google Meet call, when I leave and rejoin the same meeting code within 5 minutes, then it stays one meeting with a gap marked "left and rejoined" (since 2026-12-15: the recording closes within 20 s and the rejoin is merged into it automatically; a rejoin inside the 20 s simply carries on)
 - [x] Given I leave a Google Meet call, when I join a meeting with a different code, even seconds later, then a new meeting starts
 - [x] Given I leave a call, when I rejoin the same meeting code after more than 5 minutes, then a new meeting starts
 - [x] Given I switch to another browser tab during a call, when the meeting code is hidden, then the meeting carries on unchanged
 - [x] Given the meeting code cannot be seen (for example Zoom), when a new call starts after the previous one ended, then it is a new meeting and I can merge it with the previous meeting afterwards
 - [x] Trust: every rejoin, split and merge is logged with the meeting codes (or "unknown"), the reason and the time, and only call codes are read, never other window titles
+
+## Change after the 2026-12-15 desktop run
+
+The user found the wait after leaving too long. A left call now closes within 20 s and the same
+code within 5 minutes is merged by the engine (`auto_merge_window_s`). The hold-open design
+(`rejoin_window_s`) is still a setting, off by default. Decision and limits:
+`docs/decisions/STORY-L01-call-codes.md`. Demo: `python3 scripts/demo_story_l01.py`.

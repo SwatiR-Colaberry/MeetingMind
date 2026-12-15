@@ -506,8 +506,9 @@ class Engine:
             if (other["id"] == meeting_id or other["platform"] != meeting["platform"]
                     or other["ended_at"] is None or other["status"] == "deleted"
                     or self.store.merged_into(other["id"]) is not None
-                    or self.store.call_code(other["id"]) != code):
-                continue
+                    or self.store.call_code(other["id"]) != code
+                    or self.store.entries(other["id"], "meeting.dismissed")):
+                continue                   # the user said that one was not a meeting
             last_end = max(m["ended_at"] for m in [other] + self.store.parts(other["id"]))
             gap = (began - parse_ts(last_end)).total_seconds()
             if 0 <= gap <= self.settings.auto_merge_window_s and (

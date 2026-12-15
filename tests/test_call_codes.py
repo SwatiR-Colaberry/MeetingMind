@@ -149,6 +149,9 @@ class CloseFastAndMergeTests(unittest.TestCase):
         self.assertEqual(c.store.merged_into(second["id"]), first["id"])
         [merged] = c.entries("meeting.merged")
         self.assertEqual(merged["detail"]["merged_by"], "automatic")
+        self.assertNotIn("the user", merged["detail"]["reason"],
+                         "the trail must not say a person merged what the app merged")
+        self.assertIn("same meeting code", merged["detail"]["reason"])
         self.assertEqual(merged["detail"]["codes"], [X, X])
         self.assertGreater(merged["detail"]["away_s"], 0)
 
@@ -195,6 +198,19 @@ class CloseFastAndMergeTests(unittest.TestCase):
         c.join(None)
         c.leave(60)
         self.assertEqual(c.entries("meeting.merged"), [])
+
+    def test_a_call_the_user_said_is_not_a_meeting_is_never_a_merge_target(self):
+        c = Call(self)
+        c.join(X)
+        [first] = c.meetings()
+        c.engine.not_a_meeting(first["id"])
+        c.leave(60)
+        c.join(X)
+        c.leave(60)
+        second = c.meetings()[-1]
+        self.assertNotEqual(second["id"], first["id"])
+        self.assertIsNone(c.store.merged_into(second["id"]),
+                          "a real call must not be attached to a dismissed one")
 
     def test_a_merge_that_is_refused_is_written_to_the_trail_not_dropped(self):
         c = Call(self)
