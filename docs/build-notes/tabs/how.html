@@ -1625,7 +1625,7 @@ flowchart TD
       <ol class="steplist">
         <li>The helper (<code class="path">mmcapture call-codes</code>) lists the browser and call-app windows and keeps only titles of the form <code class="path">Meet - abc-defg-hij</code>. Titles never leave the helper; Python (<code class="path">meetingmind/call_codes.py</code>) receives codes only and refuses anything else without echoing it. It needs Screen Recording permission, and says so in the audit trail when it does not have it.</li>
         <li>The detector keeps a call alive for the end delay after the microphone stops (20&nbsp;s for a browser call, since 2026-12-15; it was 330 s while a code was known). A different code is a different call id.</li>
-        <li>After the 20&nbsp;s end delay the engine <strong>ends</strong> the meeting at the moment the microphone was last on. The old design, which paused it as &ldquo;left&rdquo; for 5 minutes (<code class="path">meeting.left</code>), is still a setting, off by default.</li>
+        <li>After 20&nbsp;s with no sign of the call (neither the microphone nor its audio) the engine <strong>ends</strong> the meeting. On the real call this was 35&nbsp;s after the microphone stopped. The old design, which paused it as &ldquo;left&rdquo; for 5 minutes (<code class="path">meeting.left</code>), is still a setting, off by default.</li>
         <li>When a coded meeting ends, the engine merges it into the earliest earlier meeting of the same app and code that ended no more than 5 minutes before it began (<code class="path">meeting.merged</code>, <code class="path">merged_by</code> automatic, with the time away). A meeting the user dismissed is never joined; a refused merge is a <code class="path">meeting.auto_merge_skipped</code> line. After 5 minutes it stays its own meeting.</li>
         <li>A different code on the same app ends the other meeting at once (<code class="path">meeting.split</code> names both codes), also at the moment it was left.</li>
         <li>No code (Zoom, a hidden tab): the old rule. <code class="path">python3 -m meetingmind merge FIRST SECOND</code> links two ended meetings of the same platform; History shows the second under the first, and Meeting Details shows both as one read-only transcript with &ldquo;left and rejoined: N min not recorded&rdquo;.</li>
@@ -1664,7 +1664,7 @@ The user approved the commit after being asked to check Play and the page.</div>
 <span class="k">✔</span> the merge is logged with both codes, the reason and the time
 <span class="k">✔</span> a left call closes within 20 s
 whole suite 564 passed, 2 skipped; node 63 passed; the scan is clean
-Not timed on a real call: the running app needs a restart, and the real recordings closed after about 2 to 3 minutes, which is unexplained. Tests D (another tab in front) and E (combine in the app) of the desktop run were not done.</div>
+Timed once on a real Meet call after restarting the app: the microphone stopped 22:54:33, the meeting ended 22:55:08 (35 s; the call&rsquo;s audio stayed active about 14 s). The user kept the 20 s delay. The merge was not tried on a real rejoin. Tests D (another tab in front) and E (combine in the app) of the desktop run were not done.</div>
       </div>
     </div>
 

@@ -34,7 +34,7 @@ Research and evidence: `docs/decisions/STORY-046-manual-record.md`, Q8 (probes 1
 
 ## Acceptance — your stop condition
 
-- [x] Given I am in a Google Meet call, when I leave and rejoin the same meeting code within 5 minutes, then it stays one meeting with a gap marked "left and rejoined" (since 2026-12-15: the recording closes within 20 s and the rejoin is merged into it automatically; a rejoin inside the 20 s simply carries on)
+- [x] Given I am in a Google Meet call, when I leave and rejoin the same meeting code within 5 minutes, then it stays one meeting with a gap marked "left and rejoined" (since 2026-12-15: the recording closes 20 s after the call's last sign of life, about 35 s after leaving on a real Meet call, and the rejoin is merged into it automatically; a rejoin inside the 20 s simply carries on)
 - [x] Given I leave a Google Meet call, when I join a meeting with a different code, even seconds later, then a new meeting starts
 - [x] Given I leave a call, when I rejoin the same meeting code after more than 5 minutes, then a new meeting starts
 - [x] Given I switch to another browser tab during a call, when the meeting code is hidden, then the meeting carries on unchanged

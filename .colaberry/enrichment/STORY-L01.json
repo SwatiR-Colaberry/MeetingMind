@@ -76,7 +76,7 @@
       "evidence": "docs/decisions/STORY-L01-call-codes.md"
     },
     {
-      "statement": "The 20 s close and the automatic merge are proven on a fake clock only. The running app needs a restart to use them, and no real call has been timed: closing took about 2 minutes in the 2026-12-15 runs, which the old settings do not explain.",
+      "statement": "One real call was timed (2026-12-15): the recording closed 35 s after the microphone stopped, because the call's audio stayed active about 14 s and the 20 s delay then ran; the user chose to keep 20 s. The automatic merge is proven on a fake clock only, not on a real rejoin.",
       "evidence": "docs/decisions/STORY-L01-call-codes.md"
     },
     {

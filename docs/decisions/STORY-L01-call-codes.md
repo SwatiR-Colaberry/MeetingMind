@@ -144,5 +144,17 @@ and a later recording of the same meeting code is merged into the earlier one au
   meeting is the one the merge page shows; a chain of rejoins merges into the first. A refused
   merge is written to the audit trail ("meeting.auto_merge_skipped"), never dropped.
 - The merge is the same link the user makes by hand, so "Separate" undoes it.
-- Not done / to watch: the wait the user saw (about 2 minutes) was shorter than the old settings
-  add up to, so the cause is not fully explained; the next real call should be timed.
+- First real timing: see "Timed on a real call" below.
+
+### Timed on a real call (2026-12-15, after restarting the app)
+
+A Meet call (code kqp-gdmu-xss) in Chrome, the app restarted on the new code. Local times:
+detected and capture started 22:54:01; the microphone stopped 22:54:33; `capture.stopped` and
+`meeting.ended` ("no call audio and no in-call state for 20s") 22:55:08. So the recording
+closed 35 s after the microphone stopped, not 20 s. The engine counts the call's audio as a
+sign of life as well as the microphone, and the last sign was about 14 s after the microphone
+stopped (most likely the Meet tab's audio output; not confirmed), then the 20 s delay ran.
+Options were to cut the browser delay to 5 s (about 19 s in practice, but more splits when
+someone is muted and silent for more than 5 s) or keep 20 s. The user chose to keep 20 s.
+So "closes within 20 s" means 20 s after the call's last sign of life, about 35 s after leaving
+in practice. The automatic merge was not exercised on a real call (no rejoin was made).
