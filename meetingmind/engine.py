@@ -47,11 +47,16 @@ class Settings:
     # under that long must not end the meeting and lose the other side's audio.
     end_silence_s: float = 5.0
     pause_reminder_s: float = PAUSE_REMINDER_S     # a user pause reminds once after this (P1)
-    mute_end_silence_s: float = 60.0
+    mute_end_silence_s: float = 20.0
     mic_off_when_muted: Tuple[str, ...] = ("other", "whatsapp")
-    # STORY-L01: a call whose meeting code was seen is kept open, paused, this long after it is
-    # left; the same code back within it is the same meeting (a "left and rejoined" gap).
-    rejoin_window_s: float = 300.0
+    # STORY-L01: a call whose meeting code was seen can be kept open, paused, this long after it
+    # is left; the same code back within it is the same meeting (a "left and rejoined" gap).
+    # 0 (the user's decision, 2026-12-15): a left call is closed at once instead, and
+    # auto_merge_window_s below joins the same code back into it.
+    rejoin_window_s: float = 0.0
+    # When a coded meeting ends, it is merged into an earlier ended meeting of the same app and
+    # code that ended no more than this long before it began.
+    auto_merge_window_s: float = 300.0
     max_start_attempts: int = 3
     max_stop_attempts: int = 3
     consent_notice: str = "consent notice shown to the call at the start"
@@ -170,7 +175,7 @@ class Engine:
             delay = self.settings.end_delay_s(meeting["platform"])
             if (now - state.last_active).total_seconds() < delay:
                 continue
-            if state.code:
+            if state.code and window > 0:
                 # The code says which call this was: wait for a rejoin before ending it.
                 gap = self.pause(meeting["id"], "left",
                                  "left the call; kept open %ds for a rejoin" % window,
@@ -485,6 +490,37 @@ class Engine:
                 if not (g["cause"] == "left" and g["started_at"] == g["ended_at"])]
         if gaps:
             self.alerts.show(meeting_id, "gap_reminder", gap_reminder_text(gaps))
+        self._auto_merge(meeting_id)
+
+    def _auto_merge(self, meeting_id: str) -> None:
+        """The same meeting code came back soon after it was left: this meeting is one call
+        with the earlier one. Merge it into the earliest, as the user's own merge would, and
+        write a refusal to the trail instead of dropping it."""
+        meeting = self.store.meeting(meeting_id)
+        code = self.store.call_code(meeting_id)
+        if meeting is None or not code or is_manual(meeting) or meeting["ended_at"] is None:
+            return
+        began = parse_ts(meeting["started_at"])
+        best, best_gap = None, None
+        for other in self.store.meetings():
+            if (other["id"] == meeting_id or other["platform"] != meeting["platform"]
+                    or other["ended_at"] is None or other["status"] == "deleted"
+                    or self.store.merged_into(other["id"]) is not None
+                    or self.store.call_code(other["id"]) != code):
+                continue
+            last_end = max(m["ended_at"] for m in [other] + self.store.parts(other["id"]))
+            gap = (began - parse_ts(last_end)).total_seconds()
+            if 0 <= gap <= self.settings.auto_merge_window_s and (
+                    best_gap is None or gap < best_gap):
+                best, best_gap = other, gap
+        if best is None:
+            return
+        try:
+            self.store.merge_meetings(best["id"], meeting_id, "automatic")
+        except (ValueError, KeyError) as e:
+            self.store.audit("meeting.auto_merge_skipped", "error", meeting_id,
+                             {"into_id": best["id"], "code": code, "error": str(e)},
+                             event_key="%s:auto_merge_skipped" % meeting_id)
 
     def _stop_orphans(self) -> None:
         """Audio must never keep recording for a meeting that is over, or that is paused."""

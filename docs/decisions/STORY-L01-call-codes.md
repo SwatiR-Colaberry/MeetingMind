@@ -127,3 +127,22 @@ call that has a `meeting.call_code` is shown as Google Meet with its code, in `h
 the Meeting Details header. The stored platform stays "other", because the open-call lookup and
 the merge check use platform and call id. Meet is the only kind of code read today. Not done:
 the Meet call title, and the "You and Remote" wording. Commit 0fb5338.
+
+## A left call closes within 20 seconds, and the same code merges by itself (2026-12-15)
+
+In the desktop verification run the user found the wait after leaving a call too long: a
+browser call stayed open 60 s after the microphone stopped, then 5 more minutes held "paused"
+in case the same code came back, and Meet itself lets a person rejoin at once. Asked which
+design to use, the user chose: the recording closes within 20 s of the microphone stopping,
+and a later recording of the same meeting code is merged into the earlier one automatically.
+- `mute_end_silence_s` is 20 s (was 60 s). A mute of more than 20 s now ends the recording;
+  the meeting code brings the call back as a part of the same meeting, so nothing is lost
+  except the muted stretch, shown as "left and rejoined: N min not recorded".
+- `rejoin_window_s` is 0: a coded call is no longer held paused; it ends like any other call.
+- `auto_merge_window_s` is 300 s: when a coded meeting ends, it is merged into an earlier ended
+  meeting of the same app and code that ended no more than 300 s before it began. The earlier
+  meeting is the one the merge page shows; a chain of rejoins merges into the first. A refused
+  merge is written to the audit trail ("meeting.auto_merge_skipped"), never dropped.
+- The merge is the same link the user makes by hand, so "Separate" undoes it.
+- Not done / to watch: the wait the user saw (about 2 minutes) was shorter than the old settings
+  add up to, so the cause is not fully explained; the next real call should be timed.

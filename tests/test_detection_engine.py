@@ -111,25 +111,26 @@ class MeetingEndTests(EngineCase):
         self.assertEqual(self.store.entries(meeting["id"], "meeting.ended")[0]["detail"]
                          .get("reason"), "no call audio and no in-call state for 5s")
 
-    def test_an_app_that_drops_the_mic_on_mute_keeps_its_call_for_60_seconds(self):
+    def test_an_app_that_drops_the_mic_on_mute_keeps_its_call_for_20_seconds(self):
         # A browser call: some call sites switch the microphone off while muted, so a mute
-        # of under a minute must not end the meeting (STORY-046 Q5).
+        # of a few seconds must not end the meeting (STORY-046 Q5). The wait was 60 s; the user
+        # cut it to 20 s on 2026-12-15 (a longer mute is rejoined by its meeting code).
         meeting = self.start_call(CallSignal("other", "b-1", "Google Chrome", in_call=True))
         self.detector.signals = []
-        self.run_for(55)
+        self.run_for(15)
         self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
         self.detector.signals = [CallSignal("other", "b-1", "Google Chrome", in_call=True)]
         self.run_for(5)                                 # unmuted: the same meeting goes on
         self.assertEqual(self.capture.state(meeting["id"]), RECORDING)
         self.detector.signals = []
-        self.run_for(60)
+        self.run_for(20)
         self.assertEqual(self.capture.state(meeting["id"]), STOPPED)
-        self.assertEqual(self.store.meeting(meeting["id"])["duration_s"], 120)
+        self.assertEqual(self.store.meeting(meeting["id"])["duration_s"], 40)
 
     def test_the_end_delay_is_per_app_and_must_be_positive(self):
         s = Settings()
         self.assertEqual([s.end_delay_s(p) for p in ("zoom", "teams", "other", "WhatsApp")],
-                         [5, 5, 60, 60])
+                         [5, 5, 20, 20])
         with self.assertRaises(ValueError):
             Settings(end_silence_s=0)
         with self.assertRaises(ValueError):

@@ -25,6 +25,9 @@ from meetingmind.store import Store, format_ts, parse_ts  # noqa: E402
 
 FIREFOX = "org.mozilla.firefox"
 X, Y = "xjb-sibj-rjd", "dcn-puue-fqj"       # the two Meet codes of the 2026-12-10 probe
+# The hold-open design (60 s end delay, then 5 minutes paused for a rejoin) is no longer the
+# default (2026-12-15) but stays a setting: these tests ask for it by name.
+HOLD = Settings(mute_end_silence_s=60.0, rejoin_window_s=300.0)
 
 
 def codes_answer(*codes, readable=True, bundle=FIREFOX):
@@ -124,9 +127,95 @@ class Call:
         return self.store.entries(event=event)
 
 
+class CloseFastAndMergeTests(unittest.TestCase):
+    """The user's decision of 2026-12-15: a left call closes within 20 s; the same code coming
+    back within 5 minutes is merged into the earlier meeting by itself."""
+
+    def test_a_left_call_is_closed_within_20_seconds_not_held_paused(self):
+        c = Call(self)
+        c.join(X)
+        c.leave(25)
+        [m] = c.meetings()
+        self.assertIsNotNone(m["ended_at"], "closed, not paused for a rejoin")
+        self.assertEqual(c.capture.state(m["id"]), STOPPED)
+
+    def test_the_same_code_back_within_5_minutes_is_merged_into_the_first_meeting(self):
+        c = Call(self)
+        c.join(X)
+        c.leave(60)
+        c.join(X)
+        c.leave(60)
+        first, second = c.meetings()
+        self.assertEqual(c.store.merged_into(second["id"]), first["id"])
+        [merged] = c.entries("meeting.merged")
+        self.assertEqual(merged["detail"]["merged_by"], "automatic")
+        self.assertEqual(merged["detail"]["codes"], [X, X])
+        self.assertGreater(merged["detail"]["away_s"], 0)
+
+    def test_a_chain_of_rejoins_merges_into_the_first_meeting(self):
+        c = Call(self)
+        for _ in range(3):
+            c.join(X)
+            c.leave(60)
+        a, b, third = c.meetings()
+        self.assertEqual(c.store.merged_into(b["id"]), a["id"])
+        self.assertEqual(c.store.merged_into(third["id"]), a["id"])
+
+    def test_a_rejoin_inside_the_20_seconds_is_still_one_recording(self):
+        c = Call(self)
+        c.join(X)
+        c.leave(10)
+        c.join(X)
+        self.assertEqual(len(c.meetings()), 1)
+        self.assertIsNone(c.meetings()[0]["ended_at"])
+
+    def test_a_different_code_is_not_merged(self):
+        c = Call(self)
+        c.join(X)
+        c.leave(60)
+        c.join(Y)
+        c.leave(60)
+        first, second = c.meetings()
+        self.assertIsNone(c.store.merged_into(second["id"]))
+        self.assertEqual(c.entries("meeting.merged"), [])
+
+    def test_the_same_code_after_more_than_5_minutes_is_a_new_meeting(self):
+        c = Call(self)
+        c.join(X)
+        c.leave(400)
+        c.join(X)
+        c.leave(60)
+        first, second = c.meetings()
+        self.assertIsNone(c.store.merged_into(second["id"]))
+
+    def test_a_meeting_without_a_code_is_never_merged(self):
+        c = Call(self)
+        c.join(None)
+        c.leave(60)
+        c.join(None)
+        c.leave(60)
+        self.assertEqual(c.entries("meeting.merged"), [])
+
+    def test_a_merge_that_is_refused_is_written_to_the_trail_not_dropped(self):
+        c = Call(self)
+        c.join(X)
+        c.leave(60)
+
+        def refuse(first_id, second_id, merged_by):
+            raise ValueError("refused for the test")
+        c.store.merge_meetings = refuse
+        c.join(X)
+        c.leave(60)
+        first, second = c.meetings()
+        self.assertIsNone(c.store.merged_into(second["id"]))
+        [skipped] = c.entries("meeting.auto_merge_skipped")
+        self.assertEqual(skipped["meeting_id"], second["id"])
+        self.assertIn("refused for the test", skipped["detail"]["error"])
+
+
 class RejoinTests(unittest.TestCase):
     def test_rejoining_the_same_code_within_5_minutes_is_one_meeting_with_a_gap(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         c.leave(120)                     # 60 s end delay, then held, paused
         [m] = c.store.open_meetings()
@@ -148,7 +237,7 @@ class RejoinTests(unittest.TestCase):
         self.assertEqual(rejoined["detail"]["away_s"], 120, "counted from when the mic stopped")
 
     def test_a_rejoin_before_the_code_is_visible_again_is_still_the_same_meeting(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         c.leave(120)
         c.join(None)                     # mic back, Meet tab not in front yet
@@ -156,7 +245,7 @@ class RejoinTests(unittest.TestCase):
         self.assertEqual(c.meetings()[0]["status"], "capturing")
 
     def test_rejoining_after_more_than_5_minutes_is_a_new_meeting_ending_when_it_was_left(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         c.leave(60)
         left_at = c.store.gaps(c.meetings()[0]["id"])[0]["started_at"]
@@ -172,7 +261,7 @@ class RejoinTests(unittest.TestCase):
         self.assertIsNone(c.meetings()[1]["ended_at"])
 
     def test_a_restart_while_waiting_for_a_rejoin_keeps_the_code_and_the_deadline(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         c.leave(90)
         mid = c.meetings()[0]["id"]
@@ -183,7 +272,7 @@ class RejoinTests(unittest.TestCase):
         self.assertEqual(engine._state(mid).code, X)
 
     def test_a_rejoin_whose_capture_will_not_restart_keeps_the_gap_open_and_says_so(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         c.leave(120)
         mid = c.meetings()[0]["id"]
@@ -219,7 +308,7 @@ class SplitTests(unittest.TestCase):
         self.assertEqual([m["ended_at"] is None for m in c.meetings()], [False, True])
 
     def test_a_different_code_after_leaving_ends_the_first_when_it_was_left(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         c.leave(90)
         left_at = c.store.gaps(c.meetings()[0]["id"])[0]["started_at"]
@@ -410,7 +499,7 @@ class WhenLeftTests(unittest.TestCase):
         test.assertLessEqual(gap, step, "%s is not within %ds of %s" % (ts, step, expected))
 
     def test_a_left_call_is_paused_from_when_the_microphone_stopped(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         stopped = self.mic_stopped(c)
         c.run(120)
@@ -420,14 +509,14 @@ class WhenLeftTests(unittest.TestCase):
         self.assertIn("began_at", paused["detail"], "the audit line says it was noticed later")
 
     def test_a_call_not_rejoined_ends_when_the_microphone_stopped(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         stopped = self.mic_stopped(c)
         c.run(400)
         self.near(self, c.meetings()[0]["ended_at"], stopped)
 
     def test_a_different_call_right_after_ends_the_first_when_its_microphone_stopped(self):
-        c = Call(self)
+        c = Call(self, HOLD)
         c.join(X)
         stopped = self.mic_stopped(c)
         c.run(10)                        # under the end delay: no pause yet
