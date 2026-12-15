@@ -1019,6 +1019,20 @@
           </div>
         </div>
       </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">70</span>
+          <span class="item-title">How should a Google Meet call in a browser be named?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">A browser call that has a Meet code is shown as &ldquo;Google Meet&rdquo; with its code, in history and in Meeting Details. The stored platform stays &ldquo;other&rdquo;.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Changing the stored platform to &ldquo;meet&rdquo; would make the data truer, but the open-call lookup and the merge check use platform and call id, so a running recording could stop being found. Deciding at display time changes no data and is undone by removing it. The cost is that the stored value and what the customer sees differ.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">Made after the Claude desktop verification run, 2026-12-15 (commit 0fb5338), on my own judgement; the user approved the change when asked to commit.</div>
+            <div class="field-label">What I'd flag if pushed</div><div class="field-value muted">Meet codes are the only codes read today, so a code means Meet. When Discord or Teams codes are added, this rule must name the kind. The call title (not just the code) is not captured.</div>
+          </div>
+        </div>
+      </details>
     </div>
     </div>
 

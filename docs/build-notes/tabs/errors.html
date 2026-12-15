@@ -1093,6 +1093,19 @@
             </div>
           </div>
         </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A Google Meet call was labelled &ldquo;browser&rdquo; in history and &ldquo;Other app&rdquo; in Meeting Details</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the Claude desktop verification run, 2026-12-15. The Meet code was read and logged (<code class="path">meeting.call_code</code>), and the leave and gap were right. But the call's platform comes from the process list, which only sees a browser, so <code class="path">history</code> said &ldquo;browser&rdquo; and the page said &ldquo;Other app&rdquo;. The run first reported it as a failed Meet detection.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A customer could not tell which call was which, and it looked as if the meeting code feature did nothing.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A browser call that has a call code is shown as Google Meet with its code, in history and in the Meeting Details header. The stored platform is unchanged, so merging and the open-call lookup behave as before. Test: <code class="path">test_a_browser_call_with_a_meet_code_is_shown_as_google_meet</code> (commit 0fb5338). Not fixed: the Meet call title is still not read; only the code is.</div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 

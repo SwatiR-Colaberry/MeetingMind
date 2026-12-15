@@ -117,3 +117,13 @@ and approved it. Lines from one speaker read as one paragraph; click a sentence 
 correct it. Editing is still a textarea per line and the text stays selectable.
 This changes the default of Q48: likely echo, and lines that are only sounds, are now hidden
 until "Show echo and noise" is ticked. Nothing is removed from the transcript.
+
+## Google Meet label after the desktop verification run (2026-12-15)
+
+A Claude desktop run joined real Meet calls in Chrome. The code was read and logged and the
+leave and gap were right, but `history` said "browser" and the page "Other app", because the
+platform comes from the process list. Decided (mine; the user approved the commit): a browser
+call that has a `meeting.call_code` is shown as Google Meet with its code, in `history` and in
+the Meeting Details header. The stored platform stays "other", because the open-call lookup and
+the merge check use platform and call id. Meet is the only kind of code read today. Not done:
+the Meet call title, and the "You and Remote" wording. Commit 0fb5338.
