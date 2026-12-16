@@ -630,6 +630,21 @@ def cmd_key_status(a, keystore=None) -> int:
     return 0 if r["ok"] else 1
 
 
+def cmd_key_backup(a, keystore=None) -> int:
+    """STORY-L03: show the recovery key once, on this terminal only."""
+    from . import key_backup
+    from .audio_store import KeyStoreError
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        return key_backup.show(a.data_dir, os.path.join(a.data_dir, "audio"),
+                               keystore or KeyringKeyStore(), store, sys.stdout, sys.stdin)
+    except KeyStoreError as e:
+        print("[MeetingMind] cannot read the key: %s" % e, file=sys.stderr)
+        return 1
+    finally:
+        store.close()
+
+
 def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
     """Meeting Details (STORY-007): open one meeting's transcript in the browser to replay
     lines and correct them. Serves until Ctrl+C, or until the page goes unused for
@@ -792,6 +807,9 @@ def main(argv=None) -> int:
     ks = sub.add_parser("key-status",
                         help="say whether the encryption key is there and opens saved files")
     ks.set_defaults(func=cmd_key_status)
+    kb = sub.add_parser("key-backup",
+                        help="show the recovery key once, on screen, to keep somewhere safe")
+    kb.set_defaults(func=cmd_key_backup)
     x = sub.add_parser("export-wav")
     x.add_argument("file")
     x.add_argument("out")
