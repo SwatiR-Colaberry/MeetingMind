@@ -10,11 +10,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.store import Store  # noqa: E402
 from meetingmind import transcript as T  # noqa: E402
+from meetingmind import transcript as _transcript_for_keys  # noqa: E402
+from meetingmind.audio_store import MemoryKeyStore as _MemoryKeys  # noqa: E402
+_transcript_for_keys.set_key_store(_MemoryKeys())   # STORY-009: transcripts are saved encrypted
 
 
 def read_json(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return json.loads(T.read_bytes(path).decode("utf-8"))   # decrypted (STORY-009)
 
 
 def seg(source, start, end, text, window=None):
@@ -168,7 +170,7 @@ class SaveTests(unittest.TestCase):
         self.assertEqual(entry["detail"]["speakers"], ["Remote", "You"])
         import hashlib
         self.assertEqual(entry["detail"]["sha256"],
-                         hashlib.sha256(Path(self.path).read_bytes()).hexdigest())
+                         hashlib.sha256(T.read_bytes(self.path)).hexdigest())
         mid, loaded = T.load(self.path)
         self.assertEqual((mid, loaded), (self.mid, T.merge(self.segs)))
 

@@ -13,7 +13,11 @@ save() writes the file aside, writes a "transcript.saved" audit line (segment co
 sha256 of the file), then moves the file into place. Saving the same content again finds the
 same audit key and adds nothing.
 
-Encryption of the saved transcript is STORY-009; this module writes plain JSON for now.
+Encryption (STORY-009, REQ-016): save() writes AES-256-GCM (transcript_crypto), never plain JSON.
+The key store is set once when the app starts (set_key_store); without one, save() refuses and
+writes nothing. load() and read_bytes() decrypt, and still read a transcript saved plain before
+encryption existed. "sha256 of the transcript" always means the sha256 of the text, not of the
+encrypted file, so it does not change when the same text is encrypted again.
 
 correct() (STORY-007, REQ-021) lets a person fix what speech-to-text got wrong. A corrected
 segment keeps what was heard as `original_text`, so a human edit and the machine's output stay
@@ -29,6 +33,8 @@ import re
 import statistics
 from dataclasses import asdict, dataclass, replace
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+from . import transcript_crypto
 
 SPEAKERS = {"microphone": "You", "system_audio": "Remote"}    # capture's source names
 FORMAT_VERSION = 1
@@ -223,6 +229,49 @@ def render_line(seg: Segment) -> str:
     return "[%s] %s: %s" % (fmt_ms(seg.start_ms), seg.speaker, seg.text)
 
 
+_KEY_STORE = None
+
+
+def set_key_store(key_store) -> None:
+    """Called once at start-up with the secure-store key (tests pass an in-memory one)."""
+    global _KEY_STORE
+    _KEY_STORE = key_store
+
+
+def use_key_store_if_unset(key_store) -> None:
+    """The app's start-up call: use the secure-store key unless one was already set (a test)."""
+    if _KEY_STORE is None:
+        set_key_store(key_store)
+
+
+def _keys():
+    if _KEY_STORE is None:
+        raise transcript_crypto.TranscriptCryptoError(
+            "no encryption key store is set, so the transcript was not written")
+    return _KEY_STORE
+
+
+def _id_in(path: str) -> str:
+    """The meeting id a transcript file belongs to: its file name up to the first dot
+    ("<id>.json", "<id>.live.json"). It is part of what the encryption authenticates."""
+    return os.path.basename(path).split(".")[0]
+
+
+def seal_for(path: str, body: bytes) -> bytes:
+    """The encrypted form of a transcript's JSON text, bound to the meeting id in `path`."""
+    return transcript_crypto.encrypt(_keys(), _id_in(path), body)
+
+
+def read_bytes(path: str) -> bytes:
+    """The transcript's JSON text, decrypted. A transcript saved before encryption existed is
+    plain JSON and is returned as it is."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    if transcript_crypto.is_encrypted(raw):
+        return transcript_crypto.decrypt(_keys(), _id_in(path), raw)
+    return raw
+
+
 def transcript_path(data_dir: str, meeting_id: str) -> str:
     return os.path.join(data_dir, "transcripts", "%s.json" % meeting_id)
 
@@ -235,12 +284,13 @@ def save(path: str, meeting_id: str, segments: Sequence[Segment], store) -> Tupl
     audit key matches, created=False, and the file is rewritten with identical bytes."""
     body = json.dumps(to_dict(meeting_id, segments), indent=1, sort_keys=True).encode("utf-8")
     digest = hashlib.sha256(body).hexdigest()
+    sealed = transcript_crypto.encrypt(_keys(), _id_in(path), body)   # before anything is stored
     os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # what was said: owner only
     with os.fdopen(fd, "wb") as f:
         os.fchmod(f.fileno(), 0o600)        # also when a stale .tmp was left with wider rights
-        f.write(body)
+        f.write(sealed)
     try:
         ordered = merge(segments)
         detail = {"path": os.path.basename(path), "sha256": digest, "segments": len(ordered),
@@ -257,8 +307,7 @@ def save(path: str, meeting_id: str, segments: Sequence[Segment], store) -> Tupl
 
 
 def load(path: str) -> Tuple[str, List[Segment]]:
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    data = json.loads(read_bytes(path).decode("utf-8"))
     return data["meeting_id"], from_dict(data)
 
 
@@ -285,8 +334,7 @@ def correct(path: str, edits: Dict[int, str], store, base_sha256: str,
     CorrectionNotSaved raised; the file on disk is unchanged."""
     if not edit_id or not isinstance(edit_id, str):
         raise TranscriptError("a correction needs an edit id")
-    with open(path, "rb") as f:
-        raw = f.read()
+    raw = read_bytes(path)
     current_sha = hashlib.sha256(raw).hexdigest()
     data = json.loads(raw.decode("utf-8"))
     meeting_id, segments = data["meeting_id"], from_dict(data)

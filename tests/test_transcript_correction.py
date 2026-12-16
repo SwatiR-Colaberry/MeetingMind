@@ -17,16 +17,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.store import Store  # noqa: E402
 from meetingmind import transcript as T  # noqa: E402
+from meetingmind import transcript as _transcript_for_keys  # noqa: E402
+from meetingmind.audio_store import MemoryKeyStore as _MemoryKeys  # noqa: E402
+_transcript_for_keys.set_key_store(_MemoryKeys())   # STORY-009: transcripts are saved encrypted
 
 
 def read_json(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return json.loads(T.read_bytes(path).decode("utf-8"))   # decrypted (STORY-009)
 
 
 def file_sha(path):
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest()
+    return hashlib.sha256(T.read_bytes(path)).hexdigest()    # of the text, not the encrypted file
 
 
 class CorrectionTests(unittest.TestCase):

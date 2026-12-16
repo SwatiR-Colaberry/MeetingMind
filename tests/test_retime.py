@@ -21,6 +21,9 @@ from meetingmind import live_transcriber, retime  # noqa: E402
 from meetingmind import transcript as T  # noqa: E402
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.store import Store  # noqa: E402
+from meetingmind import transcript as _transcript_for_keys  # noqa: E402
+from meetingmind.audio_store import MemoryKeyStore as _MemoryKeys  # noqa: E402
+_transcript_for_keys.set_key_store(_MemoryKeys())   # STORY-009: transcripts are saved encrypted
 
 # Recorded part lengths in ms: like 2026-12-08, the transcript covers only the last part.
 PARTS = {"microphone": [1000, 2000, 3000], "system_audio": [1500, 2000, 3000]}
@@ -46,7 +49,7 @@ class RetimeTests(unittest.TestCase):
                [T.make_segment("microphone", 0, 900, "so the plan is"),
                 T.make_segment("system_audio", 500, 2900, "can you here me"),
                 T.make_segment("microphone", 2000, 2950, "yes")], self.store)
-        sha = hashlib.sha256(open(self.path, "rb").read()).hexdigest()
+        sha = hashlib.sha256(T.read_bytes(self.path)).hexdigest()
         T.correct(self.path, {1: "can you hear me"}, self.store, sha, "edit-1")
         self.before = open(self.path, "rb").read()
 
@@ -76,7 +79,7 @@ class RetimeTests(unittest.TestCase):
         entry = self.store.entries(self.mid, "transcript.retimed")[0]["detail"]
         self.assertEqual(entry["shift_ms"], out["shift_ms"])
         self.assertEqual(entry["sha256_after"],
-                         hashlib.sha256(open(self.path, "rb").read()).hexdigest())
+                         hashlib.sha256(T.read_bytes(self.path)).hexdigest())
         saved = self.store.entries(self.mid, "transcript.saved")[-1]["detail"]
         self.assertEqual(saved["sha256"], entry["sha256_after"])
 

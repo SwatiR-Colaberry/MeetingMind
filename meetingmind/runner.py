@@ -767,4 +767,5 @@ def main(argv=None) -> int:
     dp.add_argument("--history", action="store_true", help="every logged change of the setting")
     dp.set_defaults(func=cmd_data_processing)
     a = p.parse_args(argv)
+    transcript.use_key_store_if_unset(KeyringKeyStore())     # STORY-009: transcripts are encrypted
     return a.func(a)

@@ -23,6 +23,9 @@ from meetingmind import live_transcriber, review_server  # noqa: E402
 from meetingmind import transcript as T  # noqa: E402
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.store import Store  # noqa: E402
+from meetingmind import transcript as _transcript_for_keys  # noqa: E402
+from meetingmind.audio_store import MemoryKeyStore as _MemoryKeys  # noqa: E402
+_transcript_for_keys.set_key_store(_MemoryKeys())   # STORY-009: transcripts are saved encrypted
 
 
 class ReviewServerTests(unittest.TestCase):
@@ -116,8 +119,8 @@ class ReviewServerTests(unittest.TestCase):
         self.assertEqual([(l["line"], l["speaker"], l["start"]) for l in data["lines"]],
                          [(0, "You", "00:00:00.100"), (1, "Remote", "00:00:00.200")])
         self.assertEqual([l["likely_echo"] for l in data["lines"]], [False, False])
-        with open(T.transcript_path(self.dir, self.mid), "rb") as f:
-            self.assertEqual(data["sha256"], hashlib.sha256(f.read()).hexdigest())
+        self.assertEqual(data["sha256"], hashlib.sha256(
+            T.read_bytes(T.transcript_path(self.dir, self.mid))).hexdigest())   # of the text
 
     def test_likely_echo_is_marked_and_the_file_is_left_as_it_was(self):
         path = T.transcript_path(self.dir, self.mid)

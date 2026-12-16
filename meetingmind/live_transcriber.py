@@ -326,6 +326,9 @@ class LiveTranscriber:
         path = live_path(self.data_dir, self.meeting_id)
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(transcript.to_dict(self.meeting_id, segments), f, indent=1, sort_keys=True)
+        body = json.dumps(transcript.to_dict(self.meeting_id, segments), indent=1,
+                          sort_keys=True).encode("utf-8")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # words: owner only
+        with os.fdopen(fd, "wb") as f:
+            f.write(transcript.seal_for(path, body))      # encrypted, like the final transcript
         os.replace(tmp, path)

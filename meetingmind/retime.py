@@ -86,10 +86,11 @@ def retime(data_dir: str, audio_dir: str, keystore, store, meeting_id: str, afte
         raise RetimeError("meeting %s is still being recorded or transcribed" % meeting_id)
     path = transcript.transcript_path(data_dir, meeting_id)
     try:
-        with open(path, "rb") as f:
-            raw = f.read()
+        raw = transcript.read_bytes(path)       # the text; the file on disk may be encrypted
     except FileNotFoundError:
         raise RetimeError("meeting %s has no saved transcript" % meeting_id)
+    except transcript.transcript_crypto.TranscriptCryptoError as e:
+        raise RetimeError("meeting %s: the transcript cannot be decrypted: %s" % (meeting_id, e))
     sha_now = hashlib.sha256(raw).hexdigest()
     segments = transcript.from_dict(json.loads(raw.decode("utf-8")))
 
@@ -114,8 +115,8 @@ def retime(data_dir: str, audio_dir: str, keystore, store, meeting_id: str, afte
         return dict(detail, result="dry run; nothing changed")
     backup = path + ".before-retime"
     if not os.path.exists(backup):
-        with open(backup + ".tmp", "wb") as f:
-            f.write(raw)
+        with open(path, "rb") as src, open(backup + ".tmp", "wb") as f:
+            f.write(src.read())                 # the file as it is on disk (still encrypted)
         os.chmod(backup + ".tmp", 0o600)
         os.replace(backup + ".tmp", backup)
     if not done:
@@ -134,6 +135,7 @@ def main(argv=None) -> int:
     p.add_argument("--data-dir", default=default_data_dir())
     p.add_argument("--dry-run", action="store_true", help="show the move, change nothing")
     a = p.parse_args(argv)
+    transcript.use_key_store_if_unset(KeyringKeyStore())
     store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
     try:
         out = retime(a.data_dir, os.path.join(a.data_dir, "audio"), KeyringKeyStore(), store,

@@ -15,6 +15,9 @@ from meetingmind import live_session, live_transcriber, transcript  # noqa: E402
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.runner import follow_live, latest_live_meeting  # noqa: E402
 from meetingmind.store import Store  # noqa: E402
+from meetingmind import transcript as _transcript_for_keys  # noqa: E402
+from meetingmind.audio_store import MemoryKeyStore as _MemoryKeys  # noqa: E402
+_transcript_for_keys.set_key_store(_MemoryKeys())   # STORY-009: transcripts are saved encrypted
 
 RATE = 16000
 

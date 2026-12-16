@@ -95,10 +95,11 @@ class ReviewServer(HTTPServer):
 
     def _read(self) -> Tuple[bytes, Dict]:
         try:
-            with open(self.path, "rb") as f:
-                raw = f.read()
+            raw = transcript.read_bytes(self.path)       # the text; the file may be encrypted
         except FileNotFoundError:
             raise ApiError(404, "no_transcript", "this meeting has no saved transcript yet")
+        except transcript.transcript_crypto.TranscriptCryptoError as e:
+            raise ApiError(500, "cannot_decrypt", "the transcript cannot be decrypted: %s" % e)
         return raw, json.loads(raw.decode("utf-8"))
 
     def _calls(self, store) -> List[Dict]:
@@ -117,10 +118,11 @@ class ReviewServer(HTTPServer):
         for call in calls:
             path = transcript.transcript_path(self.data_dir, call["id"])
             try:
-                with open(path, "rb") as f:
-                    raw = f.read()
+                raw = transcript.read_bytes(path)
             except FileNotFoundError:
                 raw = b""
+            except transcript.transcript_crypto.TranscriptCryptoError as e:
+                raise ApiError(500, "cannot_decrypt", "a part cannot be decrypted: %s" % e)
             raws.append(raw)
             segments = transcript.from_dict(json.loads(raw.decode("utf-8"))) if raw else []
             echo = transcript.likely_echo(segments)
@@ -256,8 +258,8 @@ class ReviewServer(HTTPServer):
             if not 0 <= line < len(lines):
                 raise ApiError(404, "no_line", "there is no line %d" % line)
             part, i = lines[line]["part"], lines[line]["part_line"]
-            with open(transcript.transcript_path(self.data_dir, part), "rb") as f:
-                segments = transcript.from_dict(json.loads(f.read().decode("utf-8")))
+            segments = transcript.from_dict(json.loads(transcript.read_bytes(
+                transcript.transcript_path(self.data_dir, part)).decode("utf-8")))
         else:
             part, i = self.meeting_id, line
             segments = transcript.from_dict(self._read()[1])
