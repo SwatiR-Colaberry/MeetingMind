@@ -616,6 +616,20 @@ def cmd_export_transcript(a) -> int:
     return 0
 
 
+def cmd_key_status(a, keystore=None) -> int:
+    """STORY-L03: is the encryption key there, and does it open saved files? Read-only."""
+    from . import key_status
+    from .audio_store import KeyStoreError
+    try:
+        r = key_status.check(a.data_dir, os.path.join(a.data_dir, "audio"),
+                             keystore or KeyringKeyStore())
+    except KeyStoreError as e:
+        print("[MeetingMind] cannot check the key: %s" % e, file=sys.stderr)
+        return 1
+    print("\n".join(key_status.lines(r)))
+    return 0 if r["ok"] else 1
+
+
 def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
     """Meeting Details (STORY-007): open one meeting's transcript in the browser to replay
     lines and correct them. Serves until Ctrl+C, or until the page goes unused for
@@ -775,6 +789,9 @@ def main(argv=None) -> int:
     ex.add_argument("--format", choices=("text", "json"), default="text")
     ex.add_argument("--force", action="store_true", help="replace the file if it exists")
     ex.set_defaults(func=cmd_export_transcript)
+    ks = sub.add_parser("key-status",
+                        help="say whether the encryption key is there and opens saved files")
+    ks.set_defaults(func=cmd_key_status)
     x = sub.add_parser("export-wav")
     x.add_argument("file")
     x.add_argument("out")

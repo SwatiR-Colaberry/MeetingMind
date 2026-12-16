@@ -56,6 +56,10 @@ class MemoryKeyStore:
         self.key = key
         self.creations = 0
 
+    def peek(self) -> Optional[bytes]:
+        """The key if there is one. Never creates it."""
+        return self.key
+
     def get_or_create(self) -> bytes:
         if self.key is None:
             self.key = AESGCM.generate_key(bit_length=256)
@@ -110,6 +114,20 @@ class KeyringKeyStore:
         if len(key) != 32:
             raise KeyStoreError("the stored audio key is damaged (%d bytes)" % len(key))
         return key
+
+    def peek(self) -> Optional[bytes]:
+        """The key if the secure store has one. Never creates it, so asking is harmless."""
+        with self._lock:
+            if self._cached is not None:
+                return self._cached
+            try:
+                key = self._read()
+            except KeyStoreError:
+                raise
+            except Exception as e:
+                raise KeyStoreError("cannot use the secure store for the audio key: %s" % e)
+            self._cached = key
+            return key
 
     def get_or_create(self) -> bytes:
         with self._lock:
