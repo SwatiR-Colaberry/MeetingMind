@@ -645,6 +645,24 @@ def cmd_key_backup(a, keystore=None) -> int:
         store.close()
 
 
+def cmd_key_restore(a, keystore=None, ask=None) -> int:
+    """STORY-L03: put the key back from the recovery phrase (typed, hidden)."""
+    import getpass
+    from . import key_backup
+    from .audio_store import KeyStoreError
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        return key_backup.restore(
+            a.data_dir, os.path.join(a.data_dir, "audio"), keystore or KeyringKeyStore(), store,
+            sys.stdout, sys.stdin,
+            ask or (lambda: getpass.getpass("Recovery key (typing is hidden): ")), a.replace)
+    except KeyStoreError as e:
+        print("[MeetingMind] cannot use the key store: %s" % e, file=sys.stderr)
+        return 1
+    finally:
+        store.close()
+
+
 def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
     """Meeting Details (STORY-007): open one meeting's transcript in the browser to replay
     lines and correct them. Serves until Ctrl+C, or until the page goes unused for
@@ -810,6 +828,11 @@ def main(argv=None) -> int:
     kb = sub.add_parser("key-backup",
                         help="show the recovery key once, on screen, to keep somewhere safe")
     kb.set_defaults(func=cmd_key_backup)
+    kr = sub.add_parser("key-restore",
+                        help="put the encryption key back from the recovery key")
+    kr.add_argument("--replace", action="store_true",
+                    help="replace a different key already on this Mac")
+    kr.set_defaults(func=cmd_key_restore)
     x = sub.add_parser("export-wav")
     x.add_argument("file")
     x.add_argument("out")

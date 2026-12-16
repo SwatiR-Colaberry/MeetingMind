@@ -88,3 +88,43 @@ def show(data_dir: str, audio_dir: str, key_store, store, out, inp) -> int:
     out.write(CLEAR)
     out.flush()
     return 0
+
+
+def restore(data_dir: str, audio_dir: str, key_store, store, out, inp, ask,
+            replace: bool = False) -> int:
+    """Put the key back from a recovery phrase. `ask()` returns the phrase typed by a person
+    (hidden, never an argument). The key is proved on the saved files BEFORE it is written."""
+    import sys
+    from .audio_store import MemoryKeyStore
+    if not inp.isatty():
+        print("[MeetingMind] not restored: the recovery phrase must be typed by a person at a "
+              "terminal, not piped in.", file=sys.stderr)
+        return 1
+    try:
+        key = decode(ask())
+    except KeyBackupError as e:
+        print("[MeetingMind] not restored: %s" % e, file=sys.stderr)
+        return 1
+    existing = key_store.peek()
+    if existing == key:
+        out.write("[MeetingMind] this key is already in place; nothing changed.\n")
+        return 0
+    if existing is not None and not replace:
+        print("[MeetingMind] not restored: this Mac already has a different key. Replacing it "
+              "can make what it saved unreadable. Run again with --replace if you are sure.",
+              file=sys.stderr)
+        return 1
+    proof: Dict = key_status.check(data_dir, audio_dir, MemoryKeyStore(key))
+    if not proof["ok"]:
+        print("[MeetingMind] not restored: this phrase does not open the files MeetingMind "
+              "saved. Nothing was changed. Check the phrase and try again.", file=sys.stderr)
+        print("\n".join(key_status.lines(proof)), file=sys.stderr)
+        return 1
+    store.audit("key.restored", "ok", None, {"format": PREFIX, "replaced": existing is not None})
+    key_store.put(key)
+    out.write("[MeetingMind] key restored.\n")
+    if proof["transcripts"] == key_status.NONE and proof["recordings"] == key_status.NONE:
+        out.write("[MeetingMind] not checked: there are no saved files here to prove it on.\n")
+    else:
+        out.write("\n".join(key_status.lines(proof)) + "\n")
+    return 0

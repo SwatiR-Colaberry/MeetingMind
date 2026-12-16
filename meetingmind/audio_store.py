@@ -60,6 +60,11 @@ class MemoryKeyStore:
         """The key if there is one. Never creates it."""
         return self.key
 
+    def put(self, key: bytes) -> None:
+        if len(key) != 32:
+            raise KeyStoreError("a key must be 32 bytes")
+        self.key = key
+
     def get_or_create(self) -> bytes:
         if self.key is None:
             self.key = AESGCM.generate_key(bit_length=256)
@@ -128,6 +133,24 @@ class KeyringKeyStore:
                 raise KeyStoreError("cannot use the secure store for the audio key: %s" % e)
             self._cached = key
             return key
+
+    def put(self, key: bytes) -> None:
+        """Store this exact key (restoring from a recovery phrase). Written, then read back:
+        whatever the secure store holds afterwards must be this key. Same key twice is a no-op."""
+        if len(key) != 32:
+            raise KeyStoreError("a key must be 32 bytes")
+        with self._lock:
+            try:
+                if self._read() != key:
+                    self._call(self._keyring().set_password, self.service, self.account,
+                               base64.b64encode(key).decode("ascii"))
+                    if self._read() != key:
+                        raise KeyStoreError("the secure store did not keep the restored key")
+            except KeyStoreError:
+                raise
+            except Exception as e:
+                raise KeyStoreError("cannot use the secure store for the audio key: %s" % e)
+            self._cached = key
 
     def get_or_create(self) -> bytes:
         with self._lock:

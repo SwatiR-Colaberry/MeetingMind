@@ -141,5 +141,113 @@ class ShowTests(unittest.TestCase):
                     self.assertNotIn(form, data, name)
 
 
+class RestoreTests(unittest.TestCase):
+    """STORY-L03 step 3: put the key back from the recovery phrase."""
+    OTHER = bytes(range(100, 132))
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.audio = os.path.join(self.dir, "audio")
+        self.store = Store(os.path.join(self.dir, "m.db"), FakeClock())
+        self.addCleanup(self.store.close)
+        self.addCleanup(T.set_key_store, T._KEY_STORE)
+        self.mid = self.store.detect_meeting("zoom", "call-r")[0]["id"]
+
+    def save_file(self, key=KEY):
+        T.set_key_store(MemoryKeyStore(key))
+        T.save(T.transcript_path(self.dir, self.mid), self.mid,
+               [T.make_segment("microphone", 0, 1000, "made-up words")], self.store)
+
+    def restore(self, phrase, keys, replace=False, tty=True):
+        out = Screen()
+        inp = Keyboard() if tty else io.StringIO()
+        code = B.restore(self.dir, self.audio, keys, self.store, out, inp,
+                         lambda: phrase, replace)
+        return code, out.getvalue()
+
+    def test_the_key_comes_back_and_opens_the_saved_file(self):
+        self.save_file()
+        keys = MemoryKeyStore()                       # a fresh Mac: no key
+        code, text = self.restore(B.encode(KEY), keys)
+        self.assertEqual(code, 0)
+        self.assertEqual(keys.peek(), KEY)
+        self.assertIn("opens", text)
+
+    def test_a_phrase_that_does_not_open_the_saved_files_is_refused_and_nothing_is_written(self):
+        self.save_file()
+        keys = MemoryKeyStore()
+        code, _ = self.restore(B.encode(self.OTHER), keys)
+        self.assertEqual(code, 1)
+        self.assertIsNone(keys.peek())
+
+    def test_a_mistyped_phrase_is_refused(self):
+        self.save_file()
+        keys = MemoryKeyStore()
+        bad = B.encode(KEY)[:-1] + ("A" if B.encode(KEY)[-1] != "A" else "B")
+        code, _ = self.restore(bad, keys)
+        self.assertEqual(code, 1)
+        self.assertIsNone(keys.peek())
+
+    def test_an_existing_different_key_is_not_replaced_unless_told(self):
+        self.save_file()
+        keys = MemoryKeyStore(self.OTHER)
+        code, _ = self.restore(B.encode(KEY), keys)
+        self.assertEqual(code, 1)
+        self.assertEqual(keys.peek(), self.OTHER)
+        code, _ = self.restore(B.encode(KEY), keys, replace=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(keys.peek(), KEY)
+
+    def test_running_it_twice_is_harmless(self):
+        self.save_file()
+        keys = MemoryKeyStore()
+        self.restore(B.encode(KEY), keys)
+        code, text = self.restore(B.encode(KEY), keys)
+        self.assertEqual(code, 0)
+        self.assertEqual(keys.peek(), KEY)
+        self.assertIn("already", text)
+
+    def test_with_no_saved_files_it_restores_and_says_it_could_not_check(self):
+        keys = MemoryKeyStore()
+        code, text = self.restore(B.encode(KEY), keys)
+        self.assertEqual(code, 0)
+        self.assertEqual(keys.peek(), KEY)
+        self.assertIn("not checked", text)
+
+    def test_the_phrase_is_only_asked_for_at_a_keyboard(self):
+        self.save_file()
+        keys = MemoryKeyStore()
+        code, _ = self.restore(B.encode(KEY), keys, tty=False)
+        self.assertEqual(code, 1)
+        self.assertIsNone(keys.peek())
+
+    def test_the_phrase_never_reaches_the_audit_trail_or_any_file(self):
+        self.save_file()
+        keys = MemoryKeyStore()
+        self.restore(B.encode(KEY), keys)
+        phrase = B.encode(KEY).replace("-", "")[3:]
+        for root, _d, files in os.walk(self.dir):
+            for f in files:
+                blob = open(os.path.join(root, f), "rb").read()
+                self.assertNotIn(phrase.encode(), blob)
+                self.assertNotIn(KEY, blob)
+        n = self.store._conn.execute(
+            "select count(*) from audit_entries where event='key.restored'").fetchone()[0]
+        self.assertEqual(n, 1)
+
+
+class PutTests(unittest.TestCase):
+    def test_keyring_put_writes_reads_back_and_refuses_a_bad_length(self):
+        class Fake:
+            def __init__(self): self.v = {}
+            def get_password(self, s, a): return self.v.get((s, a))
+            def set_password(self, s, a, p): self.v[(s, a)] = p
+        ks = A.KeyringKeyStore(backend=Fake())
+        ks.put(KEY)
+        self.assertEqual(ks.peek(), KEY)
+        with self.assertRaises(A.KeyStoreError):
+            ks.put(b"short")
+
+
 if __name__ == "__main__":
     unittest.main()
