@@ -92,6 +92,18 @@ class ShowTests(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("\033[H"))     # cleared after Enter
         self.assertLess(text.index(B.encode(KEY)), text.index("\033[2J"))
 
+    def test_the_screen_is_cleared_even_if_waiting_for_enter_is_interrupted(self):
+        """Review finding: Ctrl+C or end-of-input at the wait left the key on screen."""
+        self.save_files()
+
+        class Interrupted(Keyboard):
+            def readline(self, *a):
+                raise KeyboardInterrupt
+        out = Screen()
+        with self.assertRaises(KeyboardInterrupt):
+            B.show(self.dir, self.audio, self.keys, self.store, out, Interrupted())
+        self.assertTrue(out.getvalue().rstrip().endswith("\033[H"))
+
     def test_it_refuses_when_the_output_is_not_a_terminal(self):
         code, out = self.show(out=io.StringIO())              # e.g. redirected into a file
         self.assertEqual(code, 1)
@@ -235,6 +247,17 @@ class RestoreTests(unittest.TestCase):
             "select count(*) from audit_entries where event='key.restored'").fetchone()[0]
         self.assertEqual(n, 1)
 
+    def test_a_failed_write_to_the_keychain_is_not_audited_as_restored(self):
+        """Review finding: the audit said key.restored ok even when the Keychain refused."""
+        self.save_file()
+
+        class Locked(MemoryKeyStore):
+            def put(self, key):
+                raise A.KeyStoreError("the Keychain is locked")
+        with self.assertRaises(A.KeyStoreError):
+            self.restore(B.encode(KEY), Locked())
+        self.assertEqual(self.store.entries(None, "key.restored"), [])
+
 
 class PutTests(unittest.TestCase):
     def test_keyring_put_writes_reads_back_and_refuses_a_bad_length(self):
@@ -247,6 +270,64 @@ class PutTests(unittest.TestCase):
         self.assertEqual(ks.peek(), KEY)
         with self.assertRaises(A.KeyStoreError):
             ks.put(b"short")
+
+
+class KeychainFailureTests(unittest.TestCase):
+    """The Keychain is locked or a prompt is not answered: a clear message, nothing changed."""
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    class Args:
+        replace = False
+
+    def broken(self):
+        class Broken:
+            def peek(self):
+                raise A.KeyStoreError("no answer from the secure store within 1s")
+
+            def put(self, key):
+                raise A.KeyStoreError("locked")
+        return Broken()
+
+    def test_status_backup_and_restore_fail_clearly_when_the_keychain_cannot_be_read(self):
+        from contextlib import redirect_stderr
+        from meetingmind import runner
+        self.Args.data_dir = self.dir
+        for call in (lambda: runner.cmd_key_status(self.Args, keystore=self.broken()),
+                     lambda: runner.cmd_key_backup(self.Args, keystore=self.broken()),
+                     lambda: runner.cmd_key_restore(self.Args, keystore=self.broken(),
+                                                    ask=lambda: B.encode(KEY))):
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = call()
+            self.assertEqual(code, 1)
+            self.assertIn("[MeetingMind]", err.getvalue())
+
+    def test_keyring_put_that_does_not_stick_is_an_error_and_a_hung_prompt_times_out(self):
+        class Forgetful:
+            def get_password(self, s, a): return None
+            def set_password(self, s, a, p): pass
+        with self.assertRaises(A.KeyStoreError):
+            A.KeyringKeyStore(backend=Forgetful()).put(KEY)
+
+        import time
+
+        class Hung:
+            def get_password(self, s, a):
+                time.sleep(5)
+        with self.assertRaises(A.KeyStoreError):
+            A.KeyringKeyStore(backend=Hung(), timeout_s=0.2).peek()
+
+
+class NothingLeavesTheComputerTests(unittest.TestCase):
+    def test_the_key_modules_import_nothing_that_can_reach_the_network(self):
+        import re
+        banned = re.compile(r"^\s*(import|from)\s+(socket|http|urllib|requests|ssl|smtplib|ftplib)\b",
+                            re.M)
+        for name in ("key_status.py", "key_backup.py"):
+            path = os.path.join(os.path.dirname(__file__), "..", "meetingmind", name)
+            with open(path) as f:
+                self.assertIsNone(banned.search(f.read()), name)
 
 
 if __name__ == "__main__":

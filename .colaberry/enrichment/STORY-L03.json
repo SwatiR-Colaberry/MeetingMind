@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L03",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-16T21:00:00Z",
+  "sourceCommitSha": "e94373c4f2c2a43d1fc184ab657cbc09e8e1252b",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "Three commands: key-status (is the key present and does it open the oldest and newest saved transcript and recording), key-backup (shows a recovery phrase once, on a terminal only), key-restore (puts the key back from a hidden-prompt phrase, proved on saved files before writing).",
+      "evidence": "meetingmind/key_backup.py"
+    },
+    {
+      "dimension": "data",
+      "value": "Recovery phrase format MM1- plus 64 base32 characters: the 32-byte key and an 8-byte SHA-256 checksum, so a mistyped phrase is refused.",
+      "evidence": "meetingmind/key_backup.py"
+    },
+    {
+      "dimension": "behaviour",
+      "value": "The audit trail records key.backup_shown and key.restored with the format only; the key never reaches a file, log or audit line, and the key modules import no network library.",
+      "evidence": "tests/test_key_backup.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The status, backup and restore commands use a non-creating peek of the Keychain, never get_or_create.",
+      "rationale": "A key made during a check would be a new key that cannot open earlier files, hiding the loss.",
+      "evidence": "docs/decisions/STORY-L03-key-backup.md"
+    },
+    {
+      "statement": "The recovery key is shown only on a terminal, once, then the screen and scrollback are cleared; it is refused when output is redirected.",
+      "rationale": "A key written to a file, log or history would defeat keeping it off the Mac.",
+      "evidence": "docs/decisions/STORY-L03-key-backup.md"
+    },
+    {
+      "statement": "Restore refuses a different existing key unless --replace, and proves the phrase on a saved file before writing.",
+      "rationale": "Replacing a key can orphan saved data; a phrase that opens nothing would only add a second wrong key.",
+      "evidence": "docs/decisions/STORY-L03-key-backup.md"
+    },
+    {
+      "statement": "The restored-key audit line is written after the Keychain write succeeds, and the screen is cleared even if the wait for Enter is interrupted.",
+      "rationale": "Found in the close-out review and proven by tests: a locked Keychain left an audit line saying restored, and Ctrl+C left the key on screen.",
+      "evidence": "tests/test_key_backup.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Where the user keeps the phrase, whether to remind them, and whether to use iCloud Keychain sync are not decided.",
+      "evidence": "docs/decisions/STORY-L03-key-backup.md"
+    },
+    {
+      "statement": "Status and restore prove the key on only the oldest and newest saved transcript and recording, not every file.",
+      "evidence": "meetingmind/key_status.py"
+    },
+    {
+      "statement": "The commands are for the builder; there is no in-app backup button yet.",
+      "evidence": "docs/decisions/STORY-L03-key-backup.md"
+    }
+  ]
+}

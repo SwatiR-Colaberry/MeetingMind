@@ -84,9 +84,11 @@ def show(data_dir: str, audio_dir: str, key_store, store, out, inp) -> int:
     out.write("\n" + WARNING + "\n    " + encode(key) + "\n\nPress Enter when you have stored it; "
               "the screen is then cleared.\n")
     out.flush()
-    inp.readline()
-    out.write(CLEAR)
-    out.flush()
+    try:
+        inp.readline()
+    finally:                                # Ctrl+C or end of input must not leave the key showing
+        out.write(CLEAR)
+        out.flush()
     return 0
 
 
@@ -120,8 +122,8 @@ def restore(data_dir: str, audio_dir: str, key_store, store, out, inp, ask,
               "saved. Nothing was changed. Check the phrase and try again.", file=sys.stderr)
         print("\n".join(key_status.lines(proof)), file=sys.stderr)
         return 1
+    key_store.put(key)                      # audited only once the Keychain really holds it
     store.audit("key.restored", "ok", None, {"format": PREFIX, "replaced": existing is not None})
-    key_store.put(key)
     out.write("[MeetingMind] key restored.\n")
     if proof["transcripts"] == key_status.NONE and proof["recordings"] == key_status.NONE:
         out.write("[MeetingMind] not checked: there are no saved files here to prove it on.\n")

@@ -7,7 +7,7 @@ As a user whose recordings and transcripts are encrypted, I want a way to keep a
 **Blocked by:** STORY-009
 **Local story:** like STORY-L01, it lives only in this repo (the portal cap is 50). It is not in
 `.colaberry/plan.json` or `progress.json`.
-**Status:** planned. Nothing is built.
+**Status:** built and closed 2026-12-16 (three commands: `key-status`, `key-backup`, `key-restore`). Three open questions below are still the user's to decide.
 
 ## Why this story exists
 
@@ -51,11 +51,11 @@ The user asked for it to be written up as its own story (2026-12-16).
 
 ## Acceptance — your stop condition
 
-- [ ] Given a key exists, when I ask for the status, then it says the key is present and opens a saved transcript and a saved recording, and the key is not shown
-- [ ] Given a key exists, when I ask for a recovery key, then it is shown once on screen with a warning, and it is not written to any file, log or audit line
-- [ ] Given the Keychain item is gone, when I restore with my recovery key, then an existing transcript and recording open again
-- [ ] Given I mistype the recovery key, when I restore, then it is refused and nothing changes; and given a different key already exists, it is refused unless I say replace
-- [ ] Trust: the key never appears in the audit trail, the logs or the Build Notes, and nothing is sent outside this computer
+- [x] Given a key exists, when I ask for the status, then it says the key is present and opens a saved transcript and a saved recording, and the key is not shown
+- [x] Given a key exists, when I ask for a recovery key, then it is shown once on screen with a warning, and it is not written to any file, log or audit line
+- [x] Given the Keychain item is gone, when I restore with my recovery key, then an existing transcript and recording open again
+- [x] Given I mistype the recovery key, when I restore, then it is refused and nothing changes; and given a different key already exists, it is refused unless I say replace
+- [x] Trust: the key never appears in the audit trail, the logs or the Build Notes, and nothing is sent outside this computer
 
 ## Open questions for the user
 

@@ -357,9 +357,12 @@ Fulfilled by: STORY-022
 
 ### REQ-016 — Safety · must
 
-The system must encrypt stored transcripts and audio recordings.
+The system must encrypt stored transcripts and audio recordings. The user must be able to keep a
+copy of the encryption key off the Mac and restore it, so a lost Keychain, a wiped Mac or a new
+computer does not make every saved meeting unreadable. The key is never written to a file, log or
+audit line, and nothing about it leaves the computer.
 
-Fulfilled by: STORY-009
+Fulfilled by: STORY-009, STORY-L03 (local)
 
 ### REQ-017 — Safety · must
 
