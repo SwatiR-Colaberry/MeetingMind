@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump new" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump new" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1023,7 +1023,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="errors-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state">Closed 2026-12-11 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span></div>
@@ -1142,6 +1142,92 @@
               <div class="field-label err-label">What happened</div><div class="field-value">Found by the close-out review, 2026-12-15. <code class="path">merge_meetings</code> wrote the reason &ldquo;the user merged two meetings of one call&rdquo; whatever <code class="path">merged_by</code> said, so an automatic merge was logged as a person&rsquo;s act. Shown by a test that failed first.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The trust criterion says every merge is logged with its reason. A wrong reason is worse than none: it blames a person for what the app did.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The reason is &ldquo;the same meeting code came back within the rejoin window&rdquo; for <code class="path">merged_by = automatic</code> and unchanged for the user (commit 7b6c805), with a test.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+        <div class="group-head" id="errors-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Two readers opened the transcript file directly and broke once it was encrypted</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while checking the work, 2026-12-16. <code class="path">retime</code> and the review page read the file themselves, so the first encrypted save would have made them fail. Several tests that hashed the raw file broke the same way.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A transcript that cannot be opened is as bad as one that is lost: Meeting Details and the retime tool would have stopped working on every new meeting.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The user approved fixing them in this story. Both now read through <code class="path">transcript.read_bytes</code>, the tests hash the decrypted text, and the repo was never left red (the readers were committed together with the encrypted save).</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The live working copy was still written in plain text</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found while checking, 2026-12-16: after saves were encrypted, the <code class="path">.live.json</code> copy written during the call still held the words in plain.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The words sat unencrypted on disk for the whole call, which is the thing this story exists to stop.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A failing test first (<code class="path">LiveCopyTests</code>), then <code class="path">_write_live</code> writes the encrypted bytes with owner-only rights.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Saving did not prove that its encrypted bytes could be read back</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The review found that <code class="path">save()</code> stored whatever the encryption returned. The migration command already checked, the save did not.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The third failure path, &ldquo;encryption causes data corruption&rdquo;, would have been silent: a bad seal replaces a good transcript and nobody knows until it is opened.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A failing test first (the encryption made to return damaged bytes): <code class="path">save()</code> now decrypts the result and compares it with the original, refuses on a difference, and leaves the earlier file and no stray temporary file.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The export could overwrite a file the user owns, and a missing folder gave a raw error</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The review found that <code class="path">export-transcript</code> wrote its temporary file as <code class="path">&lt;target&gt;.export.tmp</code> and truncated it, and that a target in a folder that does not exist ended in a traceback.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A file the user already had under that name would have been destroyed without a word; the traceback told them nothing.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Two failing tests first. The temporary file is now a private, uniquely named file beside the target, and a folder that cannot be written is an <code class="path">ExportError</code> that says so, with no audit line.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The data-processing list still said transcripts were not encrypted</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The review found <code class="path">data_processing.py</code> (and so the menu bar page and <code class="path">docs/DATA_PROCESSING.md</code>) still said &ldquo;Not encrypted yet: plain JSON&rdquo;.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">REQ-067 forbids a misleading statement about protection, and this one was now wrong in the user&rsquo;s own disfavour.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A failing test first, then the line says AES-256-GCM, names the Keychain, and states the temporary-file limit; the document was regenerated, and a test already fails if they differ.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker gap">!</span>
+            <span class="item-title">The wrong-key paths of the review page and retime had no test</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label gap-label">What happened</div><div class="field-value">The review found that the <code class="path">cannot_decrypt</code> reply and the retime error for a wrong key were written but never tested.</div>
+              <div class="field-label gap-label">Why it mattered</div><div class="field-value muted">The second failure path, &ldquo;data is accessed without decryption&rdquo;, needs a proof that it fails loudly. The code was already right; the tests passed on first run.</div>
+              <div class="field-label gap-label">How it was fixed</div><div class="field-value muted">One test each (a different key makes the page reply 500 <code class="path">cannot_decrypt</code> with no words in it; retime stops and leaves the file untouched).</div>
             </div>
           </div>
         </details>

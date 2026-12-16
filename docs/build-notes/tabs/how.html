@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">627 / 627 passing</span>
+        <span class="pill">664 / 664 passing</span>
       </div>
-      <p class="explain">Latest run, 2026-12-15, at the STORY-L01 close-out of the 20&nbsp;s change (commits 61d2111, 7b6c805): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>564 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, after the Google Meet label fix (commit 0fb5338): 63 and 555 passed. Before that, on 2026-12-14, after the Meeting Details redesign (commit b907602): 63 and 554 passed. Before that, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, 2026-12-16, at the STORY-009 close-out (commits 4883b2a, c547afd): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>601 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-15, at the STORY-L01 close-out of the 20&nbsp;s change (commits 61d2111, 7b6c805): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>564 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, after the Google Meet label fix (commit 0fb5338): 63 and 555 passed. Before that, on 2026-12-14, after the Meeting Details redesign (commit b907602): 63 and 554 passed. Before that, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump new" data-target="how-sL01">L01</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sL01">L01</button><button type="button" class="jump new" data-target="how-s009">009</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1568,7 +1568,7 @@ flowchart TD
       </div>
     </div>
 
-    <div class="group-head" id="how-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="how-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state">Closed 2026-12-11 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span></div>
@@ -1665,6 +1665,82 @@ The user approved the commit after being asked to check Play and the page.</div>
 <span class="k">✔</span> a left call closes within 20 s
 whole suite 564 passed, 2 skipped; node 63 passed; the scan is clean
 Timed once on a real Meet call after restarting the app: the microphone stopped 22:54:33, the meeting ended 22:55:08 (35 s; the call&rsquo;s audio stayed active about 14 s). The user kept the 20 s delay. The merge was then tried on a real rejoin of the same code (214 s away): history showed &ldquo;+ rejoined 4 min later&rdquo;, the trail said merged by automatic, and Meeting Details showed &ldquo;Left and rejoined: 4 min not recorded&rdquo;; a second run with spoken sentences (84 s away) showed both sentences in order around the break line, and Separate and Combine by hand both worked (Tests A and E). Test D (another tab in front) was not done.</div>
+      </div>
+    </div>
+
+        <div class="group-head" id="how-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  S["&lt;b&gt;Transcript saved&lt;/b&gt;&lt;br/&gt;the words, as JSON"]
+  E["&lt;b&gt;Encrypted&lt;/b&gt;&lt;br/&gt;AES-256-GCM, key from the Keychain"]
+  V["&lt;b&gt;Read back and compared&lt;/b&gt;&lt;br/&gt;stored only if identical"]
+  F["&lt;b&gt;File on disk&lt;/b&gt;&lt;br/&gt;starts MMT1, no readable words"]
+  O["&lt;b&gt;Opened with the key&lt;/b&gt;&lt;br/&gt;Meeting Details, corrections, live view"]
+  X["&lt;b&gt;Wrong key or changed file&lt;/b&gt;&lt;br/&gt;refused with a clear error"]
+  S --&gt; E
+  E --&gt; V
+  V --&gt; F
+  F --&gt; O
+  F --&gt; X
+  class O good
+  class X bad
+  class F accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 150" role="img" aria-label="A saved transcript is encrypted with AES-256-GCM, read back and compared, and only then stored; the file on disk shows no words. Opened with the key it shows the words; with a wrong key or a changed file it is refused.">
+          <defs><marker id="arrow-s009" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+          <rect x="10" y="10" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Transcript saved</text>
+          <text x="20" y="48" font-size="9.5" class="diagram-eg">the words, as JSON</text>
+          <rect x="260" y="10" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="270" y="32" font-size="11">Encrypted, read back</text>
+          <text x="270" y="48" font-size="9.5" class="diagram-eg">AES-256-GCM, compared</text>
+          <line x1="210" y1="35" x2="258" y2="35" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s009)"></line>
+          <rect x="10" y="90" width="220" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="20" y="112" font-size="11" class="diagram-accent-text">File on disk starts MMT1</text>
+          <text x="20" y="128" font-size="9.5" class="diagram-eg">no readable words</text>
+          <rect x="250" y="90" width="220" height="50" rx="4" class="diagram-good"></rect>
+          <text x="260" y="112" font-size="11" class="diagram-good-text">Opened with the key</text>
+          <text x="260" y="128" font-size="9.5" class="diagram-eg">the words are shown</text>
+          <rect x="490" y="90" width="220" height="50" rx="4" class="diagram-bad"></rect>
+          <text x="500" y="112" font-size="11" class="diagram-bad-text">Wrong key or changed file</text>
+          <text x="500" y="128" font-size="9.5" class="diagram-eg">refused, clear error</text>
+          <line x1="320" y1="60" x2="120" y2="88" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s009)"></line>
+          <line x1="120" y1="115" x2="248" y2="115" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-s009)"></line>
+          <line x1="120" y1="140" x2="600" y2="140" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3"></line>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>When a transcript is saved, its JSON text is encrypted with AES-256-GCM. The key is the one the audio already uses, kept in the macOS Keychain; the meeting id is part of what is authenticated, so a file copied under another meeting&rsquo;s name is refused. With no key store set, saving stops with an error before anything is written (the user chose this, Architecture 72).</li>
+        <li>The encrypted bytes are decrypted again and compared with the original. Only an identical result is stored; the old file, if any, stays as it was otherwise.</li>
+        <li>The file is written aside with owner-only rights, the <code class="path">transcript.saved</code> audit line is written (its hash is of the plain text), and the file is moved into place. It starts with <code class="path">MMT1</code>.</li>
+        <li>Every reader (Meeting Details, corrections, retime, the live view, History) goes through one function that decrypts. A transcript saved before encryption is plain JSON and is still read as it is, until the migration converts it. The live working copy is encrypted too.</li>
+        <li>Audio recordings were already encrypted, one second at a time with AES-256-GCM (files start <code class="path">MMAUD1</code>); that is unchanged, and all 91 of the user&rsquo;s recordings were checked.</li>
+        <li><code class="path">python3 -m meetingmind encrypt-transcripts</code> converts older transcripts (a dry run unless <code class="path">--apply</code>; each file is decrypted again and compared before it replaces the plain one). <code class="path">export-transcript MEETING_ID FILE</code> writes one meeting as plain text or JSON, outside the data folder, never over an existing file without <code class="path">--force</code>, with a warning that the copy is not encrypted.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">3 of 3 criteria claimed &middot; 38 new tests &middot; checked on the real data</span>
+        </div>
+        <p class="explain">Demo with made-up data, 2026-12-16 (a scratch folder and an in-memory key; no real meeting was used):</p>
+        <div class="log"><span class="k">✔</span> 1 transcript on disk starts: b&#39;MMT1&#39; | words visible: False
+<span class="k">✔</span> 2 audio on disk starts: b&#39;MMAUD1&#39; | audio bytes visible: False
+<span class="k">✔</span> 3a with the key: made-up: the budget is forty thousand
+<span class="k">✔</span> 3b wrong key refused: TranscriptCryptoError
+<span class="k">✔</span> 3c audio, wrong key refused: AudioIntegrityError
+<span class="k">✔</span> 3d no key store, save refused: TranscriptCryptoError</div>
+        <p class="explain"><strong>On the user&rsquo;s real data, 2026-12-16.</strong> After a plain backup copy, <code class="path">encrypt-transcripts --apply</code> converted 41 files (40 transcripts and one <code class="path">.before-retime</code> copy), 0 failed; a second run converted none. All 40 transcripts decrypt to exactly the bytes of the backup, 91 of 91 audio files start with the encryption marker, and the user opened an old Zoom meeting in Meeting Details and saw its text. The same run showed sentences cut off at the end of conversations; that was already in the transcripts, and is not caused by encryption (Architecture 77).</p>
+        <div class="log">whole suite 601 passed, 2 skipped; node 63 passed; the scan is clean
+Not checked: a fresh Mac with no Keychain key yet, and a live call recorded after the change (the code paths are tested, the real app was not run through a new call).</div>
       </div>
     </div>
 

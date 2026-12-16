@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump new" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump new" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -930,7 +930,7 @@
       </details>
     </div>
 
-    <div class="group-head" id="architecture-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="architecture-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state">Closed 2026-12-11 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span></div>
@@ -1044,6 +1044,98 @@
             <div class="field-label">The tradeoff</div><div class="field-value muted">Holding the call open kept one meeting and one transcript, but the user waited minutes after every call. Closing fast means a mute longer than 20&nbsp;s now ends the recording and the unmuted call starts a new meeting, which is then merged: the muted stretch is not recorded, and each return shows the &ldquo;detected a call&rdquo; notice again. Merging by code needs the code to have been seen; without it the meetings stay separate.</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user, 2026-12-15, in the desktop verification run: the wait is too long, make it at most 20&nbsp;s, and merge when the code is the same. Asked whether a later same-code call should merge by itself or only stay open for 20&nbsp;s, the user chose to merge by code, and to make the change after the test run. Built the same day (commit 61d2111; review fixes 7b6c805).</div>
             <div class="field-label">What I&rsquo;d flag if pushed</div><div class="field-value muted">Timed once on a real call, 2026-12-15: the recording closed 35&nbsp;s after the microphone stopped, because the call&rsquo;s audio stayed active about 14&nbsp;s (most likely the Meet tab&rsquo;s audio output; not confirmed) and then the 20&nbsp;s ran. Cutting the browser delay to 5&nbsp;s would give about 19&nbsp;s but split more on a long mute; the user chose to keep 20&nbsp;s. The automatic merge was tried on one real rejoin (214&nbsp;s away) and showed &ldquo;Left and rejoined: 4 min not recorded&rdquo;; a second real run with spoken sentences (84&nbsp;s away) showed both sentences in order around the break line, and Separate and Combine by hand both worked. A failed merge is written to the trail as <code class="path">meeting.auto_merge_skipped</code>, not dropped.</div>
+          </div>
+        </div>
+      </details>
+    </div>
+    </div>
+
+        <div class="group-head" id="architecture-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
+    <div class="rows">
+      <details class="item">
+        <summary>
+          <span class="item-marker">72</span>
+          <span class="item-title">How does the code that saves a transcript get its key?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">The key store is set once when the app starts, and saving fails closed: with none set it writes nothing and raises an error. Tests set an in-memory key first.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">The other ways handed the key to every save and read call separately (the exact wording of those two options was not kept). Setting it once means a forgotten call site cannot quietly write a plain transcript; the cost is that eight test files had to set a key first.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user chose this option (A), 2026-12-16 (<code class="path">docs/decisions/STORY-009-encryption.md</code>).</div>
+            <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">It is a module-level setting: a new program entry point that forgets to set it fails on its first save, loudly, instead of writing plain text.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">73</span>
+          <span class="item-title">Two readers broke when files became encrypted. Fix them in this story?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes. <code class="path">retime</code> and the review page now read through one function that decrypts, and a wrong key is a clear error.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Leaving them for later would have kept the story smaller but left Meeting Details and retime broken for every new meeting.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user said yes, 2026-12-16.</div>
+            <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Any future reader of a transcript file must use <code class="path">transcript.read_bytes</code>; reading the file directly returns encrypted bytes.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">74</span>
+          <span class="item-title">Does this work with other transcript apps, and is it standard practice?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No: other tools cannot read an encrypted transcript. Encrypting stored meeting text is standard for cloud and enterprise products and less common for local-first apps, which often keep plain files. The way out is <code class="path">export-transcript</code>, which writes a plain copy only when asked.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Plain files are easy to use anywhere but defeat REQ-016; encrypted files protect a copied or stolen folder but need MeetingMind to read them.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user chose to go ahead with the encryption and the export command, 2026-12-16.</div>
+            <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">A plain copy made by <code class="path">export-transcript</code> is unprotected; the command says so each time.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">75</span>
+          <span class="item-title">Convert the transcripts that already exist?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">Yes, with a one-time command, a dry run unless <code class="path">--apply</code>, each file decrypted again and compared before it replaces the plain one. Run on 2026-12-16 after a plain backup: 41 files, 0 failed, a second run converted none.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Converting silently on upgrade would be simpler but changes the user&rsquo;s real data without asking; leaving them plain keeps 41 meetings unprotected.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user said &ldquo;yes, go ahead&rdquo; after seeing the dry run (41 to convert), 2026-12-16.</div>
+            <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The plain backup in the user&rsquo;s Documents folder is unencrypted until they delete it.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">76</span>
+          <span class="item-title">&ldquo;What key do I enter? I am not even sure what I need to enter.&rdquo;</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">None. The key is made once and kept in the Keychain; the audio already used it, so it was reused, not recreated. If macOS asks anything, it is for the Mac login password, to unlock the Keychain; click Always Allow. A prompt left unanswered for 2 minutes stops the command with an error and changes nothing. It ran with no prompt.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">A password the user must remember would be one more thing to lose; the Keychain keeps it without a prompt for the same user.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user asked this before going ahead, 2026-12-16; nothing to decide.</div>
+            <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">There is no key backup: if the Keychain item is lost, the data is lost. A key backup is not built.</div>
+          </div>
+        </div>
+      </details>
+      <details class="item">
+        <summary>
+          <span class="item-marker">77</span>
+          <span class="item-title">In Meeting Details the sentences are cut off at the end of the conversations. Is that the encryption?</span>
+        </summary>
+        <div class="item-body">
+          <div class="fields">
+            <div class="field-label">Answer</div><div class="field-value">No. All 40 encrypted transcripts decrypt to exactly the bytes of the plain backup, so the text was already like that; it comes from how the audio is split for speech-to-text. This is not part of this story.</div>
+            <div class="field-label">The tradeoff</div><div class="field-value muted">Fixing it here would mix two changes; keeping it out keeps the encryption change provably neutral.</div>
+            <div class="field-label">Decision</div><div class="field-value muted">The user agreed to finish this story first, 2026-12-16; it is to be written up as its own story.</div>
+            <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">It looks as if the same words are also picked up on both You and Remote at the start of the call; the Show echo and noise box is how the app handles that. Neither has been investigated yet.</div>
           </div>
         </div>
       </details>

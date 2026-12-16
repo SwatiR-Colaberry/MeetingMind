@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump new" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump new" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -215,7 +215,7 @@
         <div class="filerow"><div class="fpath">meetingmind/mac_capture.py</div><div class="fdesc">An <code class="path">on_audio</code> listener called with each chunk after it is written encrypted; a listener that fails is logged and recording carries on.</div></div>
         <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc"><code class="path">run</code> and <code class="path">record</code> transcribe live and wait for the save before exiting; new command <code class="path">live</code>; <code class="path">delete</code> shows and removes transcript files.</div></div>
         <div class="filerow"><div class="fpath">meetingmind/delete_meeting.py</div><div class="fdesc">Also removes the meeting's transcript, live copy and half-written files, checks they are gone, names them in the audit line (a STORY-020 file, changed with the user's agreement).</div></div>
-        <div class="filerow"><div class="fpath">meetingmind/data_processing.py</div><div class="fdesc">Transcripts are now a built, local flow: whisper on this computer, where they are stored, not encrypted yet, removed by delete.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/data_processing.py</div><div class="fdesc">Transcripts are now a built, local flow: whisper on this computer, where they are stored, removed by delete (encrypted since STORY-009, 2026-12-16).</div></div>
         <div class="filerow"><div class="fpath">docs/DATA_PROCESSING.md</div><div class="fdesc">Regenerated from the list.</div></div>
         <div class="filerow"><div class="fpath">scripts/demo_story006.sh</div><div class="fdesc">New. The real-app demo without anyone talking: makes two voices, records, shows the live view, prints the saved transcript and its audit lines, in a separate data folder.</div></div>
         <div class="filerow"><div class="fpath">docs/demo/STORY-006-demo.md</div><div class="fdesc">New. The demo's dialogue, steps, expected transcript and what to do if it goes wrong.</div></div>
@@ -326,7 +326,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state new">Newest &middot; closed 2026-12-11 &middot; 6/6 claimed</span></div>
+    <div class="group-head" id="files-sL01"><span class="gh-id">STORY-L01</span><span class="gh-title">Tell calls apart: a rejoined call stays one meeting, a different call is a new one</span><span class="gh-state">Closed 2026-12-11 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell calls apart: a rejoined call stays one meeting, a different call is a new one</h3><span class="story-id">STORY-L01</span></div>
@@ -353,6 +353,25 @@
         <div class="filerow"><div class="fpath">tests/test_call_codes.py, tests/test_detection_engine.py</div><div class="fdesc">Changed 2026-12-15. A new class of 9 tests (closes within 20&nbsp;s, merges by code, a chain, a rejoin inside 20&nbsp;s, a different code, after 5 minutes, no code, a refused merge, a dismissed call); the older hold-open tests now ask for it by name; the two end-delay tests say 20&nbsp;s.</div></div>
         <div class="filerow"><div class="fpath">scripts/demo_story_l01.py</div><div class="fdesc">New 2026-12-15. A short demo that prints one line per acceptance criterion on a fake clock with made-up codes; no real call.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-L01-call-codes.md, docs/REQUIREMENTS.md, docs/stories/STORY-L01.md, .colaberry/enrichment/STORY-L01.json</div><div class="fdesc">Changed 2026-12-15. The decision, the two requirement notes (the 20&nbsp;s end and the automatic merge), the story&rsquo;s first criterion and a note, and the enrichment decisions and limits.</div></div>
+      </div>
+    </div>
+
+        <div class="group-head" id="files-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/transcript_crypto.py</div><div class="fdesc">New. AES-256-GCM for transcript bytes: the MMT1 marker, a fresh nonce, the meeting id authenticated; refuses plain text, truncated data, a wrong key and a wrong meeting.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/transcript.py</div><div class="fdesc"><code class="path">save()</code> encrypts first and proves the result reads back; <code class="path">read_bytes</code>, <code class="path">load</code> and <code class="path">correct</code> decrypt; the key store is set once at start-up and saving fails closed without it.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_transcriber.py</div><div class="fdesc">The live working copy is written encrypted, owner only.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/retime.py, review_server.py</div><div class="fdesc">Read transcripts through <code class="path">read_bytes</code>; a wrong key is a <code class="path">RetimeError</code> or a <code class="path">cannot_decrypt</code> reply, never an empty page.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">Sets the Keychain key store at start-up; adds the <code class="path">encrypt-transcripts</code> and <code class="path">export-transcript</code> commands.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/encrypt_existing.py</div><div class="fdesc">New. The one-time conversion: dry run by default, decrypt-equals-original check, one audit line per file, skips files written in the last 2 minutes.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/export_transcript.py</div><div class="fdesc">New. Writes one meeting as plain text or JSON on request: outside the data folder, owner only, never over an existing file without <code class="path">--force</code>, audited without the path.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/data_processing.py, docs/DATA_PROCESSING.md</div><div class="fdesc">Transcripts are now described as encrypted, with the temporary-file limit; the document is regenerated from the list.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_transcript_crypto.py, test_encrypt_existing.py, test_export_transcript.py</div><div class="fdesc">New. 15, 7 and 13 tests: round trip, wrong key, no key, tampering, wrong meeting, the live copy, the migration and its failures, every export refusal.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_review_server.py, test_retime.py, test_data_processing.py</div><div class="fdesc">One new test each: the wrong key is refused loudly in the review page and in retime; the data list does not say &ldquo;not encrypted&rdquo;. Eight older test files now set an in-memory key store first.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-009-encryption.md, docs/stories/STORY-009.md, .colaberry/progress.json, .colaberry/enrichment/STORY-009.json</div><div class="fdesc">The user&rsquo;s questions and the limits; the criteria ticked; the claim and its evidence.</div></div>
       </div>
     </div>
 
