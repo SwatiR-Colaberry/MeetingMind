@@ -32,10 +32,15 @@ As a user reading a transcript of a call with several people, I want each person
 - Two people talk at once or sound alike: keep both lines in time order; never merge them silently.
 - A rename is saved twice or the page is closed half way: no duplicate, no half-saved name.
 
-## Open questions for the user
+## Decisions (2026-12-16, made with the user)
 
-- Which diarizer (a local library, nothing sent out), and is installing it acceptable?
-- Is remembering a voice across calls ever wanted? It needs stored voiceprints, a privacy decision.
+- **No voiceprints across calls.** Labels and names live inside one meeting only. Remembering a
+  voice later is a separate story and a privacy decision of its own.
+- **Diarizer: a local, offline one with no account or token** (first choice: sherpa-onnx; pyannote
+  is the fallback, but it needs a Hugging Face token and PyTorch). Nothing is sent outside this
+  computer. Install it only after a read-only trial on one recorded meeting with made-up or
+  consented audio, and ask before installing.
+- **Order:** Voice 1 / Voice 2 first, rename in Meeting Details second, names from the call window last.
 
 ## Acceptance — your stop condition
 
