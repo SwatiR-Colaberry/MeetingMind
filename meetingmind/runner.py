@@ -599,6 +599,23 @@ def cmd_encrypt_transcripts(a) -> int:
     return 1 if r["failed"] else 0
 
 
+def cmd_export_transcript(a) -> int:
+    """STORY-009: write one meeting's transcript to a plain, UNENCRYPTED file the user chose."""
+    from . import export_transcript
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        r = export_transcript.run(a.data_dir, store, a.meeting_id, a.out, a.format, a.force)
+    except export_transcript.ExportError as e:
+        print("[MeetingMind] not exported: %s" % e, file=sys.stderr)
+        return 1
+    finally:
+        store.close()
+    print("[MeetingMind] wrote %d line(s) to %s" % (r["segments"], a.out))
+    print("  WARNING: this copy is NOT encrypted. Anyone who can open that file can read the "
+          "meeting. Delete it when you are done.")
+    return 0
+
+
 def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
     """Meeting Details (STORY-007): open one meeting's transcript in the browser to replay
     lines and correct them. Serves until Ctrl+C, or until the page goes unused for
@@ -751,6 +768,13 @@ def main(argv=None) -> int:
                        help="encrypt transcripts saved before encryption existed (dry run by default)")
     e.add_argument("--apply", action="store_true", help="really encrypt them")
     e.set_defaults(func=cmd_encrypt_transcripts)
+    ex = sub.add_parser("export-transcript",
+                        help="write one meeting's transcript to a plain, unencrypted file")
+    ex.add_argument("meeting_id")
+    ex.add_argument("out", help="where to write it (outside MeetingMind's data folder)")
+    ex.add_argument("--format", choices=("text", "json"), default="text")
+    ex.add_argument("--force", action="store_true", help="replace the file if it exists")
+    ex.set_defaults(func=cmd_export_transcript)
     x = sub.add_parser("export-wav")
     x.add_argument("file")
     x.add_argument("out")
