@@ -577,6 +577,28 @@ def _positive_minutes(value: str) -> float:
     return minutes
 
 
+def cmd_encrypt_transcripts(a) -> int:
+    """STORY-009: encrypt transcripts saved before encryption existed. Dry run unless --apply."""
+    import time
+    from . import encrypt_existing
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        r = encrypt_existing.run(a.data_dir, store, a.apply, time.time())
+    finally:
+        store.close()
+    verb = "encrypted" if a.apply else "would encrypt"
+    print("[MeetingMind] %s %d transcript(s); %d already encrypted; %d left alone; %d failed"
+          % (verb, r["converted"] if a.apply else r["would_convert"], r["already_encrypted"],
+             len(r["skipped"]), len(r["failed"])))
+    for s in r["skipped"]:
+        print("  left alone: %s (%s)" % (s["file"], s["why"]))
+    for f in r["failed"]:
+        print("  FAILED: %s (%s); the plain file is unchanged" % (f["file"], f["error"]))
+    if not a.apply and r["would_convert"]:
+        print("  Nothing was changed. Run again with --apply to encrypt them.")
+    return 1 if r["failed"] else 0
+
+
 def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
     """Meeting Details (STORY-007): open one meeting's transcript in the browser to replay
     lines and correct them. Serves until Ctrl+C, or until the page goes unused for
@@ -725,6 +747,10 @@ def main(argv=None) -> int:
     q.add_argument("--request", action="store_true", help="show the macOS prompts")
     q.add_argument("--json", action="store_true", help="one JSON line (for the menu-bar app)")
     q.set_defaults(func=cmd_permissions)
+    e = sub.add_parser("encrypt-transcripts",
+                       help="encrypt transcripts saved before encryption existed (dry run by default)")
+    e.add_argument("--apply", action="store_true", help="really encrypt them")
+    e.set_defaults(func=cmd_encrypt_transcripts)
     x = sub.add_parser("export-wav")
     x.add_argument("file")
     x.add_argument("out")
