@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-009",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-16T21:00:00Z",
+  "sourceCommitSha": "4883b2af5fefba4c9cb6663940cd87e199cdf140",
+  "factProposals": [
+    {
+      "dimension": "data",
+      "value": "Saved transcripts are AES-256-GCM encrypted (file starts MMT1, then a 12-byte nonce); the meeting id is authenticated, so a transcript copied under another meeting's name is refused. Audio recordings were already encrypted with the same Keychain key.",
+      "evidence": "meetingmind/transcript_crypto.py"
+    },
+    {
+      "dimension": "behaviour",
+      "value": "Saving a transcript fails closed (writes nothing) when no key store is set, and the encrypted bytes are proved to decrypt back to the original before they are stored.",
+      "evidence": "meetingmind/transcript.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "encrypt-transcripts converts transcripts saved before encryption (dry run unless --apply, decrypt-equals-original check, one audit line per file, safe to repeat). export-transcript writes one meeting as plain text or JSON to a chosen place outside the data folder, with a warning, never overwriting without --force.",
+      "evidence": "meetingmind/encrypt_existing.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The key store is set once at app start and saving fails closed without it.",
+      "rationale": "A forgotten call site cannot quietly write a plain transcript.",
+      "evidence": "docs/decisions/STORY-009-encryption.md"
+    },
+    {
+      "statement": "Readers that opened the file directly (retime, review page) were fixed in this story, and a wrong key is a clear error.",
+      "rationale": "No empty page or half-done move when a transcript cannot be decrypted.",
+      "evidence": "docs/decisions/STORY-009-encryption.md"
+    },
+    {
+      "statement": "Encrypted transcripts cannot be read by other tools; the way out is the export-transcript command, on request.",
+      "rationale": "REQ-016 says must encrypt; local-first apps often keep plain files, but a copy only when asked keeps the stored data protected.",
+      "evidence": "docs/decisions/STORY-009-encryption.md"
+    },
+    {
+      "statement": "Existing transcripts are converted by a one-time command after a plain backup, not silently on upgrade.",
+      "rationale": "A change to the user's real data needs their go-ahead.",
+      "evidence": "docs/decisions/STORY-009-encryption.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Speech-to-text briefly writes a plain WAV and JSON to a private temp folder that is deleted afterwards.",
+      "evidence": "docs/decisions/STORY-009-encryption.md"
+    },
+    {
+      "statement": "Losing the Keychain key makes every transcript and recording unreadable; there is no key backup.",
+      "evidence": "docs/decisions/STORY-009-encryption.md"
+    },
+    {
+      "statement": "export-transcript checks that the target does not exist and then replaces it; a file created in the same instant by another program could be overwritten.",
+      "evidence": "meetingmind/export_transcript.py"
+    }
+  ]
+}

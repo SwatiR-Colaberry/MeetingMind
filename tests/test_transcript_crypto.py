@@ -75,6 +75,20 @@ class SavedTranscriptTests(unittest.TestCase):
         T.set_key_store(self.keys)
         self.addCleanup(self.store.close)
 
+    def test_a_seal_that_does_not_decrypt_back_is_never_stored(self):
+        """STORY-009 failure path: encryption must not corrupt. Bytes that do not read back
+        as the original are refused, and the earlier file is untouched."""
+        T.save(self.path, self.mid, self.segs, self.store)
+        good = open(self.path, "rb").read()
+        real = T.transcript_crypto.encrypt
+        T.transcript_crypto.encrypt = lambda keys, mid, body: real(keys, mid, body[:-3])
+        self.addCleanup(setattr, T.transcript_crypto, "encrypt", real)
+        more = self.segs + [T.make_segment("microphone", 2000, 3000, "and one more thing")]
+        with self.assertRaises(T.transcript_crypto.TranscriptCryptoError):
+            T.save(self.path, self.mid, more, self.store)
+        self.assertEqual(open(self.path, "rb").read(), good)
+        self.assertFalse(os.path.exists(self.path + ".tmp"))
+
     def test_a_saved_transcript_is_encrypted_on_disk_and_loads_back(self):
         T.save(self.path, self.mid, self.segs, self.store)
         raw = open(self.path, "rb").read()

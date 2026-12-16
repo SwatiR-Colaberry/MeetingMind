@@ -285,6 +285,9 @@ def save(path: str, meeting_id: str, segments: Sequence[Segment], store) -> Tupl
     body = json.dumps(to_dict(meeting_id, segments), indent=1, sort_keys=True).encode("utf-8")
     digest = hashlib.sha256(body).hexdigest()
     sealed = transcript_crypto.encrypt(_keys(), _id_in(path), body)   # before anything is stored
+    if transcript_crypto.decrypt(_keys(), _id_in(path), sealed) != body:
+        raise transcript_crypto.TranscriptCryptoError(    # never store what cannot be read back
+            "the encrypted transcript did not read back as the original, so it was not written")
     os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # what was said: owner only

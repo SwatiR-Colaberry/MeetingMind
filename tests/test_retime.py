@@ -101,6 +101,14 @@ class RetimeTests(unittest.TestCase):
         self.assertEqual(out["shift_ms"], {"microphone": 3000, "system_audio": 3500})
         self.assertEqual(min(s.start_ms for s in self.lines()), 3000)
 
+    def test_a_transcript_the_key_cannot_open_is_refused_and_left_alone(self):
+        """STORY-009: no half-done move when the transcript cannot be decrypted."""
+        self.addCleanup(T.set_key_store, T._KEY_STORE)
+        T.set_key_store(A.MemoryKeyStore())                 # not the key it was saved with
+        with self.assertRaisesRegex(retime.RetimeError, "decrypt"):
+            self.run_retime()
+        self.assertEqual(open(self.path, "rb").read(), self.before)
+
     def test_a_move_past_the_recorded_audio_is_refused(self):
         for bad, why in ((3, "recording part"), (0, "1 or more")):
             with self.subTest(after_part=bad):

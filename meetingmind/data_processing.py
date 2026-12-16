@@ -73,8 +73,9 @@ FLOWS: List[Dict] = [
                 "with the meeting by `delete`, and when you say a call was not a meeting.",
      "stored": "<data dir>/transcripts/<meeting_id>.json (and <meeting_id>.live.json while "
                "the meeting is being transcribed)",
-     "protection": "Not encrypted yet: plain JSON readable by your user account. Encryption "
-                   "is STORY-009."},
+     "protection": "Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. While "
+                   "speech-to-text runs, the words and audio of that moment are briefly in a "
+                   "private temporary folder on this computer, deleted afterwards."},
     {"id": "transcript-review", "data": "Transcript and the audio of one line, shown in your "
                                          "browser (Meeting Details)",
      "where": LOCAL, "destination": None, "status": BUILT,

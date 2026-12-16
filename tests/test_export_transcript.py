@@ -92,6 +92,18 @@ class ExportTranscriptTests(unittest.TestCase):
         with self.assertRaises(X.ExportError):
             self.export(out=os.path.join(self.dir, "transcripts", "copy.txt"))
 
+    def test_a_file_the_user_already_has_beside_it_is_never_overwritten(self):
+        beside = self.out + ".export.tmp"
+        with open(beside, "w") as f:
+            f.write("my own file")
+        self.export()
+        self.assertEqual(open(beside).read(), "my own file")
+
+    def test_a_folder_that_does_not_exist_is_a_clear_error(self):
+        with self.assertRaises(X.ExportError):
+            self.export(out=os.path.join(self.out_dir, "nope", "export.txt"))
+        self.assertEqual(self.store.entries(self.mid, "transcript.exported"), [])
+
     def test_an_unknown_format_is_refused(self):
         with self.assertRaises(X.ExportError):
             self.export(fmt="pdf")

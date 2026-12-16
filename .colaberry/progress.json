@@ -530,21 +530,36 @@
       "criteria": [
         {
           "text": "Given a transcript is saved, when it is stored, then it is encrypted using the specified encryption protocol.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given an audio recording is saved, when it is stored, then it is encrypted using the specified encryption protocol.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: Given encrypted data, when accessed, then it requires decryption keys for access.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/transcript_crypto.py",
+        "meetingmind/transcript.py",
+        "meetingmind/live_transcriber.py",
+        "meetingmind/retime.py",
+        "meetingmind/review_server.py",
+        "meetingmind/runner.py",
+        "meetingmind/encrypt_existing.py",
+        "meetingmind/export_transcript.py"
+      ],
+      "tests_added": [
+        "tests/test_transcript_crypto.py",
+        "tests/test_encrypt_existing.py",
+        "tests/test_export_transcript.py",
+        "tests/test_review_server.py",
+        "tests/test_retime.py"
+      ],
+      "notes": "Transcripts are AES-256-GCM encrypted on save (format MMT1, key from the Keychain, shared with the audio); audio was already encrypted (91 of 91 real files checked). Checked: round trip, wrong key, no key store, tampering, wrong meeting id, live copy, retime and review page errors, one-time migration of 41 real files (decrypt equals the plain backup, 40 of 40), export-transcript. 601 Python and 63 Node tests pass, secrets scan clean. Not handled: speech-to-text briefly writes a plain temp copy; no backup of the Keychain key; export overwrite race. Not checked: a fresh Mac with no Keychain key, and the app running a live call after the change.",
+      "updated_at": "2026-12-16T21:00:00Z",
       "verification": {
         "state": "not_started",
         "criteria_passed": 0,

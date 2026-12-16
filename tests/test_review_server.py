@@ -73,6 +73,16 @@ class ReviewServerTests(unittest.TestCase):
             return r.status, json.loads(raw), r
         return r.status, raw, r
 
+    def test_a_transcript_the_key_cannot_open_is_refused_loudly(self):
+        """STORY-009: the wrong key must give a clear error, never an empty or partial page."""
+        previous = T._KEY_STORE
+        self.addCleanup(T.set_key_store, previous)
+        T.set_key_store(A.MemoryKeyStore())                 # not the key it was saved with
+        status, body, _ = self.call("GET", "/api/transcript")
+        self.assertEqual(status, 500)
+        self.assertEqual(body["error"], "cannot_decrypt")
+        self.assertNotIn("forty", json.dumps(body))
+
     def entries(self, event):
         store = Store(self.db, FakeClock())
         try:

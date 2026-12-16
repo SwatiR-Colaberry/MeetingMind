@@ -26,6 +26,12 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 class FlowListTest(unittest.TestCase):
+    def test_transcripts_are_described_as_encrypted_because_they_are(self):
+        """STORY-009: REQ-067, the list must not say 'not encrypted' about stored transcripts."""
+        row = [f for f in dp.check() if f["id"] == "transcription"][0]
+        self.assertIn("AES-256-GCM", row["protection"])
+        self.assertNotIn("Not encrypted", row["protection"])
+
     def test_the_shipped_list_follows_the_rules(self):
         flows = dp.check()
         self.assertTrue({f["where"] for f in flows} <= {dp.LOCAL, dp.EXTERNAL})

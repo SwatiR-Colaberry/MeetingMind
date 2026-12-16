@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import tempfile
 from typing import Dict
 
 from . import transcript
@@ -55,9 +56,12 @@ def run(data_dir: str, store, meeting_id: str, out: str, fmt: str = "text",
     else:
         body = ("\n".join(transcript.render_line(s) for s in segments) + "\n").encode("utf-8")
     sha = hashlib.sha256(body).hexdigest()
-    tmp = out + ".export.tmp"
     try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        # a private, uniquely named file beside the target: never a name the user might own
+        fd, tmp = tempfile.mkstemp(prefix=".mm-export-", dir=os.path.dirname(os.path.abspath(out)))
+    except OSError as e:
+        raise ExportError("cannot write there: %s" % e.strerror)
+    try:
         with os.fdopen(fd, "wb") as f:
             f.write(body)
             f.flush()
