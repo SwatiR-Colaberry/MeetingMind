@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump new" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump new" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1050,7 +1050,7 @@
     </div>
     </div>
 
-        <div class="group-head" id="architecture-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+        <div class="group-head" id="architecture-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state">Closed 2026-12-16 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
@@ -1139,6 +1139,112 @@
           </div>
         </div>
       </details>
+    </div>
+    </div>
+
+        <div class="group-head" id="architecture-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">78</span>
+            <span class="item-title">Write the key-loss risk up as its own story?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Yes: STORY-L03, a local story (the portal&rsquo;s cap of 50 is full), planned beside STORY-L04.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Leaving it as a known limit of STORY-009 would have kept that story small but left the data one deleted Keychain item from gone.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">The user asked for it to become a story, 2026-12-16 (<code class="path">docs/decisions/STORY-L03-key-backup.md</code>).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">REQ-016 now says key loss is part of encrypting; REQUIREMENTS.md was widened to match.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">79</span>
+            <span class="item-title">&ldquo;Why does it ask for a key?&rdquo; What would the user enter?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">In normal use nothing: the key is made once and kept in the Keychain, and the app reads it itself. Only <code class="path">key-restore</code> asks for the phrase, on the day the Keychain item is lost.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Asking for the key every time would be safer against a stolen unlocked Mac but unusable for a background recorder.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Explained to the user, 2026-12-16; they ran <code class="path">key-backup</code> themselves and have a phrase. (The question&rsquo;s exact wording was not kept.)</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Backup is optional safety; nothing breaks if it is never done, until the key is lost.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">80</span>
+            <span class="item-title">How is the key written down: words, or characters with a checksum?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value"><code class="path">MM1-</code> plus 64 characters in groups of four (base32: A-Z and 2-7, no 0/O or 1/I mix-ups) holding the 32-byte key and an 8-byte checksum. A mistyped phrase is caught instead of restoring a wrong key; case, spaces and dashes are ignored.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A word list is easier to read aloud but needs a list to ship and test; characters are plain and unambiguous.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Built as proposed in the story and kept by the user, 2026-12-16.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Writing 64 characters by hand is error-prone; the checksum makes a slip a refusal, not a silent wrong key.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">81</span>
+            <span class="item-title">Where may the recovery key appear?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Only on a terminal, once, with a warning; never in a file, the log, the audit trail or a command argument. <code class="path">key-backup</code> refuses when output is redirected or no person is at the keyboard and clears the screen and scrollback afterwards. The audit trail records that it was shown, never the key; <code class="path">key-restore</code> reads the phrase at a hidden prompt.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Saving it to a file would be convenient and would defeat the purpose of keeping it off the Mac.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Built as proposed, 2026-12-16; tests look for the key in every file in the data folder and every audit line.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The terminal&rsquo;s own scrollback cannot be guaranteed on every terminal program; the warning says not to do this while sharing the screen.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">82</span>
+            <span class="item-title">What if a key already exists when restoring?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Refused unless <code class="path">--replace</code>, because replacing it can orphan what it saved. The same key twice is a no-op. Before writing, the phrase is proved by opening a saved file; one that opens nothing is refused.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Always overwriting is simpler but a wrong phrase could destroy access to the data the current key opens.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Built as proposed, 2026-12-16.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">With no saved files there is nothing to prove it on; it restores and says it could not check.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">83</span>
+            <span class="item-title">Should the check and backup commands create a key if none exists?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No. They use a read-only <code class="path">peek()</code>. Recording still uses <code class="path">get_or_create</code>, which silently makes a new key if the item is lost.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Creating one in a check would hide the loss by making a key that opens nothing saved before.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Chosen while building step 1, 2026-12-16; <code class="path">get_or_create</code> was left as STORY-009 had it.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">If the item is lost and a recording is made before restoring, a new key exists and restore needs <code class="path">--replace</code>.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">84</span>
+            <span class="item-title">Where does the user keep the phrase, should the app remind them, and should iCloud Keychain sync be used instead?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Not decided. The command can only show the phrase; a password manager, paper or both is the user&rsquo;s choice.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A reminder helps until a phrase has been shown but adds a notice. iCloud Keychain would back the key up with no phrase but puts it with Apple, a privacy decision of its own.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Left open for the user, 2026-12-16. A friendly in-app backup button is suggested as a later step.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Until this is decided, only the user&rsquo;s own copy of the phrase protects against key loss.</div>
+              </div>
+          </div>
+        </details>
     </div>
     </div>
 

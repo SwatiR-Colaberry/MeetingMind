@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">664 / 664 passing</span>
+        <span class="pill">700 / 700 passing</span>
       </div>
-      <p class="explain">Latest run, 2026-12-16, at the STORY-009 close-out (commits 4883b2a, c547afd): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>601 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-15, at the STORY-L01 close-out of the 20&nbsp;s change (commits 61d2111, 7b6c805): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>564 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, after the Google Meet label fix (commit 0fb5338): 63 and 555 passed. Before that, on 2026-12-14, after the Meeting Details redesign (commit b907602): 63 and 554 passed. Before that, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, 2026-12-16, at the STORY-L03 close-out (commits 7fb52d0 and the three before it): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>637 passed</strong>, 2 skipped (36 new, 5 of them from the close-out review); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-16, at the STORY-009 close-out (commits 4883b2a, c547afd): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>601 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-15, at the STORY-L01 close-out of the 20&nbsp;s change (commits 61d2111, 7b6c805): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>564 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, after the Google Meet label fix (commit 0fb5338): 63 and 555 passed. Before that, on 2026-12-14, after the Meeting Details redesign (commit b907602): 63 and 554 passed. Before that, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sL01">L01</button><button type="button" class="jump new" data-target="how-s009">009</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sL01">L01</button><button type="button" class="jump" data-target="how-s009">009</button><button type="button" class="jump new" data-target="how-sL03">L03</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1668,7 +1668,7 @@ Timed once on a real Meet call after restarting the app: the microphone stopped 
       </div>
     </div>
 
-        <div class="group-head" id="how-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+        <div class="group-head" id="how-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state">Closed 2026-12-16 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
@@ -1741,6 +1741,84 @@ flowchart TD
         <p class="explain"><strong>On the user&rsquo;s real data, 2026-12-16.</strong> After a plain backup copy, <code class="path">encrypt-transcripts --apply</code> converted 41 files (40 transcripts and one <code class="path">.before-retime</code> copy), 0 failed; a second run converted none. All 40 transcripts decrypt to exactly the bytes of the backup, 91 of 91 audio files start with the encryption marker, and the user opened an old Zoom meeting in Meeting Details and saw its text. The same run showed sentences cut off at the end of conversations; that was already in the transcripts, and is not caused by encryption (Architecture 77).</p>
         <div class="log">whole suite 601 passed, 2 skipped; node 63 passed; the scan is clean
 Not checked: a fresh Mac with no Keychain key yet, and a live call recorded after the change (the code paths are tested, the real app was not run through a new call).</div>
+      </div>
+    </div>
+
+        <div class="group-head" id="how-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  K["&lt;b&gt;The key&lt;/b&gt;&lt;br/&gt;only in the Keychain"]
+  C["&lt;b&gt;key-status&lt;/b&gt;&lt;br/&gt;does it open saved files?"]
+  B["&lt;b&gt;key-backup&lt;/b&gt;&lt;br/&gt;phrase shown once, screen cleared"]
+  P["&lt;b&gt;Recovery phrase&lt;/b&gt;&lt;br/&gt;kept by the user, off this Mac"]
+  R["&lt;b&gt;key-restore&lt;/b&gt;&lt;br/&gt;checksum, then proved on a saved file"]
+  X["&lt;b&gt;Refused&lt;/b&gt;&lt;br/&gt;mistyped, different key, or opens nothing"]
+  K --&gt; C
+  C --&gt; B
+  B --&gt; P
+  P --&gt; R
+  R --&gt; K
+  R --&gt; X
+  class K accent
+  class P good
+  class X bad
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 150" role="img" aria-label="The key lives in the Keychain. key-status checks it opens saved files, key-backup shows a recovery phrase once, the user keeps it off the Mac, and key-restore checks it and puts the key back; a mistyped phrase, a different key or a phrase that opens nothing is refused.">
+          <defs><marker id="arrow-sL03" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+          <rect x="10" y="10" width="200" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="20" y="32" font-size="11" class="diagram-accent-text">The key (Keychain)</text>
+          <text x="20" y="48" font-size="9.5" class="diagram-eg">key-status: opens saved files?</text>
+          <rect x="260" y="10" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="270" y="32" font-size="11">key-backup</text>
+          <text x="270" y="48" font-size="9.5" class="diagram-eg">phrase shown once, cleared</text>
+          <rect x="510" y="10" width="200" height="50" rx="4" class="diagram-good"></rect>
+          <text x="520" y="32" font-size="11" class="diagram-good-text">Recovery phrase</text>
+          <text x="520" y="48" font-size="9.5" class="diagram-eg">kept by the user, off this Mac</text>
+          <rect x="260" y="90" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="270" y="112" font-size="11">key-restore</text>
+          <text x="270" y="128" font-size="9.5" class="diagram-eg">checksum, proved on a file</text>
+          <rect x="510" y="90" width="200" height="50" rx="4" class="diagram-bad"></rect>
+          <text x="520" y="112" font-size="11" class="diagram-bad-text">Refused</text>
+          <text x="520" y="128" font-size="9.5" class="diagram-eg">nothing changed</text>
+          <line x1="210" y1="35" x2="258" y2="35" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL03)"></line>
+          <line x1="460" y1="35" x2="508" y2="35" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL03)"></line>
+          <line x1="560" y1="60" x2="440" y2="90" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL03)"></line>
+          <line x1="260" y1="115" x2="130" y2="62" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL03)"></line>
+          <line x1="460" y1="115" x2="508" y2="115" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-sL03)"></line>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li><code class="path">python3 -m meetingmind key-status</code> reads the key without ever creating one, then tries the oldest and newest saved transcript and recording with it and says <em>opens</em>, <em>does not open</em>, <em>could not be read</em> or <em>none saved yet</em>. It never shows the key.</li>
+        <li><code class="path">key-backup</code> needs a person at a terminal (it refuses if output is redirected or input is piped), refuses if the key does not open the saved files (a wrong key is not worth keeping), writes the audit line <code class="path">key.backup_shown</code> (format only), then shows <code class="path">MM1-</code> plus 64 characters with a warning. After Enter the screen and scrollback are cleared, also if the wait is interrupted.</li>
+        <li>The phrase is the 32-byte key plus an 8-byte checksum in base32, in groups of four. Case, spaces and dashes are ignored when it is typed back.</li>
+        <li><code class="path">key-restore</code> asks for the phrase at a hidden prompt (never as an argument) and checks the checksum. A mistyped, short or foreign phrase is refused.</li>
+        <li>If the same key is already in the Keychain it says so and changes nothing. If a different key is there it refuses unless <code class="path">--replace</code> is given.</li>
+        <li>The phrase is proved by opening a saved transcript and recording with it, before anything is written. Then the key is written to the Keychain, read back, and only then is <code class="path">key.restored</code> audited. With no saved files it says it could not check.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">5 of 5 criteria claimed &middot; 36 new tests &middot; checked on the real Keychain</span>
+        </div>
+        <p class="explain">Demo with made-up data, 2026-12-16 (a scratch folder and an in-memory key; no real key or meeting was used):</p>
+        <div class="log"><span class="k">✔</span> 1 status: key present in the Keychain; saved transcripts: opens; recordings: none saved yet to check
+<span class="k">✔</span> 2 shown once with a warning: True | screen cleared after: True | audit: key.backup_shown, format MM1 only (no key)
+<span class="k">✔</span> 3 restore into an empty Keychain: exit 0, &quot;key restored&quot;
+<span class="k">✔</span> 4 mistyped phrase: refused, exit 1, nothing written
+<span class="k">✔</span> 4b a different key already exists: refused, exit 1, key unchanged
+<span class="k">✔</span> 5 the key modules import no network library; the key is in no file, log or audit line (tests)</div>
+        <p class="explain"><strong>On the user&rsquo;s real Mac, 2026-12-16.</strong> <code class="path">key-status</code>: key present, transcripts and recordings open. The user ran <code class="path">key-backup</code> themselves; the audit trail has one <code class="path">key.backup_shown</code> line and the phrase was not seen in this session. The close-out review found two bugs (the key left on screen if interrupted; a restored line audited before the write), each fixed with a test that failed first.</p>
+        <div class="log">whole suite 637 passed, 2 skipped; node 63 passed; the scan is clean
+Not checked: <code class="path">key-restore</code> on the real Keychain (it would replace the real key; it was tried on made-up data only), and a restore on a different Mac.</div>
       </div>
     </div>
 

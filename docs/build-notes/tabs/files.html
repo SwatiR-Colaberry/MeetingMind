@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump new" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump new" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -356,7 +356,7 @@
       </div>
     </div>
 
-        <div class="group-head" id="files-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+        <div class="group-head" id="files-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state">Closed 2026-12-16 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
@@ -372,6 +372,20 @@
         <div class="filerow"><div class="fpath">tests/test_transcript_crypto.py, test_encrypt_existing.py, test_export_transcript.py</div><div class="fdesc">New. 15, 7 and 13 tests: round trip, wrong key, no key, tampering, wrong meeting, the live copy, the migration and its failures, every export refusal.</div></div>
         <div class="filerow"><div class="fpath">tests/test_review_server.py, test_retime.py, test_data_processing.py</div><div class="fdesc">One new test each: the wrong key is refused loudly in the review page and in retime; the data list does not say &ldquo;not encrypted&rdquo;. Eight older test files now set an in-memory key store first.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-009-encryption.md, docs/stories/STORY-009.md, .colaberry/progress.json, .colaberry/enrichment/STORY-009.json</div><div class="fdesc">The user&rsquo;s questions and the limits; the criteria ticked; the claim and its evidence.</div></div>
+      </div>
+    </div>
+
+        <div class="group-head" id="files-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/key_status.py</div><div class="fdesc">New. Says whether the key is present and opens the oldest and newest saved transcript and recording (opens, does not open, unreadable, none to check). Never creates a key, never prints it.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/key_backup.py</div><div class="fdesc">New. The <code class="path">MM1-</code> recovery phrase (key plus 8-byte checksum, base32), <code class="path">show()</code> on a terminal only with the screen cleared after, and <code class="path">restore()</code> with the checks. Changed at close-out: the screen is cleared even if the wait is interrupted, and the restored audit line follows the Keychain write.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/audio_store.py</div><div class="fdesc"><code class="path">peek()</code> (the key if there is one, never creates it) and <code class="path">put()</code> (written, read back, same key twice is a no-op) on both key stores.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">The <code class="path">key-status</code>, <code class="path">key-backup</code> and <code class="path">key-restore</code> commands; a Keychain error is a clear message and exit 1.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_key_status.py, tests/test_key_backup.py</div><div class="fdesc">New. 36 tests: the phrase round trip and checksum, shown once and cleared, refused when redirected or piped, the key in no file or audit line, restore proved before writing, a wrong or different key refused, Keychain failures, no network imports.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-L03-key-backup.md, docs/stories/STORY-L03.md, docs/REQUIREMENTS.md, docs/STORIES.md, docs/TRACEABILITY.md, .colaberry/enrichment/STORY-L03.json</div><div class="fdesc">The questions and answers, the criteria ticked, REQ-016 widened to cover key loss, the story and traceability lines, and the enrichment facts, decisions and limits.</div></div>
       </div>
     </div>
 

@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump new" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump new" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1148,7 +1148,7 @@
       </div>
     </div>
 
-        <div class="group-head" id="errors-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 3/3 claimed</span></div>
+        <div class="group-head" id="errors-s009"><span class="gh-id">STORY-009</span><span class="gh-title">Encrypt what is stored: transcripts are unreadable without the key, audio already was</span><span class="gh-state">Closed 2026-12-16 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Encrypt what is stored: transcripts are unreadable without the key, audio already was</h3><span class="story-id">STORY-009</span></div>
@@ -1229,6 +1229,53 @@
               <div class="field-label gap-label">Why it mattered</div><div class="field-value muted">The second failure path, &ldquo;data is accessed without decryption&rdquo;, needs a proof that it fails loudly. The code was already right; the tests passed on first run.</div>
               <div class="field-label gap-label">How it was fixed</div><div class="field-value muted">One test each (a different key makes the page reply 500 <code class="path">cannot_decrypt</code> with no words in it; retime stops and leaves the file untouched).</div>
             </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+        <div class="group-head" id="errors-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The recovery key stayed on the screen if the wait for Enter was interrupted</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, 2026-12-16 and proven by a test that failed first. <code class="path">key-backup</code> showed the phrase, waited for Enter, then cleared the screen. Ctrl+C or end of input at the wait skipped the clear.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The whole point of showing the key once is that it does not stay. An interrupted command left it on the screen and in the scrollback.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The clear now runs in a <code class="path">finally</code>. Test: <code class="path">test_the_screen_is_cleared_even_if_waiting_for_enter_is_interrupted</code>.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A failed restore could leave an audit line saying the key was restored</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, 2026-12-16 and proven by a test that failed first. <code class="path">key-restore</code> wrote <code class="path">key.restored ok</code> before writing to the Keychain. A locked Keychain raised an error afterwards and the trail still said it worked.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The audit trail is the record of what happened to the key. A false &ldquo;restored&rdquo; could make someone believe the data was recoverable.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The Keychain write (which reads the key back) now comes first and the audit line follows. Test: <code class="path">test_a_failed_write_to_the_keychain_is_not_audited_as_restored</code>.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Three failure paths had no test</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The review found handling code for a locked Keychain, a write the Keychain did not keep, and a prompt nobody answers, plus the claim that nothing leaves the computer, but no test for any of them.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A criterion with code and no test is a gap, not a pass.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Tests added: all three commands print a clear message and return 1 when the Keychain cannot be read; <code class="path">put</code> that does not stick is an error; a hung Keychain call times out; the key modules import no network library. They passed at once, so the code was already right.</div>
+              </div>
           </div>
         </details>
       </div>
