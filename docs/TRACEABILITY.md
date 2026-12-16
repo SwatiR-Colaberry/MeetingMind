@@ -8,7 +8,7 @@ none, because it is context rather than work.
 |---|---|---|---|
 | REQ-001 | Functional | must | STORY-001, STORY-059, STORY-L01 (local) |
 | REQ-002 | Functional | must | STORY-001, STORY-059 |
-| REQ-003 | Functional | must | STORY-006 |
+| REQ-003 | Functional | must | STORY-006, STORY-L04 (local, planned) |
 | REQ-004 | Functional | must | STORY-006, STORY-L02 (local, planned) |
 | REQ-005 | Functional | must | STORY-003 |
 | REQ-006 | Functional | must | STORY-046 |
@@ -21,7 +21,7 @@ none, because it is context rather than work.
 | REQ-013 | Functional | must | STORY-023 |
 | REQ-014 | Functional | must | STORY-024 |
 | REQ-015 | Safety | must | STORY-022 |
-| REQ-016 | Safety | must | STORY-009 |
+| REQ-016 | Safety | must | STORY-009, STORY-L03 (local, planned) |
 | REQ-017 | Safety | must | STORY-020 |
 | REQ-018 | Safety | must | STORY-001, STORY-059 |
 | REQ-019 | Safety | must | STORY-004 |
