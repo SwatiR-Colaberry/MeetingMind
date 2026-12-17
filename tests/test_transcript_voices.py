@@ -104,3 +104,38 @@ class CheckSpeakers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CallAudioCarriesYourVoice(unittest.TestCase):
+    """A call-audio line that repeats a You line is marked as echo; You always stays visible."""
+    def lines(self):
+        return [make_segment("microphone", 0, 2000, "initial three tasks"),
+                remote(100, 2100, "the initial three tasks", "Voice 1"),
+                remote(9000, 12000, "have you got any further details on the research", "Voice 2"),
+                make_segment("microphone", 13000, 15000, "the research is continuing for now")]
+
+    def test_a_copy_of_you_is_marked_and_you_and_other_people_are_not(self):
+        self.assertEqual(T.likely_echo(self.lines()), [False, True, False, False])
+
+    def test_order_does_not_matter_and_nothing_is_removed(self):
+        a = self.lines()
+        b = list(reversed(a))
+        self.assertEqual(T.likely_echo(b), list(reversed(T.likely_echo(a))))
+        self.assertEqual(len(a), 4)
+
+    def test_short_lines_and_far_apart_lines_are_not_called_echo(self):
+        segs = [make_segment("microphone", 0, 500, "Yes."), remote(100, 600, "Yes.", "Voice 1"),
+                make_segment("microphone", 0, 2000, "initial three tasks that you mentioned"),
+                remote(60000, 62000, "the initial three tasks that you mentioned", "Voice 2")]
+        self.assertEqual(T.likely_echo(segs), [False] * 4)
+
+    def test_a_pair_is_never_hidden_on_both_sides(self):
+        # You repeats Remote after a lag (the microphone heard the speakers): You is the echo,
+        # and the Remote original stays visible.
+        segs = [remote(1000, 4000, "can everyone see my shared screen right now", "Voice 1"),
+                make_segment("microphone", 1200, 4200, "can everyone see my shared screen right now"),
+                remote(20000, 23000, "we should ship it on monday after the review", "Voice 1"),
+                make_segment("microphone", 20200, 23200, "we should ship it on monday after the review")]
+        marked = T.likely_echo(segs)
+        for i in (0, 2):
+            self.assertFalse(marked[i] and marked[i + 1], "both sides of a pair hidden")

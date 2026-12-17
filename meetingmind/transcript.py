@@ -148,6 +148,8 @@ ECHO_SLACK_MS = 2500        # how far from the meeting's lag one echo may drift
 ECHO_ANCHOR_WORDS = 4       # a confident pair needs a line at least this long ...
 ECHO_ANCHOR_RATIO = 0.85    # ... that nearly equals one Remote line
 ECHO_COVERAGE = 0.8         # share of a You line's words heard on Remote to call it echo
+ECHO_YOU_MS = 3000          # a Remote line repeating You: how far from the You line it may start
+ECHO_YOU_RATIO = 0.75       # how alike (0-1) a Remote line and a nearby You line must be
 ECHO_SHORT_WORDS = 3        # shorter lines must equal a Remote line exactly
 _WORD = re.compile(r"[a-z0-9']+")
 
@@ -190,8 +192,14 @@ def echo_lag(segments: Sequence[Segment]) -> Optional[int]:
 def likely_echo(segments: Sequence[Segment]) -> List[bool]:
     """For each segment, in the order given: is it a "You" line that most likely repeats what
     "Remote" said (echo)? Nothing is removed; this only lets a page show such lines dimmed.
-    With no confident pair in the meeting nothing is marked, so short coincidences
-    ("yes", "okay") are never called echo on their own."""
+    With no confident pair in the meeting no You line is marked, so short coincidences
+    ("yes", "okay") are never called echo on their own. Also marked (STORY-L02): a call-audio line
+    that is a near copy of a nearby You line, when the call audio carries your own voice."""
+    return _remote_copies_of_you(segments, _you_echo(segments))
+
+
+def _you_echo(segments: Sequence[Segment]) -> List[bool]:
+    """The microphone picked up the speakers: You lines that repeat Remote, after the meeting's lag."""
     lag = echo_lag(segments)
     if lag is None:
         return [False] * len(segments)
@@ -214,6 +222,32 @@ def likely_echo(segments: Sequence[Segment]) -> List[bool]:
         else:
             heard = [w for r in near for w in _words(r.text)]
             out.append(_matched(words, heard) >= ECHO_COVERAGE * len(words))
+    return out
+
+
+def _remote_copies_of_you(segments: Sequence[Segment], you_echo: List[bool]) -> List[bool]:
+    """The other way round (STORY-L02): the call audio carries your own voice, so a call-audio
+    line (Remote or Voice N) of 4 or more words that is a near copy of one nearby "You" line is
+    marked too. Compared as the whole line against the single closest You line, so a reply that
+    only shares a few words is not a copy. "You" wins: a You line is never marked here, and one
+    already marked as echo of Remote does not count as the original, so a pair is never hidden on
+    both sides. Nothing is removed; the page only dims it."""
+    out = list(you_echo)
+    you = sorted((y.start_ms, y.end_ms, " ".join(_words(y.text))) for i, y in enumerate(segments)
+                 if y.source == "microphone" and not out[i])
+    starts = [y[0] for y in you]
+    longest = max((y[1] - y[0] for y in you), default=0)
+    for i, r in enumerate(segments):
+        words = _words(r.text)
+        if r.source != "system_audio" or len(words) < ECHO_ANCHOR_WORDS:
+            continue                     # a short line on both sides ("Yes.") is a coincidence
+        mine = " ".join(words)
+        best = 0.0
+        for y in you[bisect.bisect_left(starts, r.start_ms - ECHO_YOU_MS - longest):
+                     bisect.bisect_right(starts, r.end_ms + ECHO_YOU_MS)]:
+            if y[0] < r.end_ms + ECHO_YOU_MS and y[1] > r.start_ms - ECHO_YOU_MS:
+                best = max(best, difflib.SequenceMatcher(None, mine, y[2]).ratio())
+        out[i] = best >= ECHO_YOU_RATIO
     return out
 
 
