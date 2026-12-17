@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump new" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump new" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1234,7 +1234,7 @@
       </div>
     </div>
 
-        <div class="group-head" id="errors-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+        <div class="group-head" id="errors-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state">Closed 2026-12-16 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
@@ -1275,6 +1275,40 @@
               <div class="field-label err-label">What happened</div><div class="field-value">The review found handling code for a locked Keychain, a write the Keychain did not keep, and a prompt nobody answers, plus the claim that nothing leaves the computer, but no test for any of them.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A criterion with code and no test is a gap, not a pass.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Tests added: all three commands print a clear message and return 1 when the Keychain cannot be read; <code class="path">put</code> that does not stick is an error; a hung Keychain call times out; the key modules import no network library. They passed at once, so the code was already right.</div>
+              </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+        <div class="group-head" id="errors-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 4/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A transcript edited while a re-make ran could be overwritten</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, 2026-12-17 and proven by a test that failed first (<code class="path">RemakeError not raised</code>). <code class="path">remake</code> read the transcript, then spent minutes in whisper, then copied the file from disk as the backup and saved the new transcript. A correction typed in Meeting Details during that time would have been replaced, and the backup would have held that edit while the checks were made against the older text.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The promise of the story is that an existing transcript is never replaced without the user asking and the old one is kept. A silent overwrite of a fresh correction breaks it.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Just before saving, <code class="path">remake</code> reads and fingerprints the transcript again and refuses (&ldquo;changed while it was being made again; nothing was replaced, run it again&rdquo;) if it differs. Nothing is backed up, saved or audited in that case. Test: <code class="path">test_a_transcript_changed_while_whisper_ran_is_not_replaced</code>.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Two behaviours had no test, and the first measurement did not show a general gain</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">The log line when the whole run fails, and the time limit growing with the audio length, were written without a test; both turned out correct when tested. Separately, the tests for <code class="path">remake.py</code> were written after the code, so they did not fail first. And the measurement: lines without a final full stop fell from 75% to 31% in one meeting but were equal or worse in the others, so acceptance criterion 1 was not claimed.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A fix that is not tested can be lost silently; a claim of &ldquo;lower after&rdquo; the numbers do not support would be false.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Tests <code class="path">test_the_fallback_is_logged</code> and <code class="path">test_a_whole_run_gets_time_in_proportion_to_its_length</code> added. Criterion 1 is left unticked with the numbers beside it.</div>
               </div>
           </div>
         </details>

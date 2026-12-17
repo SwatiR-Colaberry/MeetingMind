@@ -20,12 +20,12 @@
     <div class="proof">
       <div class="proof-head">
         <h4>The whole test suite</h4>
-        <span class="pill">700 / 700 passing</span>
+        <span class="pill">712 / 712 passing</span>
       </div>
-      <p class="explain">Latest run, 2026-12-16, at the STORY-L03 close-out (commits 7fb52d0 and the three before it): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>637 passed</strong>, 2 skipped (36 new, 5 of them from the close-out review); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-16, at the STORY-009 close-out (commits 4883b2a, c547afd): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>601 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-15, at the STORY-L01 close-out of the 20&nbsp;s change (commits 61d2111, 7b6c805): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>564 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, after the Google Meet label fix (commit 0fb5338): 63 and 555 passed. Before that, on 2026-12-14, after the Meeting Details redesign (commit b907602): 63 and 554 passed. Before that, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
+      <p class="explain">Latest run, 2026-12-17, at the STORY-L04 close-out (commits f752753, 5967aa6, d40bbe2): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>649 passed</strong>, 2 skipped (12 new, 3 of them from the close-out review); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-16, at the STORY-L03 close-out (commits 7fb52d0 and the three before it): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>637 passed</strong>, 2 skipped (36 new, 5 of them from the close-out review); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-16, at the STORY-009 close-out (commits 4883b2a, c547afd): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>601 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, 2026-12-15, at the STORY-L01 close-out of the 20&nbsp;s change (commits 61d2111, 7b6c805): <code class="path">node --test</code> &rarr; <strong>63 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>564 passed</strong>, 2 skipped; <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, after the Google Meet label fix (commit 0fb5338): 63 and 555 passed. Before that, on 2026-12-14, after the Meeting Details redesign (commit b907602): 63 and 554 passed. Before that, at the STORY-L01 close-out (2026-12-11, commit d8d9279): <code class="path">node --test</code> &rarr; <strong>54 passed</strong>; <code class="path">python3 -m pytest tests</code> &rarr; <strong>545 passed</strong>, 2 skipped (37 new, mostly in <code class="path">tests/test_call_codes.py</code>); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-008 close-out (2026-12-11, commit 5cec2ed): <code class="path">node --test</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests</code> &rarr; <strong>509 passed</strong>, 2 skipped (32 new: 31 for the after-the-call job, 1 for the live pass&rsquo;s busy check); <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean. Before that, at the STORY-046 close-out (2026-12-10, commit 20d40ac): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong>; <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>477 passed</strong> (59 for this story: start, stop, pause, resume and the end delay, all passing). One STORY-006 test, <code class="path">test_live_session &hellip; restarting_mid_meeting_keeps_the_earlier_part</code>, failed twice under the full suite&rsquo;s load and was fixed in this close-out: it waited for the transcript in memory while the restart reads the copy on disk, which is written a moment later. It now waits for the copy on disk and checks the exact times (it had passed only by luck). Before that, at the second STORY-006 close-out (2026-12-09, commit af73db8): the same, with <strong>416</strong> Python tests passing (1 new: earlier audio that cannot be measured is audited). Before that, at the STORY-007 close-out (2026-12-09, commit 4fccf3f): <code class="path">node --test tests/*.test.mjs</code> &rarr; <strong>49 passed</strong> (13 Command Center, 15 demo, 21 review page); <code class="path">python3 -m unittest discover -s tests -q</code> &rarr; <strong>415 passed</strong>, 2 skipped (the opt-in real-whisper tests; an earlier run that day also skipped 2 menu-bar tests that need the icon visible on screen). New with STORY-007: 12 transcript correction, 10 replay, 15 review server, 10 review command, 7 review page, 1 data processing. <code class="path">python3 scripts/scan_secrets.py</code> &rarr; clean.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sL01">L01</button><button type="button" class="jump" data-target="how-s009">009</button><button type="button" class="jump new" data-target="how-sL03">L03</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="how-s000">000</button><button type="button" class="jump" data-target="how-s900">900</button><button type="button" class="jump" data-target="how-s059">059</button><button type="button" class="jump" data-target="how-s001">001</button><button type="button" class="jump" data-target="how-s002">002</button><button type="button" class="jump" data-target="how-s003">003</button><button type="button" class="jump" data-target="how-s004">004</button><button type="button" class="jump" data-target="how-s005">005</button><button type="button" class="jump" data-target="how-s006">006</button><button type="button" class="jump" data-target="how-s007">007</button><button type="button" class="jump" data-target="how-s046">046</button><button type="button" class="jump" data-target="how-s008">008</button><button type="button" class="jump" data-target="how-sL01">L01</button><button type="button" class="jump" data-target="how-s009">009</button><button type="button" class="jump new" data-target="how-sL03">L03</button><button type="button" class="jump" data-target="how-sL04">L04</button><button type="button" class="jump" data-target="how-sup">Supporting</button></div>
 
     <div class="group-head" id="how-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1744,7 +1744,7 @@ Not checked: a fresh Mac with no Keychain key yet, and a live call recorded afte
       </div>
     </div>
 
-        <div class="group-head" id="how-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+        <div class="group-head" id="how-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state">Closed 2026-12-16 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
@@ -1819,6 +1819,87 @@ flowchart TD
         <p class="explain"><strong>On the user&rsquo;s real Mac, 2026-12-16.</strong> <code class="path">key-status</code>: key present, transcripts and recordings open. The user ran <code class="path">key-backup</code> themselves; the audit trail has one <code class="path">key.backup_shown</code> line and the phrase was not seen in this session. The close-out review found two bugs (the key left on screen if interrupted; a restored line audited before the write), each fixed with a test that failed first.</p>
         <div class="log">whole suite 637 passed, 2 skipped; node 63 passed; the scan is clean
 Not checked: <code class="path">key-restore</code> on the real Keychain (it would replace the real key; it was tried on made-up data only), and a restore on a different Mac.</div>
+      </div>
+    </div>
+
+        <div class="group-head" id="how-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 4/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
+      <figure class="diagram-card">
+        <pre class="mermaid mermaid-chart">%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TD
+  A["&lt;b&gt;Recorded audio&lt;/b&gt;&lt;br/&gt;one source at a time"]
+  W["&lt;b&gt;One whole run&lt;/b&gt;&lt;br/&gt;time limit grows with length"]
+  T["&lt;b&gt;Transcript&lt;/b&gt;&lt;br/&gt;sentences kept together"]
+  F["&lt;b&gt;30 s windows&lt;/b&gt;&lt;br/&gt;only if the whole run failed, logged"]
+  G["&lt;b&gt;Gap line&lt;/b&gt;&lt;br/&gt;a window that fails"]
+  R["&lt;b&gt;remake&lt;/b&gt;&lt;br/&gt;old file kept, new one saved"]
+  X["&lt;b&gt;Refused&lt;/b&gt;&lt;br/&gt;corrected by hand, or changed meanwhile"]
+  A --&gt; W
+  W --&gt; T
+  W -.-&gt; F
+  F --&gt; T
+  F --&gt; G
+  T --&gt; R
+  R --&gt; X
+  class T good
+  class G bad
+  class X bad
+  class W accent
+  classDef good fill:#E1F3EC,stroke:#16805F,color:#106649
+  classDef bad fill:#FBE7E3,stroke:#B23B2C,color:#932F23
+  classDef accent fill:#FBEED4,stroke:#B8791E,color:#93600F
+        </pre>
+        <svg viewBox="0 0 720 150" role="img" aria-label="Recorded audio goes to whisper in one whole run and becomes the transcript. If the whole run fails, 30 second windows are used and the fallback is logged; a window that fails is a gap line. The remake command saves a new transcript beside the kept old one, and refuses if lines were corrected by hand or the transcript changed while it ran.">
+          <defs><marker id="arrow-sL04" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path></marker></defs>
+          <rect x="10" y="10" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="20" y="32" font-size="11">Recorded audio</text>
+          <text x="20" y="48" font-size="9.5" class="diagram-eg">one source at a time</text>
+          <rect x="260" y="10" width="200" height="50" rx="4" class="diagram-accent"></rect>
+          <text x="270" y="32" font-size="11" class="diagram-accent-text">One whole run</text>
+          <text x="270" y="48" font-size="9.5" class="diagram-eg">time limit grows with length</text>
+          <rect x="510" y="10" width="200" height="50" rx="4" class="diagram-good"></rect>
+          <text x="520" y="32" font-size="11" class="diagram-good-text">Transcript</text>
+          <text x="520" y="48" font-size="9.5" class="diagram-eg">sentences kept together</text>
+          <rect x="260" y="90" width="200" height="50" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <text x="270" y="112" font-size="11">30 s windows</text>
+          <text x="270" y="128" font-size="9.5" class="diagram-eg">only if it failed, logged</text>
+          <rect x="510" y="90" width="200" height="50" rx="4" class="diagram-bad"></rect>
+          <text x="520" y="112" font-size="11" class="diagram-bad-text">Gap line</text>
+          <text x="520" y="128" font-size="9.5" class="diagram-eg">a window that fails</text>
+          <line x1="210" y1="35" x2="258" y2="35" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL04)"></line>
+          <line x1="460" y1="35" x2="508" y2="35" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL04)"></line>
+          <line x1="360" y1="60" x2="360" y2="88" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow-sL04)"></line>
+          <line x1="460" y1="115" x2="508" y2="115" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-sL04)"></line>
+        </svg>
+      </figure>
+
+      <ol class="steplist">
+        <li>After a meeting, <code class="path">post_meeting.transcribe_audio</code> takes each source (microphone, call audio) and sends it to whisper whole. Before this story it cut 30-second windows, so a window could end inside a sentence and whisper lost its punctuation.</li>
+        <li>The time limit for a whole run is its length in seconds (never below the 120 s a window gets), so a long meeting is not killed by a limit meant for 30 seconds. Whisper has its own capped retries.</li>
+        <li>If the whole run fails (timeout, whisper error), the source is done in 30-second windows as before, and one log line says which source and why. A window that still fails is a <code class="path">transcript.gap</code> line; every other line is kept, in time order.</li>
+        <li><code class="path">python3 -m meetingmind.remake MEETING-ID</code> re-makes one old transcript from its stored audio. It refuses while the meeting is still recording, and refuses a transcript with hand-corrected lines unless <code class="path">--force</code> (the new one is made from audio and would not have them).</li>
+        <li>Before saving it reads and checks the transcript again and refuses if it changed while whisper ran (found in the close-out review). Then the old file is copied byte for byte, still encrypted, to <code class="path">.before-remake</code> (<code class="path">-2</code>, <code class="path">-3</code> if taken), the new one is saved, and one audit line records both fingerprints.</li>
+        <li>Run twice it does nothing the second time (the audit line holds the fingerprint of what it saved). <code class="path">--dry-run</code> transcribes and counts and saves nothing. A failed run leaves the old transcript untouched.</li>
+      </ol>
+
+      <div class="proof">
+        <div class="proof-head">
+          <h4>Proof it actually works</h4>
+          <span class="pill">4 of 5 criteria claimed &middot; 12 new tests &middot; measured on 6 real meetings (counts only)</span>
+        </div>
+        <p class="explain">Tests with made-up audio (tones and a fake whisper), 2026-12-17:</p>
+        <div class="log"><span class="k">✔</span> 2 each source is sent whole in one run (calls: microphone 0..len, system_audio 0..len)
+<span class="k">✔</span> 4 a failed whole run falls back to windows with no gap; the fallback is logged (1 line, names the source and the reason)
+<span class="k">✔</span> 4 a window that fails in the fallback is one gap line at its start time; the other lines are kept
+<span class="k">✔</span> 5 remake: old file kept byte for byte; a failed run leaves it untouched, no backup, no audit line
+<span class="k">✔</span> 5 remake twice: nothing the second time, one backup; dry run saves nothing
+<span class="k">✔</span> 5 hand-corrected lines refused without --force; a transcript changed while whisper ran refused (close-out fix)
+<span class="k">✔</span> a whole run gets time in proportion to its length (120 s for 5 s of audio, 3720 s for 3720 s)</div>
+        <p class="explain"><strong>On the user&rsquo;s real data, 2026-12-16 and 2026-12-17</strong> (six meetings, counts only, no text shown). <strong>Criterion 1, measured:</strong> in meeting 6cbb7c53 the You lines not ending in a full stop, question mark or exclamation mark fell from 9 of 12 to 4 of 13 (75% to 31%). In the other meetings one pass was equal or worse, so the 32% baseline is mostly speech style. Words lost within 0.7 s of a join: 0 to 10 per meeting. That meeting was re-made: 22 lines to 26, 0 gaps, the old one kept beside it. <strong>Criterion 3:</strong> no change; 5 of 6 lookalike You lines were already marked as echo.</p>
+        <div class="log">whole suite 649 passed, 2 skipped; node 63 passed; the scan is clean (225 files)
+Not checked: another tab in front during a real call (Test D); the live 3-second pass was not changed; tests for remake.py were written after the code, not first.</div>
       </div>
     </div>
 

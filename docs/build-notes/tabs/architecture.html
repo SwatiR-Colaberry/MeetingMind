@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump new" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump new" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1132,7 +1132,7 @@
         </summary>
         <div class="item-body">
           <div class="fields">
-            <div class="field-label">Answer</div><div class="field-value">No. All 40 encrypted transcripts decrypt to exactly the bytes of the plain backup, so the text was already like that; it comes from how the audio is split for speech-to-text. This is not part of this story.</div>
+            <div class="field-label">Answer</div><div class="field-value">No. All 40 encrypted transcripts decrypt to exactly the bytes of the plain backup, so the text was already like that; it comes from how the audio is split for speech-to-text. This is not part of this story (fixed afterwards in STORY-L04, Architecture 85 to 89).</div>
             <div class="field-label">The tradeoff</div><div class="field-value muted">Fixing it here would mix two changes; keeping it out keeps the encryption change provably neutral.</div>
             <div class="field-label">Decision</div><div class="field-value muted">The user agreed to finish this story first, 2026-12-16; it is to be written up as its own story.</div>
             <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">It looks as if the same words are also picked up on both You and Remote at the start of the call; the Show echo and noise box is how the app handles that. Neither has been investigated yet.</div>
@@ -1142,7 +1142,7 @@
     </div>
     </div>
 
-        <div class="group-head" id="architecture-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+        <div class="group-head" id="architecture-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state">Closed 2026-12-16 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span></div>
@@ -1246,6 +1246,98 @@
           </div>
         </details>
     </div>
+    </div>
+
+        <div class="group-head" id="architecture-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 4/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">85</span>
+            <span class="item-title">Are the cut-offs from the live 3-second windows or the after-the-meeting 30-second windows?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Measured on six recorded meetings, counts only: the cut-offs and the lost punctuation come from the 30-second windows of the after-the-meeting pass, where whisper has no context across windows. The live pass was not the cause.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Changing the live pass too would have touched the part that must stay fast (REQ-003) for no measured gain.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Fix the after-the-meeting pass only; no change to the live pass. Decided with the user, 2026-12-17 (<code class="path">docs/decisions/STORY-L04-transcript-ends.md</code>; the question&rsquo;s exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The live transcript can still cut a sentence; the after-the-meeting one replaces it.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">86</span>
+            <span class="item-title">How to fix the joins: overlap the windows, cut at silence, or send each source whole?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Each source goes to whisper whole. The time limit grows with its length; if the run fails, the 30-second windows are used and the fallback is logged.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Overlapping windows need the repeated words found and removed (a new bug surface). Cutting at silence does not help here: <code class="path">choose_cut</code> takes the quietest 100 ms of the last second with no minimum level, so it can cut inside continuous speech. A whole run has no joins and keeps whisper&rsquo;s context.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Whole run per source, chosen with the user, 2026-12-17.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">A very long recording takes one long whisper run; its limit scales, and a failure falls back to windows.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">87</span>
+            <span class="item-title">Did it work? What do the numbers say?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">On meeting 6cbb7c53 the You lines not ending in a full stop, question mark or exclamation mark fell from 9 of 12 to 4 of 13 (75% to 31%). In the other meetings one pass was equal or worse, because casual speech has no full stops, so the 32% baseline is mostly speech style. Words lost within 0.7 s of a join: 0 to 10 per meeting.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A proxy (the last character) is not a sentence detector; it cannot tell a cut sentence from a trailing thought.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Keep the change; report acceptance criterion 1 as measured, not met in general, and leave it unticked.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Anyone reading &ldquo;4 of 5&rdquo; should know which one is open and why.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">88</span>
+            <span class="item-title">Should the echo mark be improved so a doubled line is caught?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No change. Of six lookalike You lines, five were already marked as echo by the STORY-006 mark; the one miss was in a near-silent meeting. A line is never deleted on a guess; marking it dimmed stays the rule.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A looser match would catch more but could hide two people really saying the same words at once.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Left as it is, decided 2026-12-17; criterion 3 rests on the existing mark and says so.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">A doubled line in a near-silent meeting can still be shown as a normal line.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">89</span>
+            <span class="item-title">Re-make old transcripts automatically, or only when asked?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Only when the user asks, one meeting at a time, with <code class="path">python3 -m meetingmind.remake MEETING-ID</code>. The old file is kept byte for byte, still encrypted, beside the new one. A transcript with lines corrected by hand is refused unless <code class="path">--force</code>.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Re-making all 41 automatically would be one command but would drop every hand correction and replace transcripts nobody asked about.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Only on request, decided with the user, 2026-12-17. Meeting 6cbb7c53 was re-made (22 to 26 lines, 0 gaps).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Corrections typed by hand are not carried over; the kept copy has them.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">90</span>
+            <span class="item-title">May decrypted audio be written to disk for the measurement and the re-make?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">whisper-cli cannot read audio from memory (a named pipe hung), so the decrypted audio goes to a private temporary folder, deleted straight after.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">The alternative was no measurement and no re-make on real meetings.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">The user approved it for the L04 measurement and the re-make, 2026-12-17.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">This is the same limit STORY-008 already lists: speech-to-text briefly writes plain temporary files.</div>
+              </div>
+          </div>
+        </details>
+      </div>
     </div>
 
     <div class="group-head" id="architecture-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>

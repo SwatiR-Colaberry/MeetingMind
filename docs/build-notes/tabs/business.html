@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-s009">009</button><button type="button" class="jump new" data-target="business-sL03">L03</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-s009">009</button><button type="button" class="jump new" data-target="business-sL03">L03</button><button type="button" class="jump" data-target="business-sL04">L04</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -311,7 +311,7 @@
       </div>
     </div>
 
-        <div class="group-head" id="business-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state new">Newest &middot; closed 2026-12-16 &middot; 5/5 claimed</span></div>
+        <div class="group-head" id="business-sL03"><span class="gh-id">STORY-L03</span><span class="gh-title">Back up the encryption key: a lost Keychain no longer loses every meeting</span><span class="gh-state">Closed 2026-12-16 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Back up the encryption key: a lost Keychain no longer loses every meeting</h3><span class="story-id">STORY-L03</span><span class="verify-badge">Repo claim 5/5 &middot; local story, not in the portal &middot; closed 2026-12-16</span></div>
@@ -321,6 +321,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">Everything MeetingMind saves is encrypted with one key, kept only in the Mac&rsquo;s Keychain, with no other copy. If that item was deleted, the Mac wiped or replaced, or the login keychain reset, every transcript and recording became unreadable for good. STORY-009 listed this as a known limit (REQ-016).</div>
           <div class="bc-label">For</div><div class="bc-value">The user, whose meetings are only worth keeping if they can still be opened.</div>
           <div class="bc-label">So that</div><div class="bc-value">Three commands. <code class="path">key-status</code> says whether the key is there and really opens the oldest and newest saved transcript and recording, without showing it. <code class="path">key-backup</code> shows a recovery phrase once, on the screen only, with a warning, then clears the screen; it is never written to a file, the log or the audit trail. <code class="path">key-restore</code> takes the phrase at a hidden prompt, refuses a mistyped phrase or a different existing key (unless <code class="path">--replace</code>), and proves the phrase on a saved file before putting the key back. Normal use never asks for a key; the phrase matters only on the day the Keychain item is lost. <strong>Said openly:</strong> the commands are for the builder, not yet a button in the app; where to keep the phrase, a reminder, and iCloud Keychain sync are not decided; anyone with the phrase and the encrypted files can read the meetings.</div>
+        </div>
+      </div>
+    </div>
+
+        <div class="group-head" id="business-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 4/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span> <span class="verify-badge">Repo claim 4/5 &middot; local story, not in the portal &middot; closed 2026-12-17</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">In a real 12-minute meeting the user saw sentences stop before they were finished, and the same words on both You and Remote. The cut-offs came from the after-the-meeting pass, which sent speech-to-text 30-second windows: a window boundary can fall inside a sentence, and whisper loses its punctuation without the words before it (REQ-003, REQ-004).</div>
+          <div class="bc-label">For</div><div class="bc-value">The user, reading a transcript and needing to trust that a line ends where the sentence ends.</div>
+          <div class="bc-label">So that</div><div class="bc-value">Each source (your microphone, the call) now goes to whisper in one piece, with a time limit that grows with its length. If that fails, the 30-second windows are used as before and the fallback is logged. <code class="path">python3 -m meetingmind.remake MEETING-ID</code> re-makes one old transcript on request, keeps the old one byte for byte, and refuses to replace one with hand corrections unless <code class="path">--force</code>. <strong>Honest result:</strong> on one of six measured meetings the lines not ending in a full stop fell from 75% to 31%; in the others it was equal or worse, because casual speech has no full stops. So acceptance criterion 1 (&ldquo;lower after&rdquo;) is measured but not met in general. The echo mark was left as it was (5 of 6 lookalike lines already marked).</div>
         </div>
       </div>
     </div>
