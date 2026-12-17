@@ -61,7 +61,7 @@ const json = (status, body, hdrs = {}) => ({
 });
 
 // replies: array of functions (url, opts) => response, used in order
-function setup({ token = 'tok', replies = [], data = DATA(), confirm = () => true, ping = () => json(200, { ok: true }) } = {}) {
+function setup({ token = 'tok', replies = [], data = DATA(), confirm = () => true, prompt = () => null, ping = () => json(200, { ok: true }) } = {}) {
   const ids = {};
   const doc = {
     getElementById: (id) => (ids[id] ||= new El(id === 'player' ? 'audio' : 'div')),
@@ -80,7 +80,7 @@ function setup({ token = 'tok', replies = [], data = DATA(), confirm = () => tru
     return next(url, opts);
   };
   const winListeners = {};
-  const win = { confirm, addEventListener: (e, f) => { winListeners[e] = f; } };
+  const win = { confirm, prompt, addEventListener: (e, f) => { winListeners[e] = f; } };
   let ids16 = 0;
   const cryptoObj = { randomUUID: () => 'edit-' + (++ids16) };
   const urlApi = { createObjectURL: () => 'blob:mm/' + calls.length, revokeObjectURL() {} };
@@ -532,4 +532,64 @@ test('the choices say which recording is probably the same call, and never fail 
   assert.match(first, /^Probably the same call: .* · 17 min · 1 min after this one$/);
   assert.doesNotMatch(second, /Probably/);
   assert.match(second, /2 days before this one$/);
+});
+
+// ---- STORY-L02: name a voice ---------------------------------------------------
+const VOICES = () => {
+  const data = DATA();
+  data.lines[1].speaker = 'Voice 2';
+  return data;
+};
+const speakerButtons = (t) => t.$('lines').find('button').filter((b) => b.className === 'speaker');
+
+test('a voice can be renamed by clicking its name; You and Remote cannot', async () => {
+  const t = setup({ data: VOICES() });
+  await t.app.load();
+  assert.deepEqual(speakerButtons(t).map((b) => b.textContent), ['Voice 2']);
+  const d = DATA(); d.lines[1].speaker = 'Remote';
+  const u = setup({ data: d });
+  await u.app.load();
+  assert.equal(speakerButtons(u).length, 0);
+});
+
+test('renaming sends the voice and the new name, then reloads and shows it', async () => {
+  const after = VOICES(); after.lines[1].speaker = 'Priya'; after.sha256 = 'sha-2';
+  const asked = [];
+  const t = setup({ data: VOICES(), prompt: (m, d) => { asked.push(d); return '  Priya  '; },
+                    replies: [() => json(200, { changed: 1, sha256: 'sha-2' }), () => json(200, after)] });
+  await t.app.load();
+  await speakerButtons(t)[0].fire('click');
+  assert.equal(asked[0], 'Voice 2');
+  assert.deepEqual([t.calls[1].url, t.calls[1].body],
+    ['/api/rename', { base_sha256: 'sha-1', edit_id: 'edit-1', from: 'Voice 2', to: 'Priya' }]);
+  assert.equal(t.calls[2].url, '/api/transcript');
+  assert.deepEqual(speakerButtons(t).map((b) => b.textContent), ['Priya']);
+});
+
+test('cancelling or keeping the same name sends nothing; a refusal is shown and a retry reuses the edit id', async () => {
+  const t = setup({ data: VOICES(), prompt: () => null });
+  await t.app.load();
+  await speakerButtons(t)[0].fire('click');
+  assert.equal(t.calls.length, 1);
+  let answer = 'Voice 2';
+  const u = setup({ data: VOICES(), prompt: () => answer,
+                    replies: [() => json(400, { error: 'bad_request', message: 'bad name' }),
+                              () => json(400, { error: 'bad_request', message: 'bad name' })] });
+  await u.app.load();
+  await speakerButtons(u)[0].fire('click');
+  assert.equal(u.calls.length, 1, 'same name: nothing sent');
+  answer = 'Priya';
+  await speakerButtons(u)[0].fire('click');
+  assert.match(u.$('status').textContent, /Not renamed: bad name/);
+  await speakerButtons(u)[0].fire('click');
+  assert.equal(u.calls[1].body.edit_id, u.calls[2].body.edit_id);
+});
+
+test('unsaved corrections block a rename', async () => {
+  const t = setup({ data: VOICES(), prompt: () => 'Priya' });
+  await t.app.load();
+  await t.type(0, 'changed');
+  await speakerButtons(t)[0].fire('click');
+  assert.equal(t.calls.length, 1);
+  assert.match(t.$('status').textContent, /Save or Discard/);
 });

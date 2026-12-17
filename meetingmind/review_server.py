@@ -21,6 +21,7 @@ still open, or its .live.json copy still there): its final save would overwrite 
                                     and whether it can be corrected
     GET  /api/audio?line=N          the line's audio as WAV
     GET  /api/ping                  keeps the review running while the page has unsaved edits
+    POST /api/rename                {"base_sha256", "edit_id", "from": "Voice 2", "to": "Name"}
     POST /api/save                  {"base_sha256", "edit_id", "edits": {"N": "text"}}
 """
 import hashlib
@@ -297,6 +298,32 @@ class ReviewServer(HTTPServer):
         finally:
             store.close()
 
+    def rename(self, body: Dict) -> Dict:
+        """Give a voice a name for this meeting (STORY-L02): {"base_sha256", "edit_id", "from",
+        "to"}. Same lock, stale check and error mapping as save."""
+        old, new = body.get("from"), body.get("to")
+        if not isinstance(old, str) or not isinstance(new, str):
+            raise ApiError(400, "bad_request", "a rename needs the voice and the new name")
+        store = self.store_factory()
+        try:
+            locked = self._locked_reason(store)
+            if locked:
+                raise ApiError(409, "locked", locked)
+            if not os.path.exists(self.path):
+                raise ApiError(404, "no_transcript", "this meeting has no saved transcript yet")
+            try:
+                return transcript.rename_speaker(self.path, old, new, store,
+                                                 body.get("base_sha256"), body.get("edit_id"))
+            except transcript.StaleTranscriptError as e:
+                raise ApiError(409, "stale", str(e))
+            except transcript.TranscriptError as e:
+                raise ApiError(400, "bad_request", str(e))
+            except transcript.CorrectionNotSaved as e:
+                print("[MeetingMind] %s" % e, file=self.log)
+                raise ApiError(500, "not_saved", str(e))
+        finally:
+            store.close()
+
 
 class _Handler(BaseHTTPRequestHandler):
     server: ReviewServer
@@ -367,7 +394,8 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         def work(path, query):
             handlers = {"/api/save": self.server.save, "/api/merge": self.server.merge,
-                        "/api/unmerge": self.server.unmerge}
+                        "/api/unmerge": self.server.unmerge,
+                        "/api/rename": self.server.rename}
             if path not in handlers:
                 raise ApiError(404, "not_found", "no such page")
             if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":

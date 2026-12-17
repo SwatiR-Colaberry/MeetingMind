@@ -389,5 +389,51 @@ class ReviewServerTests(unittest.TestCase):
         status, _, _ = self.call("GET", "/api/ping", token=False)
         self.assertEqual(status, 403)
 
+    # STORY-L02: give a voice a name
+    def give_voice(self):
+        store = Store(self.db, FakeClock())
+        from dataclasses import replace
+        path = T.transcript_path(self.dir, self.mid)
+        segs = [replace(x, speaker="Voice 1") if x.source == "system_audio" else x
+                for x in T.load(path)[1]]
+        T.save(path, self.mid, segs, store)
+        store.close()
+
+    def rename(self, old="Voice 1", new="Priya", edit_id="r1", base=None):
+        if base is None:
+            base = self.call("GET", "/api/transcript")[1]["sha256"]
+        return self.call("POST", "/api/rename", {"base_sha256": base, "edit_id": edit_id,
+                                                 "from": old, "to": new})
+
+    def test_a_voice_is_renamed_and_the_page_reads_the_new_name(self):
+        self.give_voice()
+        status, data, _ = self.rename()
+        self.assertEqual((status, data["changed"]), (200, 1))
+        lines = self.call("GET", "/api/transcript")[1]["lines"]
+        self.assertEqual([x["speaker"] for x in lines], ["You", "Priya"])
+
+    def test_renaming_twice_changes_nothing_more(self):
+        self.give_voice()
+        self.rename()
+        status, data, _ = self.rename()                      # the page sent it again
+        self.assertEqual((status, data["changed"]), (200, 0))
+        self.assertEqual(len(self.entries("transcript.speaker_renamed")), 1)
+
+    def test_bad_renames_are_refused_and_a_stale_page_is_told_to_reload(self):
+        self.give_voice()
+        self.assertEqual(self.rename(new="You")[0], 400)
+        self.assertEqual(self.rename(old="You")[0], 400)
+        self.assertEqual(self.call("POST", "/api/rename", {"edit_id": "x"})[0], 400)
+        status, data, _ = self.rename(base="0" * 64)
+        self.assertEqual((status, data["error"]), (409, "stale"))
+        self.assertEqual(self.entries("transcript.speaker_renamed"), [])
+
+    def test_no_renaming_while_the_transcript_is_being_finished(self):
+        self.give_voice()
+        with open(live_transcriber.live_path(self.dir, self.mid), "w") as f:
+            f.write("{}")
+        self.assertEqual(self.rename(base="x")[1]["error"], "locked")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -33,6 +33,7 @@ import json
 import os
 import re
 import statistics
+import unicodedata
 from dataclasses import asdict, dataclass, replace
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -50,7 +51,27 @@ def speaker_ok(source, speaker) -> bool:
         return False
     if speaker == SPEAKERS[source]:
         return True
-    return source == "system_audio" and VOICE.match(speaker) is not None
+    return source == "system_audio" and (VOICE.match(speaker) is not None
+                                         or name_problem(speaker) is None)
+
+
+MAX_NAME = 40
+
+
+def name_problem(name) -> Optional[str]:
+    """Why this cannot be the name of a person on the call audio, or None if it can. A name is
+    kept in this meeting's transcript only (STORY-L02)."""
+    if not isinstance(name, str) or not name or name != name.strip():
+        return "a name cannot be empty or start or end with a space"
+    if len(name) > MAX_NAME:
+        return "a name can be at most %d characters" % MAX_NAME
+    if any(unicodedata.category(c).startswith("C") for c in name):
+        return "a name cannot hold control characters"
+    if re.match(r"^voice\s*[0-9]+\Z", name, re.IGNORECASE):
+        return "a name cannot look like a voice number (Voice 1, Voice 2 ...)"
+    if name.casefold() in {x.casefold() for x in SPEAKERS.values()}:
+        return "%r is already used by MeetingMind: pick another name" % name
+    return None
 
 
 class TranscriptError(ValueError):
@@ -396,3 +417,58 @@ def correct(path: str, edits: Dict[int, str], store, base_sha256: str,
             problem += "; could not record the failure either: %s" % audit_error
         raise CorrectionNotSaved("corrections not saved: %s" % problem) from e
     return {"changed": len(changes), "sha256": entry["detail"]["sha256"]}
+
+
+def rename_speaker(path: str, old_name: str, new_name: str, store, base_sha256: str,
+                   edit_id: str) -> Dict:
+    """Give the person on the call audio marked `old_name` (Voice 2, or a name given earlier) the
+    name `new_name`, on every line of this meeting (STORY-L02). Only `speaker` changes; text,
+    times and corrections are untouched. "You" and "Remote" cannot be renamed, and the new name
+    cannot be one another voice already has (that would merge two people).
+
+    Same rules as correct(): a stale base_sha256 changes nothing; the same edit_id again, or a
+    rename that changes nothing, returns changed=0 and writes nothing. The audit line holds
+    counts and hashes, never the name."""
+    if not edit_id or not isinstance(edit_id, str):
+        raise TranscriptError("a rename needs an edit id")
+    if (not isinstance(old_name, str) or old_name == SPEAKERS["system_audio"]
+            or not speaker_ok("system_audio", old_name)):
+        raise TranscriptError("only a voice on the call audio can be renamed")
+    new_name = new_name.strip() if isinstance(new_name, str) else new_name
+    problem = name_problem(new_name)
+    if problem and VOICE.match(new_name or "") is None:
+        raise TranscriptError(problem)
+    raw = read_bytes(path)
+    current_sha = hashlib.sha256(raw).hexdigest()
+    data = json.loads(raw.decode("utf-8"))
+    meeting_id, segments = data["meeting_id"], from_dict(data)
+    if new_name == old_name:
+        return {"changed": 0, "sha256": current_sha}
+    lines = [i for i, s in enumerate(segments)
+             if s.source == "system_audio" and s.speaker == old_name]
+    if not lines:
+        return {"changed": 0, "sha256": current_sha}
+    taken = {s.speaker.casefold() for s in segments
+             if s.source == "system_audio" and s.speaker != old_name}
+    if new_name.casefold() in taken:
+        raise TranscriptError("another voice in this meeting already has that name")
+    if base_sha256 != current_sha:
+        raise StaleTranscriptError("the transcript changed since it was opened; reload it")
+    updated = [replace(s, speaker=new_name) if i in set(lines) else s
+               for i, s in enumerate(segments)]
+    detail = {"lines": len(lines), "from_sha256": _sha(old_name), "to_sha256": _sha(new_name),
+              "base_sha256": current_sha, "edit_id": edit_id}
+    try:
+        store.audit("transcript.speaker_renamed", "ok", meeting_id, detail,
+                    event_key="transcript.speaker_renamed:%s:%s" % (meeting_id, edit_id))
+        entry, _ = save(path, meeting_id, updated, store)
+    except Exception as e:
+        problem = "%s: %s" % (type(e).__name__, e)
+        try:
+            store.audit("transcript.save_failed", "error", meeting_id,
+                        {"error": problem, "during": "rename", "edit_id": edit_id},
+                        event_key="transcript.save_failed:%s:%s" % (meeting_id, edit_id))
+        except Exception as audit_error:
+            problem += "; could not record the failure either: %s" % audit_error
+        raise CorrectionNotSaved("rename not saved: %s" % problem) from e
+    return {"changed": len(lines), "sha256": entry["detail"]["sha256"]}

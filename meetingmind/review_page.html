@@ -51,6 +51,8 @@
   .who small { display: block; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
   .turn.you .speaker { color: var(--you); }
   .turn.remote .speaker { color: var(--remote); }
+  button.speaker { font: inherit; font-weight: 600; background: none; border: 0; padding: 0;
+                   text-align: left; cursor: pointer; text-decoration: underline dotted; }
   .turn.echo { opacity: .55; }
   .turn p { margin: 0; }
   .s { border-radius: 4px; padding: 1px 0; cursor: text; overflow-wrap: anywhere; }
@@ -333,7 +335,7 @@ const MeetingMindReview = (() => {
           const box = el('div', 'turn ' + (line.speaker === 'You' ? 'you' : 'remote'));
           box.classList.toggle('echo', !!line.likely_echo);
           const who = el('div', 'who');
-          who.append(el('span', 'speaker', line.speaker), el('small', '', clockTime(line.start_ms)));
+          who.append(speakerName(line.speaker), el('small', '', clockTime(line.start_ms)));
           const body = el('div');
           const text = el('p');
           body.append(text);
@@ -348,6 +350,58 @@ const MeetingMindReview = (() => {
       }
       if (note) blocks.push(el('div', 'break', note.charAt(0).toUpperCase() + note.slice(1)));
       $('lines').replaceChildren(...blocks);
+    }
+
+    // A voice on the call audio (Voice 2, or a name given before) can be renamed, in this meeting only.
+    function speakerName(name) {
+      const canRename = state.data && state.data.editable && name !== 'You' && name !== 'Remote';
+      if (!canRename) return el('span', 'speaker', name);
+      const b = el('button', 'speaker', name);
+      b.type = 'button';
+      b.title = 'Click to give this voice a name (this meeting only)';
+      b.addEventListener('click', () => renameVoice(name));
+      return b;
+    }
+
+    async function renameVoice(oldName) {
+      if (state.saving || !state.data || !state.data.editable) return;
+      if (dirtyCount()) {
+        setStatus('Save or Discard your corrections first, then rename.', 'error');
+        return;
+      }
+      const asked = win.prompt('Name for ' + oldName + ' in this meeting (up to 40 characters):', oldName);
+      const to = asked === null || asked === undefined ? '' : String(asked).trim();
+      if (!to || to === oldName) return;
+      const key = oldName + '\n' + to;
+      if (!state.rename || state.rename.key !== key) state.rename = { key, id: newEditId(cryptoObj) };
+      state.saving = true;
+      setTyping(false);
+      updateActions();
+      setStatus('Renaming…');
+      let res, body;
+      try {
+        res = await fetchFn('/api/rename', {
+          method: 'POST', headers: headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ base_sha256: state.data.sha256, edit_id: state.rename.id, from: oldName, to }),
+        });
+        body = await readJson(res);
+      } catch (e) {
+        res = null;
+        body = { error: 'unreachable', message: 'could not reach MeetingMind (' + e.message + ')' };
+      }
+      state.saving = false;
+      setTyping(state.data.editable);
+      if (res) state.lastContact = now();
+      if (res && res.ok) {
+        state.rename = null;
+        const done = 'Renamed ' + oldName + '.';
+        if (await load()) setStatus(done, 'ok');
+        else setStatus(done + ' ' + $('status').textContent + ' Reload the page to see it.', 'error');
+        return;
+      }
+      if (res && res.status === 409 && body.error === 'stale') $('reload').hidden = false;
+      setStatus('Not renamed: ' + body.message + '.', 'error');
+      updateActions();
     }
 
     function renderHeader(data) {

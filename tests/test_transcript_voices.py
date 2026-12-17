@@ -27,12 +27,22 @@ class SpeakerOk(unittest.TestCase):
         ok = T.speaker_ok
         for source, speaker in (("microphone", "Voice 1"), ("microphone", "Remote"),
                                 ("system_audio", "You"), ("system_audio", ""),
-                                ("system_audio", "Voice"), ("system_audio", "Voice 0"),
+                                ("system_audio", "Voice 0"),
                                 ("system_audio", "Voice 01"), ("system_audio", "voice 1"),
                                 ("system_audio", "Voice 1000"), ("system_audio", "Voice 1 "),
                                 ("system_audio", "Voice 1\n"), ("system_audio", None),
+                                ("system_audio", "remote"), ("system_audio", " Priya"),
+                                ("system_audio", "A" * 41), ("system_audio", "Pri\x00ya"),
+                                ("microphone", "Priya"),
                                 ("system_audio", 1), ("other", "Remote")):
             self.assertFalse(ok(source, speaker), (source, speaker))
+
+
+class GivenNames(unittest.TestCase):
+    def test_a_person_may_be_given_a_name_on_the_call_audio_only(self):
+        for n in ("Priya", "Priya R.", "Ana María", "田中", "A" * 40):
+            self.assertTrue(T.speaker_ok("system_audio", n), n)
+            self.assertFalse(T.speaker_ok("microphone", n), n)
 
 
 class FileFormat(unittest.TestCase):
@@ -54,9 +64,9 @@ class FileFormat(unittest.TestCase):
         with self.assertRaises(T.TranscriptError):
             T.from_dict(data)
 
-    def test_a_made_up_name_on_the_call_audio_is_refused_when_reading(self):
+    def test_the_microphone_name_on_the_call_audio_is_refused_when_reading(self):
         data = T.to_dict("m1", [remote(0, 1000, "x")])
-        data["segments"][0]["speaker"] = "Mallory"
+        data["segments"][0]["speaker"] = "You"
         with self.assertRaises(T.TranscriptError):
             T.from_dict(data)
 
