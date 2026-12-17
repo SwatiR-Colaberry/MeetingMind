@@ -212,3 +212,58 @@ class Command(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AfterTheCall(Tell):
+    """STORY-L02 criteria 1 and 3: the voices are added when the transcript is made, not by hand."""
+
+    def meeting_status(self):
+        return self.store.meeting(self.mid)["status"]
+
+    def test_a_saved_transcript_gets_its_voices_before_the_meeting_is_ready(self):
+        f = Fake()
+        result = self.job(diarize=f).process(self.mid)
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(self.names(), ["Voice 1", "You", "Voice 2", "Voice 2"])
+        self.assertEqual(self.meeting_status(), "done")
+        self.assertEqual(len(f.calls), 1)
+
+    def test_a_transcript_made_after_the_call_gets_its_voices_too(self):
+        os.remove(self.path)
+        f = Fake([(0, 6000, "a"), (6000, 12000, "b")])
+        result = self.job(diarize=f).process(self.mid)
+        self.assertEqual(result["status"], "generated")
+        self.assertEqual(len(f.calls), 1)
+        self.assertNotIn("Remote", [s.speaker for s in self.saved() if s.source == "system_audio"])
+        self.assertIn("Voice 1", self.names())
+
+    def test_diarizer_failure_keeps_every_line_as_remote_and_is_logged(self):
+        f = Fake(error=DiarizerFailed("the diarizer failed: boom"))
+        result = self.job(diarize=f).process(self.mid)
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(self.names(), ["Remote", "You", "Remote", "Remote"])
+        self.assertEqual(self.meeting_status(), "done")
+        self.assertEqual(len(self.events(tell_voices.FAILED)), 1)
+        self.assertEqual(open(self.path, "rb").read(), self.before)
+
+    def test_a_crash_inside_the_step_never_blocks_the_transcript(self):
+        f = Fake(error=OSError("disk gone"))
+        result = self.job(diarize=f).process(self.mid)
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(self.names(), ["Remote", "You", "Remote", "Remote"])
+        self.assertEqual(len(self.events(tell_voices.FAILED)), 1)
+        self.assertIn("voices not added", self.log.getvalue())
+
+    def test_diarizer_not_installed_is_said_and_nothing_fails(self):
+        result = self.job().process(self.mid)          # no diarize given, empty data folder
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(self.names(), ["Remote", "You", "Remote", "Remote"])
+        self.assertIn("diarizer is not installed", self.log.getvalue())
+        self.assertEqual(self.events(tell_voices.FAILED), [])
+
+    def test_running_the_job_again_does_not_run_the_diarizer_again(self):
+        f = Fake()
+        job = self.job(diarize=f)
+        job.process(self.mid)
+        self.assertEqual(job.process(self.mid)["status"], "skipped")
+        self.assertEqual(len(f.calls), 1)

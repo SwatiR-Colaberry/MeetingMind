@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L02",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-17T18:00:00Z",
+  "sourceCommitSha": "PENDING",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "After the transcript is made, and before the meeting shows as ready, a local program (sherpa-onnx, own virtual environment) tells the voices on the call audio apart and the Remote lines become Voice 1, Voice 2 ... in the order they first speak. If the program is missing or fails, every line stays Remote and the failure is logged and audited.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "A line takes the voice heard alone in it; where voices overlap the overlap does not decide; lines are never dropped, merged or reordered.",
+      "evidence": "meetingmind/voices.py"
+    },
+    {
+      "dimension": "behaviour",
+      "value": "A voice is renamed in Meeting Details for that meeting only; the same edit id again, or a rename to the same name, changes nothing; a stale page is refused; names that are You, Remote, a Voice N look-alike or another voice's name are refused.",
+      "evidence": "meetingmind/transcript.py"
+    },
+    {
+      "dimension": "data",
+      "value": "No voiceprint or name is kept beyond one meeting and nothing is sent outside the computer; the old transcript is kept as .before-voices.",
+      "evidence": "docs/DATA_PROCESSING.md"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Use a local offline diarizer (sherpa-onnx) run as a separate program in its own pinned environment, with a time limit and one retry.",
+      "rationale": "No account, token or upload; the app's Python must stay below 3.13 and a diarizer crash must not take the app down.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    },
+    {
+      "statement": "Clustering threshold 0.8, voices under 5 s folded into the nearest voice.",
+      "rationale": "0.5 split one person into several voices on real calls.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    },
+    {
+      "statement": "No voiceprint across calls: labels and names live inside one meeting.",
+      "rationale": "Remembering a voice is a separate privacy decision.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    },
+    {
+      "statement": "A call-audio line that nearly copies a nearby You line is marked as echo and dimmed, never hidden on both sides and never deleted.",
+      "rationale": "The call audio can carry the user's own voice.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    },
+    {
+      "statement": "Run the voices step automatically when the transcript is made, never fatal.",
+      "rationale": "Criteria 1 and 3 say 'when the transcript is made'.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "The automatic step is proved by unit tests with a fake diarizer; the real diarizer was run on recorded meetings by the command, not yet on a fresh call through the automatic path.",
+      "evidence": "tests/test_tell_voices.py"
+    },
+    {
+      "statement": "Whether the echo mark dims any real reply is not yet checked by the user; two meetings had 7 and 43 call-audio lines marked.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    },
+    {
+      "statement": "On a long call the diarizer holds the meeting in 'processing' (about 0.15 s per second of audio). Names from the call window and merging two voices are not built.",
+      "evidence": "docs/decisions/STORY-L02-voices.md"
+    }
+  ]
+}

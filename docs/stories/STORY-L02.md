@@ -7,7 +7,7 @@ As a user reading a transcript of a call with several people, I want each person
 **Blocked by:** STORY-006
 **Local story:** like STORY-L01, it lives only in this repo (the portal cap is 50). It is not in
 `.colaberry/plan.json` or `progress.json`.
-**Status:** planned. Nothing is built.
+**Status:** built and closed 2026-12-17. Decisions: `docs/decisions/STORY-L02-voices.md`. Parts 1 and 2 are built; part 3 (names from the call window) is later.
 
 ## The requirement this satisfies
 
@@ -44,8 +44,8 @@ As a user reading a transcript of a call with several people, I want each person
 
 ## Acceptance — your stop condition
 
-- [ ] Given a call with three other people, when the transcript is made, then their lines are marked Voice 1, Voice 2 and Voice 3, and each person keeps the same label throughout the call
-- [ ] Given two voices overlap, when the transcript is read, then both lines are kept in time order
-- [ ] Given diarization fails, when the transcript is made, then it still has every line, marked Remote, and the failure is logged
-- [ ] Given I rename Voice 2 in Meeting Details, when I reload, then every Voice 2 line shows the new name, and saving twice changes nothing
-- [ ] Trust: no voiceprint or name is stored beyond that meeting, and nothing is sent outside this computer
+- [x] Given a call with three other people, when the transcript is made, then their lines are marked Voice 1, Voice 2 and Voice 3, and each person keeps the same label throughout the call
+- [x] Given two voices overlap, when the transcript is read, then both lines are kept in time order
+- [x] Given diarization fails, when the transcript is made, then it still has every line, marked Remote, and the failure is logged
+- [x] Given I rename Voice 2 in Meeting Details, when I reload, then every Voice 2 line shows the new name, and saving twice changes nothing
+- [x] Trust: no voiceprint or name is stored beyond that meeting, and nothing is sent outside this computer

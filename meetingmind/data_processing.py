@@ -80,8 +80,8 @@ FLOWS: List[Dict] = [
                              "name you give)",
      "where": LOCAL, "destination": None, "status": BUILT,
      "purpose": "Found after a call by a speaker-separation program (sherpa-onnx with two model "
-                "files) running on this computer, only when you run `python3 -m "
-                "meetingmind.tell_voices`. It reads the call audio and writes nothing: only the "
+                "files) running on this computer, when the transcript is made, if the program is "
+                "installed (and again when you run `python3 -m meetingmind.tell_voices`). It reads the call audio and writes nothing: only the "
                 "speaker name on each 'Remote' line changes, in that meeting's transcript. No "
                 "voiceprint is kept, so a voice is never recognised in another call. You can "
                 "rename a voice in Meeting Details. The old transcript is kept as "

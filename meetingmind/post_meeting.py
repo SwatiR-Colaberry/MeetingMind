@@ -188,8 +188,10 @@ class PostMeeting:
                  make_transcribe: Optional[Callable[[], Transcribe]] = None,
                  is_busy: Optional[Callable[[str], bool]] = None, log=None,
                  window_s: float = WINDOW_S, wall_time: Callable[[], float] = None, tz=None,
-                 one_pass: bool = True):
+                 one_pass: bool = True,
+                 diarize: Optional[Callable[[bytes], Sequence]] = None):
         self.store, self.data_dir, self.keystore = store, data_dir, keystore
+        self.diarize = diarize        # None: the real diarizer, only if it is installed
         self.notifier = notifier
         self.log = log or sys.stderr
         self.make_transcribe = make_transcribe or (
@@ -363,7 +365,45 @@ class PostMeeting:
                               audit_status="error",
                               event_key="meeting.no_transcript:%s" % m["id"])
 
+    def _add_voices(self, m: Dict, segments: Sequence[Segment]) -> Sequence[Segment]:
+        """STORY-L02: mark the Remote lines Voice 1, Voice 2 ... once the transcript is saved and
+        before the meeting is shown as ready. Never fatal: when the diarizer is missing, fails or
+        the transcript changed, every Remote line stays as it is and the reason is logged and
+        audited ("transcript.voices_failed"). Runs once, because only a meeting still
+        "processing" gets here, and a labelled line is no longer Remote."""
+        from . import diarizer, tell_voices            # tell_voices imports this module
+        mid = m["id"]
+        if not any(s.source == "system_audio" and s.speaker == transcript.SPEAKERS["system_audio"]
+                   for s in segments):
+            return segments
+        diarize = self.diarize
+        if diarize is None:
+            if not os.path.exists(diarizer.program_python(self.data_dir)):
+                print("[MeetingMind] %s: voices not added: the diarizer is not installed "
+                      "(python3 -m meetingmind diarizer-setup)" % mid, file=self.log)
+                return segments
+            diarize = lambda pcm: diarizer.diarize(                    # noqa: E731
+                pcm, self.data_dir, log=lambda t: print("[MeetingMind] " + t, file=self.log))
+        try:
+            out = tell_voices.tell_voices(
+                self.data_dir, self.keystore, self.store, mid, diarize,
+                log=lambda t: print("[MeetingMind] " + t, file=self.log))
+        except (tell_voices.VoicesError, OSError, ValueError, KeyError, TranscriptError) as e:
+            error = "%s: %s" % (type(e).__name__, e)
+            print("[MeetingMind] %s: voices not added, every Remote line stays Remote: %s"
+                  % (mid, error), file=self.log)
+            self.store.audit(tell_voices.FAILED, "error", mid, {"error": error, "during": "post_meeting"},
+                             event_key="%s:%s:post" % (tell_voices.FAILED, mid))
+            return segments
+        if not out.get("voices"):
+            return segments
+        try:
+            return transcript.load(transcript.transcript_path(self.data_dir, mid))[1]
+        except (TranscriptError, OSError, ValueError, KeyError):
+            return segments
+
     def _done(self, m: Dict, how: str, segments: Sequence[Segment]) -> None:
+        segments = self._add_voices(m, segments)
         self.store.set_status(m["id"], "done", "meeting.transcript_ready",
                               {"how": how, "segments": len(segments)},
                               event_key="meeting.transcript_ready:%s" % m["id"])
