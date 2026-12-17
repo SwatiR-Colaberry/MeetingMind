@@ -100,11 +100,23 @@ def windows(pcm: bytes, window_s: float = WINDOW_S):
 
 
 def transcribe_audio(audio: Dict[str, bytes], transcribe: Transcribe,
-                     window_s: float = WINDOW_S) -> Tuple[List[Segment], List[Dict]]:
-    """All sources, window by window. A window whisper cannot do is a gap, not an empty one."""
+                     window_s: float = WINDOW_S, one_pass: bool = True,
+                     log: Optional[Callable[[str], None]] = None) -> Tuple[List[Segment], List[Dict]]:
+    """All sources. With one_pass (STORY-L04) each source goes to whisper whole, so the app
+    never cuts a sentence and whisper keeps its context from one stretch to the next. If that
+    run fails, the source is done window by window as before, and the failure is logged.
+    A window whisper cannot do is a gap, not an empty one."""
     segments: List[Segment] = []
     gaps: List[Dict] = []
     for source in sorted(audio):
+        if one_pass and audio[source]:
+            try:
+                segments.extend(transcribe(audio[source], source, 0))
+                continue
+            except (TranscriptionFailed, TranscriptError) as e:
+                if log:
+                    log("whole-recording transcription of %s failed, using %d s windows: %s"
+                        % (source, int(window_s), e))
         for start_ms, chunk in windows(audio[source], window_s):
             try:
                 segments.extend(transcribe(chunk, source, start_ms))
@@ -137,8 +149,13 @@ def default_transcribe(data_dir: str, log=None) -> Transcribe:
     if not models:
         raise TranscriptionFailed(
             "no whisper model downloaded (see `python3 -m meetingmind transcription-setup`)")
-    return partial(live_transcriber.transcribe_window, engine=engine, models=models,
-                   timeout_s=WINDOW_TIMEOUT_S, log=log)
+    def run(pcm: bytes, source: str, start_ms: int):
+        # A whole recording gets time in proportion to its length (whisper on this Mac runs
+        # far faster than real time); a 30 s window keeps the fixed limit.
+        timeout = max(WINDOW_TIMEOUT_S, len(pcm) / audio_store.BYTES_PER_SECOND)
+        return live_transcriber.transcribe_window(
+            pcm, source, start_ms, engine=engine, models=models, timeout_s=timeout, log=log)
+    return run
 
 
 # ---- the job ------------------------------------------------------------------------------------
@@ -170,13 +187,15 @@ class PostMeeting:
     def __init__(self, store, data_dir: str, keystore, notifier=None,
                  make_transcribe: Optional[Callable[[], Transcribe]] = None,
                  is_busy: Optional[Callable[[str], bool]] = None, log=None,
-                 window_s: float = WINDOW_S, wall_time: Callable[[], float] = None, tz=None):
+                 window_s: float = WINDOW_S, wall_time: Callable[[], float] = None, tz=None,
+                 one_pass: bool = True):
         self.store, self.data_dir, self.keystore = store, data_dir, keystore
         self.notifier = notifier
         self.log = log or sys.stderr
         self.make_transcribe = make_transcribe or (
             lambda: default_transcribe(data_dir, log=lambda m: print(m, file=self.log)))
         self.window_s = window_s
+        self.one_pass = one_pass
         self._reported: Dict[str, str] = {}
         self.wall_time = wall_time or time.time
         # Inside the app the live pass says itself whether it is busy (capture.busy). From
@@ -288,7 +307,9 @@ class PostMeeting:
                 raise NoAudio("no readable audio was recorded"
                               + ("" if not problems else " (%s)" % problems[0]["error"]))
             transcribe = self.make_transcribe()
-            segments, gaps = transcribe_audio(audio, transcribe, self.window_s)
+            segments, gaps = transcribe_audio(
+                audio, transcribe, self.window_s, self.one_pass,
+                log=lambda m: print(m, file=self.log))
             if gaps and not segments:
                 raise TranscriptionFailed("every window failed: %s" % gaps[0]["error"])
             check_speakers(segments)

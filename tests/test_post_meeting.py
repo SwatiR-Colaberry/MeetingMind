@@ -76,7 +76,8 @@ class Base(unittest.TestCase):
             make_transcribe = lambda: t  # noqa: E731
         return post_meeting.PostMeeting(self.store, self.data_dir, self.keystore,
                                         notifier=self.notifier, make_transcribe=make_transcribe,
-                                        is_busy=is_busy, log=self.log, window_s=3.0, **kw)
+                                        is_busy=is_busy, log=self.log, window_s=3.0,
+                                        **dict({"one_pass": False}, **kw))
 
     def record(self, source, part, pcm, end=True):
         path = segment_path(os.path.join(self.data_dir, "audio"), self.mid, source, part)
@@ -396,6 +397,47 @@ class Windows(unittest.TestCase):
         self.assertTrue(all(len(p) % 2 == 0 for _, p in parts))
 
 
+class OnePass(Base):
+    """STORY-L04: each source goes to whisper whole, so the app never cuts a sentence."""
+
+    def test_each_source_is_sent_whole_in_one_run(self):
+        pcm = tone(7)
+        self.record("microphone", 1, pcm)
+        self.record("system_audio", 1, tone(5))
+        self.end()
+        r = self.job(one_pass=True).process(self.mid)
+        self.assertEqual(r["status"], "generated")
+        self.assertEqual(sorted(self.calls), [("microphone", 0, len(pcm)),
+                                              ("system_audio", 0, len(tone(5)))])
+
+    def test_a_failed_whole_run_falls_back_to_windows_with_no_gap(self):
+        self.record("microphone", 1, tone(7))
+        self.end()
+        good = fake_transcribe(self.calls)
+
+        def only_short(pcm, source, start_ms):
+            if len(pcm) > 4 * RATE * 2:               # the whole 7 s: whisper fails on it
+                raise TranscriptionFailed("timeout")
+            return good(pcm, source, start_ms)
+        r = self.job(transcribe=only_short, one_pass=True).process(self.mid)
+        self.assertEqual((r["status"], r["gaps"]), ("generated", 0))
+        self.assertGreater(len(self.saved()), 1)       # made from windows
+        self.assertEqual(self.events("transcript.gap"), [])
+
+    def test_the_fallback_still_records_a_gap_for_a_window_that_fails(self):
+        self.record("microphone", 1, tone(7))
+        self.end()
+        good = fake_transcribe(self.calls)
+
+        def flaky(pcm, source, start_ms):
+            if len(pcm) > 4 * RATE * 2 or start_ms == 0:
+                raise TranscriptionFailed("timeout")
+            return good(pcm, source, start_ms)
+        r = self.job(transcribe=flaky, one_pass=True).process(self.mid)
+        self.assertEqual((r["status"], r["gaps"]), ("generated", 1))
+        self.assertEqual(self.events("transcript.gap")[0]["detail"]["start_ms"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -525,7 +567,7 @@ class Review(Base):
             job = post_meeting.PostMeeting(s, self.data_dir, self.keystore,
                                            notifier=Notifier(s, outbox_dir(self.data_dir), log=self.log),
                                            make_transcribe=lambda: fake_transcribe(self.calls),
-                                           log=self.log, window_s=3.0)
+                                           log=self.log, window_s=3.0, one_pass=False)
             return job, s.close
         w = post_meeting.Worker(make_job, sweep_s=0.01, log=self.log).start()
         deadline = time.time() + 10

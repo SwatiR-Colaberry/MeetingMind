@@ -502,6 +502,8 @@ Fulfilled by: STORY-023
 
 The system must identify individual speakers and distinguish their statements in the transcript.
 
+When the same speech is heard on both audio sources (a microphone picking up the call), it must be shown once, with the repeat marked as echo and never deleted. (STORY-L04)
+
 Fulfilled by: STORY-006
 
 ## Technical Architecture
@@ -525,6 +527,8 @@ Context for the stories that use it — constraints do not get their own story.
 ### REQ-003 — Functional · must
 
 The system must generate real-time transcripts with minimal delay (ideally 2–5 seconds) while a meeting is happening.
+
+A transcript must end each line where the sentence ends where the audio allows, and a word on the edge between two pieces of audio must appear once and complete. The after-the-meeting transcript is made from each source as one continuous recording, so no sentence is split by the app's own cutting. (STORY-L04)
 
 Fulfilled by: STORY-006
 
