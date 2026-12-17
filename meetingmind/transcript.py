@@ -5,7 +5,9 @@ came from (source), when (start_ms/end_ms, measured from the start of that meeti
 the wall clock) and what was said (text).
 
 Speakers come from the audio source (decision Q41, docs/decisions/STORY-006-transcription.md):
-the microphone is "You", the call's system audio is "Remote". Each source is transcribed on its
+the microphone is "You", the call's system audio is "Remote" (or "Voice 1", "Voice 2" ... once
+voices.label_voices has told the people on it apart, STORY-L02; the source stays system_audio,
+so echo and every other rule that asks where a line came from read `source`). Each source is transcribed on its
 own, so two people talking at once give two segments with overlapping times; merge() keeps both
 and puts them in one deterministic chronological order.
 
@@ -38,6 +40,17 @@ from . import transcript_crypto
 
 SPEAKERS = {"microphone": "You", "system_audio": "Remote"}    # capture's source names
 FORMAT_VERSION = 1
+VOICE = re.compile(r"^Voice [1-9][0-9]{0,2}\Z")      # STORY-L02: Voice 1 ... Voice 999
+
+
+def speaker_ok(source, speaker) -> bool:
+    """May this speaker be on a line from this source? The microphone is always "You". The call
+    audio is "Remote", or "Voice N" once the voices on it have been told apart (STORY-L02)."""
+    if source not in SPEAKERS or not isinstance(speaker, str):
+        return False
+    if speaker == SPEAKERS[source]:
+        return True
+    return source == "system_audio" and VOICE.match(speaker) is not None
 
 
 class TranscriptError(ValueError):
@@ -130,11 +143,11 @@ def _matched(a: Sequence[str], b: Sequence[str]) -> int:
 def echo_lag(segments: Sequence[Segment]) -> Optional[int]:
     """How long after a Remote line its echo on the microphone starts, in ms, for this meeting
     (the median over confident pairs), or None when no pair is confident."""
-    remote = [s for s in merge(segments) if s.speaker == SPEAKERS["system_audio"]]
+    remote = [s for s in merge(segments) if s.source == "system_audio"]   # Remote or Voice N
     starts = [r.start_ms for r in remote]
     lags = []
     for y in segments:
-        if y.speaker != SPEAKERS["microphone"]:
+        if y.source != "microphone":
             continue
         words = _words(y.text)
         if len(words) < ECHO_ANCHOR_WORDS:
@@ -161,13 +174,13 @@ def likely_echo(segments: Sequence[Segment]) -> List[bool]:
     lag = echo_lag(segments)
     if lag is None:
         return [False] * len(segments)
-    remote = [s for s in merge(segments) if s.speaker == SPEAKERS["system_audio"]]
+    remote = [s for s in merge(segments) if s.source == "system_audio"]   # Remote or Voice N
     starts = [r.start_ms for r in remote]
     longest = max((r.end_ms - r.start_ms for r in remote), default=0)
     out = []
     for y in segments:
         words = _words(y.text)
-        if y.speaker != SPEAKERS["microphone"] or not words:
+        if y.source != "microphone" or not words:
             out.append(False)
             continue
         lo_ms = y.start_ms - lag - ECHO_SLACK_MS
@@ -211,9 +224,10 @@ def from_dict(data: Dict) -> List[Segment]:
     out = []
     for d in data.get("segments", []):
         seg = make_segment(d["source"], d["start_ms"], d["end_ms"], d["text"])
-        if seg.speaker != d.get("speaker"):
+        if not speaker_ok(d["source"], d.get("speaker")):
             raise TranscriptError("segment speaker %r does not match its source %r"
                                   % (d.get("speaker"), d["source"]))
+        seg = replace(seg, speaker=d["speaker"])
         original = d.get("original_text")
         if original is not None:
             if not isinstance(original, str) or not original.strip():

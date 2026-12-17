@@ -129,7 +129,7 @@ def transcribe_audio(audio: Dict[str, bytes], transcribe: Transcribe,
 def check_speakers(segments: Sequence[Segment]) -> None:
     """Every line says who spoke, and it is the speaker of the audio it came from (Q41)."""
     for i, seg in enumerate(segments):
-        if not seg.speaker or transcript.SPEAKERS.get(seg.source) != seg.speaker:
+        if not transcript.speaker_ok(seg.source, seg.speaker):
             raise TranscriptError("line %d has no valid speaker (source %r, speaker %r)"
                                   % (i, seg.source, seg.speaker))
         if not isinstance(seg.start_ms, int) or not isinstance(seg.end_ms, int):
