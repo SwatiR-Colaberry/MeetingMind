@@ -76,6 +76,20 @@ class LabelVoices(unittest.TestCase):
         out = voices.label_voices([remote(0, 1500), remote(3000, 3800)], turns)
         self.assertEqual(names(out), ["Voice 1", "Voice 1"])
 
+    def test_a_line_is_judged_where_one_voice_talks_alone_not_where_two_overlap(self):
+        # Voice a talks 0-15.5 s; voice c joins at 9.5 s and talks on to 18.5 s. The line at
+        # 8.5-15 s has a alone for one second and only the two together after that.
+        turns = [(0, 8000, "a"), (8000, 15500, "a"), (9500, 17000, "c"), (12000, 18500, "c"),
+                 (30000, 38000, "b"), (50000, 58000, "c")]
+        out = voices.label_voices([remote(8500, 15000)], turns)
+        self.assertEqual(names(out), ["Voice 1"])
+
+    def test_a_line_with_no_voice_alone_still_gets_the_one_it_overlaps_most(self):
+        turns = [(0, 20000, "a"), (0, 12000, "b")]
+        out = voices.label_voices([remote(1000, 9000)], turns)
+        self.assertEqual(len(out), 1)
+        self.assertIn(out[0].speaker, ("Voice 1", "Voice 2"))
+
     # failure paths: never drop a line, keep "Remote"
     def test_no_turns_keeps_remote(self):
         segs = [remote(0, 1000), you(0, 500)]

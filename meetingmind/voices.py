@@ -9,7 +9,10 @@ Rules (decisions with the user, 2026-12-16 and 2026-12-17):
 - Voices are numbered in the order they first speak.
 - A voice with less than MIN_VOICE_MS of speech is folded into the nearest voice, so a stray
   second of speech does not become Voice 7.
-- A line gets the voice it overlaps most; a line in a gap gets the nearest voice.
+- A line gets the voice heard alone for most of it; where two voices overlap, the overlap does
+  not decide (measured on a made-up call with people talking at once: 68 of 95 lines right
+  instead of 64). If no voice is heard alone in it, the voice it overlaps most; a line in a
+  gap gets the nearest voice.
 - Never drop, merge or reorder a line. With no usable turns every line stays "Remote".
 """
 from dataclasses import replace
@@ -66,6 +69,13 @@ def label_voices(segments: Sequence[transcript.Segment], turns,
     for a, b, v in final:                       # numbered by first speech, after folding
         order.setdefault(v, len(order) + 1)
 
+    cuts = sorted({x for a, b, _ in final for x in (a, b)})
+    alone = []                                  # stretches where exactly one voice is talking
+    for x, y in zip(cuts, cuts[1:]):
+        talking = {v for a, b, v in final if a <= x and y <= b}
+        if len(talking) == 1:
+            alone.append((x, y, next(iter(talking))))
+
     remote = transcript.SPEAKERS["system_audio"]
     out = []
     for seg in segments:
@@ -73,10 +83,13 @@ def label_voices(segments: Sequence[transcript.Segment], turns,
             out.append(seg)
             continue
         overlap: Dict[str, int] = {}
-        for a, b, v in final:
-            o = min(b, seg.end_ms) - max(a, seg.start_ms)
-            if o > 0:
-                overlap[v] = overlap.get(v, 0) + o
+        for pieces in (alone, final):           # heard alone first; any overlap if none
+            for a, b, v in pieces:
+                o = min(b, seg.end_ms) - max(a, seg.start_ms)
+                if o > 0:
+                    overlap[v] = overlap.get(v, 0) + o
+            if overlap:
+                break
         if overlap:
             voice = min(overlap, key=lambda v: (-overlap[v], order[v]))
         else:

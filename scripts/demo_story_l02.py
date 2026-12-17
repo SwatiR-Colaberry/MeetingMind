@@ -11,7 +11,7 @@ so you can listen to it. Exit 1 if fewer than --min-right (default 11) of the 19
 Measured 2026-12-17 (threshold 0.8), two builds of this call that differ by a fraction of a
 second: 14 and 12 of 19 lines right. Lines nobody talks over: 12 of 13 and 10 of 12. Lines where two
 people talk at once: 2 of 6 and 2 of 7. A line gets one voice, so overlap is the weak spot, and one
-short call is noisy: read the result as "about two in three", not as a precise score.
+short call is noisy (after choosing the voice heard alone: 68 of 95 over five speeds, 64 before): read the result as "about two in three", not as a precise score.
 """
 import argparse
 import array
