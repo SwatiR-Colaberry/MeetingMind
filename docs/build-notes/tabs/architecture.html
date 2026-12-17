@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump new" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump new" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1248,7 +1248,7 @@
     </div>
     </div>
 
-        <div class="group-head" id="architecture-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 4/5 claimed</span></div>
+        <div class="group-head" id="architecture-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 4/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
@@ -1334,6 +1334,154 @@
               <div class="field-label">The tradeoff</div><div class="field-value muted">The alternative was no measurement and no re-make on real meetings.</div>
               <div class="field-label">Decision</div><div class="field-value muted">The user approved it for the L04 measurement and the re-make, 2026-12-17.</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">This is the same limit STORY-008 already lists: speech-to-text briefly writes plain temporary files.</div>
+              </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+        <div class="group-head" id="architecture-sL02"><span class="gh-id">STORY-L02</span><span class="gh-title">Tell the people on a call apart: Voice 1, Voice 2, and a name you can give them, found on this computer only</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Tell the people on a call apart: Voice 1, Voice 2, and a name you can give them, found on this computer only</h3><span class="story-id">STORY-L02</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">91</span>
+            <span class="item-title">Which diarizer, and may anything leave this computer?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">sherpa-onnx, run on this computer: no account, no token, nothing sent out.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">pyannote needs a Hugging Face token and PyTorch; a cloud service would send call audio out. The local one is a little less accurate on overlapping speech.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Local and offline, installed only after a read-only trial and with the user&rsquo;s OK. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">92</span>
+            <span class="item-title">Inside the app, or a separate program?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">A separate program in its own pinned virtual environment, run with a time limit and one retry, like whisper-cli.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">The app&rsquo;s Python is Apple 3.9.6 and must stay below 3.13 (it needs <code class="path">audioop</code>), and a diarizer that crashes or hangs must not take the app down. The cost is a second environment to install.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Separate program. Upgrading the app&rsquo;s Python is a later, separate story. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">93</span>
+            <span class="item-title">May MeetingMind download the models?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No. <code class="path">diarizer-setup</code> only checks; <code class="path">scripts/install_diarizer.sh</code>, which the user runs, downloads and checks each file against a fixed fingerprint.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Automatic download is convenient but breaks the rule that MeetingMind sends and fetches nothing on its own.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">The user runs the install. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">94</span>
+            <span class="item-title">How strict should &ldquo;same voice&rdquo; be?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Threshold 0.8; a voice with under 5 s of speech is folded into the nearest voice.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">On three real calls 0.5 split one person into several voices.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">0.8, measured 2026-12-17. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">95</span>
+            <span class="item-title">Two people talk at once: which voice gets the line?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">The voice heard alone in the line; only if none, the one that overlaps most. No line is dropped, merged or reordered.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">On a made-up overlapping call &ldquo;most overlap&rdquo; got 64 of 95 right and &ldquo;heard alone&rdquo; 68.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Heard alone. Still weak: 3 of 7 right where two talk at once in the four-person demo. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">96</span>
+            <span class="item-title">Do labels or names carry over to other calls?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No. No voiceprint is stored; a label or name lives inside one meeting. Only the Remote lines are split; &ldquo;You&rdquo; is the microphone.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Remembering a voice would make a later call recognisable, which is a privacy decision of its own.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">A separate story, if ever. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">97</span>
+            <span class="item-title">How are names given, and which are refused?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Rename in Meeting Details, for that meeting only, with an edit id so saving twice changes nothing and a stale page is refused. 1 to 40 characters, no control characters, not You or Remote, not a Voice N look-alike, not another voice&rsquo;s name.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Renaming to an existing name would merge two people without saying so.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Refused today; a merge command is an idea for later. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">98</span>
+            <span class="item-title">The call audio carries the user&rsquo;s own voice. What then?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">A call-audio line of 4 or more words that is a near copy (ratio 0.75) of a nearby You line is marked as echo and shown dimmed. &ldquo;You&rdquo; wins, so a pair is never dimmed on both sides; nothing is deleted. Counts: 7 and 43 lines marked on two real meetings.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Hiding the call-audio side would lose a real reply that repeats the user&rsquo;s words; a stricter ratio would show more echo.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Mark, never delete. The user checks the lines on the review page; if real replies are dimmed, raise <code class="path">ECHO_YOU_RATIO</code>. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">99</span>
+            <span class="item-title">Re-decide the labels after the rules improved?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value"><code class="path">tell_voices --relabel</code> changes only the speaker name on Voice N lines; hand corrections and given names stay.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Restoring the <code class="path">.before-voices</code> backup would have lost the 9 lines the user had corrected since.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Relabel, never restore the backup for this. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">See the Reliability tab for what is not handled.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">100</span>
+            <span class="item-title">Run it by hand or after every call?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">After every call: it runs when the transcript is made, before the meeting shows as ready, if the program is installed. If it is missing, fails or the transcript changed meanwhile, every line stays Remote and the reason is logged and audited.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">By hand was safer while the results were new; but criteria 1 and 3 say &ldquo;when the transcript is made&rdquo;. A long call is held in &ldquo;processing&rdquo; for about 0.15 s per second of audio.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Wire it in, decided with the user at the close-out, 2026-12-17. The command stays for older meetings and <code class="path">--relabel</code>. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Names from the call window, and merging two voices, are not built.</div>
               </div>
           </div>
         </details>
