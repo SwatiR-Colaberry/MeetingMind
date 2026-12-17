@@ -102,6 +102,42 @@ class Happy(Tell):
         self.assertEqual((self.backups(), self.events(tell_voices.EVENT)), ([], []))
 
 
+class Relabel(Tell):
+    ONE = [(0, 12000, "a")]
+
+    def test_without_the_flag_lines_already_marked_are_left_alone(self):
+        self.go()
+        out = self.go(Fake(self.ONE))
+        self.assertIn("nothing to do", out["result"])
+        self.assertEqual(self.names(), ["Voice 1", "You", "Voice 2", "Voice 2"])
+
+    def test_relabel_decides_the_voice_lines_again_and_only_their_speaker_changes(self):
+        self.go()
+        out = self.go(Fake(self.ONE), relabel=True)
+        self.assertEqual(out["result"], "voices added")
+        self.assertEqual(self.names(), ["Voice 1", "You", "Voice 1", "Voice 1"])
+        self.assertEqual([(s.start_ms, s.end_ms, s.text, s.original_text) for s in self.saved()],
+                         [(s.start_ms, s.end_ms, s.text, s.original_text) for s in self.lines])
+        self.assertEqual(len(self.backups()), 2)           # the first run's, and this one's
+
+    def test_relabel_twice_does_nothing_the_second_time(self):
+        self.go()
+        self.go(Fake(self.ONE), relabel=True)
+        after = open(self.path, "rb").read()
+        out = self.go(Fake(self.ONE), relabel=True)
+        self.assertIn("nothing to do", out["result"])
+        self.assertEqual(open(self.path, "rb").read(), after)
+        self.assertEqual(len(self.backups()), 2)
+
+    def test_relabel_on_a_failed_diarizer_leaves_the_voices_as_they_were(self):
+        self.go()
+        after = open(self.path, "rb").read()
+        out = self.go(Fake(error=DiarizerFailed("boom")), relabel=True)
+        self.assertEqual(out["lines_labelled"], 0)
+        self.assertEqual(open(self.path, "rb").read(), after)
+        self.assertEqual(len(self.events(tell_voices.FAILED)), 1)
+
+
 class Failures(Tell):
     def assert_untouched(self):
         self.assertEqual(open(self.path, "rb").read(), self.before)

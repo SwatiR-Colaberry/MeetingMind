@@ -1,6 +1,6 @@
 """Put Voice 1, Voice 2 ... on the Remote lines of a saved transcript (STORY-L02; REQ-004).
 
-    python3 -m meetingmind.tell_voices MEETING-ID [--data-dir DIR] [--dry-run]
+    python3 -m meetingmind.tell_voices MEETING-ID [--data-dir DIR] [--dry-run] [--relabel]
 
 Works on a saved transcript however it was made (live, after the call, or re-made). Rules:
 - Only the `speaker` of lines still marked "Remote" changes. Text, times, order and hand
@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import sys
+from dataclasses import replace
 from typing import Callable, Dict, Optional, Sequence
 
 from . import audio_store, diarizer, live_transcriber, post_meeting, transcript, voices
@@ -45,9 +46,19 @@ def _is_remote(seg) -> bool:
     return seg.source == "system_audio" and seg.speaker == transcript.SPEAKERS["system_audio"]
 
 
+def _reset(segments, relabel: bool):
+    """With relabel, call-audio lines already marked Voice N are decided again (as if Remote).
+    A line with a name a person gave it is never touched."""
+    if not relabel:
+        return list(segments)
+    return [replace(s, speaker=transcript.SPEAKERS["system_audio"])
+            if s.source == "system_audio" and transcript.VOICE.match(s.speaker) else s
+            for s in segments]
+
+
 def tell_voices(data_dir: str, keystore, store, meeting_id: str,
                 diarize: Callable[[bytes], Sequence], dry_run: bool = False,
-                log: Optional[Callable[[str], None]] = None) -> Dict:
+                log: Optional[Callable[[str], None]] = None, relabel: bool = False) -> Dict:
     meeting = store.meeting(meeting_id)
     if meeting is None:
         raise VoicesError("no meeting %s" % meeting_id)
@@ -67,7 +78,8 @@ def tell_voices(data_dir: str, keystore, store, meeting_id: str,
     except (ValueError, KeyError, transcript.TranscriptError) as e:
         raise VoicesError("meeting %s: the transcript does not pass its check: %s" % (meeting_id, e))
 
-    remote = sum(1 for s in segments if _is_remote(s))
+    work = _reset(segments, relabel)
+    remote = sum(1 for s in work if _is_remote(s))
     if remote == 0:
         return {"result": "nothing to do: no line is marked Remote", "voices": 0,
                 "lines_labelled": 0}
@@ -91,15 +103,18 @@ def tell_voices(data_dir: str, keystore, store, meeting_id: str,
         return {"result": "not labelled; every Remote line stays Remote", "reason": str(e),
                 "voices": 0, "lines_labelled": 0}
 
-    labelled = voices.label_voices(segments, turns)
+    labelled = voices.label_voices(work, turns)
     count = sum(1 for a, b in zip(segments, labelled) if a.speaker != b.speaker)
     found = len({s.speaker for s in labelled if transcript.VOICE.match(s.speaker)})
+    if count == 0 and relabel and found:
+        return {"result": "nothing to do: the voices are already as they would be set now",
+                "voices": found, "lines_labelled": 0}
     if count == 0:
         return {"result": "no voices were found; every Remote line stays Remote", "voices": 0,
                 "lines_labelled": 0}
     detail = {"voices": found, "lines_labelled": count, "remote_lines": remote,
               "audio_problems": len(problems), "sha256_before": sha_now,
-              "threshold": diarizer.THRESHOLD, "min_voice_ms": voices.MIN_VOICE_MS}
+              "relabel": relabel, "threshold": diarizer.THRESHOLD, "min_voice_ms": voices.MIN_VOICE_MS}
     if dry_run:
         return dict(detail, result="dry run; nothing saved")
 
@@ -128,6 +143,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m meetingmind.tell_voices")
     p.add_argument("meeting_id")
     p.add_argument("--data-dir", default=default_data_dir())
+    p.add_argument("--relabel", action="store_true",
+                   help="decide the Voice N lines again (after the rules improved); only the "
+                        "speaker name changes, corrections and given names stay")
     p.add_argument("--dry-run", action="store_true", help="find the voices and count, save nothing")
     a = p.parse_args(argv)
     transcript.use_key_store_if_unset(KeyringKeyStore())
@@ -135,7 +153,7 @@ def main(argv=None) -> int:
     log = lambda m: print("[MeetingMind] " + m, file=sys.stderr)  # noqa: E731
     try:
         out = tell_voices(a.data_dir, KeyringKeyStore(), store, a.meeting_id,
-                          lambda pcm: diarizer.diarize(pcm, a.data_dir, log=log), a.dry_run, log)
+                          lambda pcm: diarizer.diarize(pcm, a.data_dir, log=log), a.dry_run, log, a.relabel)
     except VoicesError as e:
         print("[MeetingMind] VOICES NOT ADDED (the transcript is untouched): %s" % e,
               file=sys.stderr)
