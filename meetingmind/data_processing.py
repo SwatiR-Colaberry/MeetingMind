@@ -76,6 +76,23 @@ FLOWS: List[Dict] = [
      "protection": "Encrypted (AES-256-GCM). The key is kept in the macOS Keychain. While "
                    "speech-to-text runs, the words and audio of that moment are briefly in a "
                    "private temporary folder on this computer, deleted afterwards."},
+    {"id": "voices", "data": "Which voice on the call said which line (Voice 1, Voice 2, then a "
+                             "name you give)",
+     "where": LOCAL, "destination": None, "status": BUILT,
+     "purpose": "Found after a call by a speaker-separation program (sherpa-onnx with two model "
+                "files) running on this computer, only when you run `python3 -m "
+                "meetingmind.tell_voices`. It reads the call audio and writes nothing: only the "
+                "speaker name on each 'Remote' line changes, in that meeting's transcript. No "
+                "voiceprint is kept, so a voice is never recognised in another call. You can "
+                "rename a voice in Meeting Details. The old transcript is kept as "
+                "<meeting_id>.json.before-voices and goes with the meeting when it is deleted.",
+     "stored": "<data dir>/transcripts/<meeting_id>.json (names), "
+               "<data dir>/transcripts/<meeting_id>.json.before-voices (the file before); the "
+               "program and its models in <data dir>/diarizer/",
+     "protection": "The transcript and its backup are encrypted (AES-256-GCM, key in the macOS "
+                   "Keychain). While the program runs, the decrypted call audio is in a private "
+                   "temporary folder on this computer, deleted afterwards. The program and model "
+                   "files hold no call data."},
     {"id": "transcript-review", "data": "Transcript and the audio of one line, shown in your "
                                          "browser (Meeting Details)",
      "where": LOCAL, "destination": None, "status": BUILT,
@@ -209,6 +226,10 @@ def markdown(flows: List[Dict] = None) -> str:
                      why, stored, f["protection"]]
             out.append("| %s |" % " | ".join(c.replace("|", "\\|") for c in cells))
         out.append("")
+    out += ["Speaker-separation files: MeetingMind never downloads these either. `python3 -m "
+            "meetingmind diarizer-setup` only checks them; `scripts/install_diarizer.sh`, "
+            "which you run yourself, downloads them from GitHub and checks each against a "
+            "fixed fingerprint.", ""]
     out += ["Whisper model files: MeetingMind never downloads anything. "
             "`python3 -m meetingmind transcription-setup`",
             "shows a Hugging Face address where you can download a model yourself; "
