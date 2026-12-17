@@ -9,6 +9,7 @@
     python3 -m meetingmind review MEETING-ID [--idle-minutes 30]
                                                Meeting Details in the browser: replay, correct
     python3 -m meetingmind transcription-setup [--model auto|large-v3-turbo|small|base]
+    python3 -m meetingmind diarizer-setup              is the speaker diarizer installed (never downloads)
     python3 -m meetingmind autostart on|off|status [--app PATH]   start in the menu bar at login
     python3 -m meetingmind transcribe [MEETING-ID]     transcripts for ended meetings that lack one
     python3 -m meetingmind history [--json]            every meeting and where its transcript is
@@ -40,8 +41,9 @@ from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
-from . import (autostart, data_processing, delete_meeting, manual_record, post_meeting,
-               review_server, transcript, transcription_settings, user_requests)
+from . import (autostart, data_processing, delete_meeting, diarizer_setup, manual_record,
+               post_meeting, review_server, transcript, transcription_settings,
+               user_requests)
 from .store import PLATFORMS, Store
 
 
@@ -721,6 +723,11 @@ def cmd_transcription_setup(a) -> int:
     return 0
 
 
+def cmd_diarizer_setup(a) -> int:
+    print(diarizer_setup.report(a.data_dir))
+    return 0 if diarizer_setup.status(a.data_dir)["ready"] else 1
+
+
 def cmd_autostart(a, home=None) -> int:
     if a.action != "status":
         os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
@@ -850,6 +857,8 @@ def main(argv=None) -> int:
     t.add_argument("--model", default=None,
                    choices=[transcription_settings.AUTO] + transcription_settings.MODEL_NAMES)
     t.set_defaults(func=cmd_transcription_setup)
+    dz = sub.add_parser("diarizer-setup", help="show whether the speaker diarizer is installed")
+    dz.set_defaults(func=cmd_diarizer_setup)
     tr = sub.add_parser("transcribe", help="make the transcripts ended meetings are missing")
     tr.add_argument("meeting_id", nargs="?", default=None)
     tr.set_defaults(func=cmd_transcribe)
