@@ -424,6 +424,42 @@ class OnePass(Base):
         self.assertGreater(len(self.saved()), 1)       # made from windows
         self.assertEqual(self.events("transcript.gap"), [])
 
+    def test_the_fallback_is_logged(self):
+        good = fake_transcribe([])
+
+        def only_short(pcm, source, start_ms):
+            if len(pcm) > 4 * RATE * 2:
+                raise TranscriptionFailed("timeout")
+            return good(pcm, source, start_ms)
+        lines = []
+        segs, gaps = post_meeting.transcribe_audio({"microphone": tone(7)}, only_short,
+                                                   window_s=3.0, log=lines.append)
+        self.assertEqual(gaps, [])
+        self.assertTrue(segs)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("whole-recording transcription of microphone failed", lines[0])
+        self.assertIn("timeout", lines[0])
+
+    def test_a_whole_run_gets_time_in_proportion_to_its_length(self):
+        from unittest import mock
+        seen = []
+        fake = lambda pcm, source, start_ms, **kw: seen.append(kw["timeout_s"]) or []  # noqa: E731
+        with mock.patch.object(post_meeting.transcription_settings, "load",
+                               return_value={"engine": "x", "model": "m"}), \
+             mock.patch.object(post_meeting.transcription_settings, "find_engine",
+                               return_value="/bin/whisper"), \
+             mock.patch.object(post_meeting.transcription_settings, "candidates",
+                               return_value=[("m", 1)]), \
+             mock.patch.object(post_meeting.transcription_settings, "model_path",
+                               return_value="/m.bin"), \
+             mock.patch.object(post_meeting.live_transcriber, "transcribe_window", fake):
+            run = post_meeting.default_transcribe("/nowhere")
+            run(b"\0" * (post_meeting.audio_store.BYTES_PER_SECOND * 5), "microphone", 0)
+            hour = int(post_meeting.WINDOW_TIMEOUT_S + 3600)
+            run(b"\0" * (post_meeting.audio_store.BYTES_PER_SECOND * hour), "microphone", 0)
+        self.assertEqual(seen[0], post_meeting.WINDOW_TIMEOUT_S)
+        self.assertEqual(seen[1], hour)
+
     def test_the_fallback_still_records_a_gap_for_a_window_that_fails(self):
         self.record("microphone", 1, tone(7))
         self.end()

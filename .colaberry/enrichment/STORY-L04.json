@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L04",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-17T12:00:00Z",
+  "sourceCommitSha": "5967aa669a9ecef9c7788b3d4952dfc5856799a6",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "The after-the-meeting transcript sends each source to whisper whole; the time limit grows with the audio length. If the whole run fails, the 30 s windows are used and the fallback is logged; a window that still fails is a gap line.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "python3 -m meetingmind.remake MEETING-ID re-makes one old transcript from its audio, keeps the old file byte for byte as .before-remake, refuses hand-corrected transcripts without --force, refuses if the transcript changed while it ran, and does nothing the second time.",
+      "evidence": "meetingmind/remake.py"
+    },
+    {
+      "dimension": "behaviour",
+      "value": "Failed or changed-meanwhile re-makes leave the old transcript untouched and write no audit line.",
+      "evidence": "tests/test_remake.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Fix the cut-offs in the after-the-meeting pass by one whole run per source, not overlapping windows or cutting at silence.",
+      "rationale": "Measured: the 30 s windows cut sentences and lose punctuation; the live 3 s pass is not the cause. A whole run has no joins to de-duplicate.",
+      "evidence": "docs/decisions/STORY-L04-transcript-ends.md"
+    },
+    {
+      "statement": "The likely-echo mark is not changed; a line is never deleted on a guess.",
+      "rationale": "5 of 6 lookalike You lines were already marked; the one miss was in a near-silent meeting.",
+      "evidence": "docs/decisions/STORY-L04-transcript-ends.md"
+    },
+    {
+      "statement": "Old transcripts are re-made only when the user asks, one meeting at a time.",
+      "rationale": "Corrections typed by hand are not carried into a transcript made from audio; the kept copy has them.",
+      "evidence": "docs/decisions/STORY-L04-transcript-ends.md"
+    },
+    {
+      "statement": "remake re-reads and re-hashes the transcript just before saving and refuses if it changed.",
+      "rationale": "Found in the close-out review and proven by a test: an edit made while whisper ran would have been overwritten.",
+      "evidence": "tests/test_remake.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "The share of lines not ending in . ? ! fell in 1 of 6 measured meetings (75% to 31%) and was equal or worse in the others, where casual speech has no full stops; acceptance criterion 1 is not met in general.",
+      "evidence": "docs/decisions/STORY-L04-transcript-ends.md"
+    },
+    {
+      "statement": "If the whole run fails the 30 s windows can still cut a sentence. Live-pass cut-offs were not changed. Tests for remake.py were written after the code.",
+      "evidence": "docs/decisions/STORY-L04-transcript-ends.md"
+    }
+  ]
+}

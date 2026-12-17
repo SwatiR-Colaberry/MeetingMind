@@ -76,6 +76,22 @@ class Remake(Base):
         self.assertEqual(self.run_remake(force=True)["corrected_lines_dropped"], 1)
         self.assertEqual(len(self.backups()), 1)
 
+    def test_a_transcript_changed_while_whisper_ran_is_not_replaced(self):
+        good = fake_transcribe(self.calls)
+
+        def edited_meanwhile(pcm, source, start_ms):
+            out = good(pcm, source, start_ms)
+            transcript.save(self.path, self.mid,
+                            [Segment(0, 3000, "microphone", "You", "typed meanwhile",
+                                     original_text="x")], self.store)
+            return out
+        with self.assertRaises(remake.RemakeError) as cm:
+            self.run_remake(edited_meanwhile)
+        self.assertIn("changed", str(cm.exception))
+        self.assertEqual(self.backups(), [])
+        self.assertEqual(self.events(remake.EVENT), [])
+        self.assertEqual(self.saved()[0].text, "typed meanwhile")
+
     def test_a_meeting_without_a_transcript_is_refused(self):
         os.remove(self.path)
         with self.assertRaises(remake.RemakeError):

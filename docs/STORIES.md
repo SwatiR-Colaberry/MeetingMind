@@ -45,7 +45,7 @@ and every screen says so.
 - **[STORY-L01](stories/STORY-L01.md)** — Tell calls apart: rejoined calls stay one meeting, back-to-back calls are separate _(local story, not in the portal: the cap is 50; built and live-tested 2026-12-11; real Meet title still untested; docs/decisions/STORY-L01-call-codes.md)_
 - **[STORY-L02](stories/STORY-L02.md)** — Tell the people on a call apart: Voice 1, Voice 2, then names _(local story, planned, nothing built; REQ-004)_
 - **[STORY-L03](stories/STORY-L03.md)** — Back up the encryption key, so losing it does not lose every meeting _(local story, built and closed 2026-12-16: key-status, key-backup, key-restore; REQ-016)_
-- **[STORY-L04](stories/STORY-L04.md)** — Transcripts that end sentences, and say each thing once _(local story, planned, nothing built, causes not yet investigated; REQ-003)_
+- **[STORY-L04](stories/STORY-L04.md)** — Transcripts that end sentences, and say each thing once _(local story, built and closed 2026-12-17: each source goes to whisper whole, `meetingmind.remake` re-makes an old transcript and keeps the old one; 4 of 5 criteria pass, the cut-off share fell in 1 of 6 measured meetings; REQ-003, REQ-004)_
 
 ## r2 · Audio Management and Enhancement — weeks 3–3
 

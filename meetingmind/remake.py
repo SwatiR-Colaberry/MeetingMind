@@ -85,6 +85,13 @@ def remake(data_dir: str, keystore, store, meeting_id: str, transcribe,
               "sha256_before": sha_now}
     if dry_run:
         return dict(detail, result="dry run; nothing saved")
+    try:
+        now = hashlib.sha256(transcript.read_bytes(path)).hexdigest()
+    except (OSError, transcript.transcript_crypto.TranscriptCryptoError) as e:
+        raise RemakeError("meeting %s: the transcript cannot be read again: %s" % (meeting_id, e))
+    if now != sha_now:                           # edited while whisper ran: do not overwrite that
+        raise RemakeError("the transcript of meeting %s changed while it was being made again; "
+                          "nothing was replaced, run it again" % meeting_id)
     backup = _backup_path(path)
     with open(path, "rb") as src, open(backup + ".tmp", "wb") as f:
         f.write(src.read())                      # the file as it is on disk (still encrypted)
