@@ -4,7 +4,7 @@
   "storyId": "STORY-L02",
   "projectTruthBaseRevision": 1,
   "observedAt": "2026-12-17T18:00:00Z",
-  "sourceCommitSha": "PENDING",
+  "sourceCommitSha": "4aba1cd665908b1136391efdfb1315edcce086df",
   "factProposals": [
     {
       "dimension": "functionality",
