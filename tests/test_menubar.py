@@ -317,6 +317,18 @@ class MenuBarAppTest(unittest.TestCase):
         self.assertIn('menu.addItem(withTitle: "Data processing…", action: #selector('
                       'showDataProcessing)', src)
 
+    def test_the_menu_has_a_back_up_my_key_item_that_only_opens_a_terminal(self):
+        """STORY-L05: the phrase is shown by key-backup in Terminal; this app never handles it."""
+        src = (REPO / "native" / "macos" / "menubar.swift").read_text()
+        self.assertIn("Back up my key\u2026\", action: #selector(backUpKey)", src)
+        body = src.split("@objc func backUpKey()", 1)[1].split("@objc func showDataProcessing", 1)[0]
+        self.assertIn("key-backup", body)
+        self.assertIn("/usr/bin/osascript", body)
+        self.assertIn("could not open Terminal", body)          # a failure is said, not swallowed
+        self.assertNotIn("MM1-", body)                           # the app never holds the phrase
+        self.assertNotIn("standardInput", body)
+        self.assertNotIn("Pipe()", body)                         # nothing reads key-backup's output
+
     def test_a_failed_check_is_logged_and_never_reported_as_granted(self):
         self.env["MM_TEST_PERMS_FAIL"] = "1"
         self.start()

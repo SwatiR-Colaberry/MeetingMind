@@ -6,7 +6,7 @@ As someone who installs MeetingMind, I want to be told on first use that my meet
 **Owner:** User
 **Blocked by:** STORY-L03
 **Local story:** like STORY-L03, it lives only in this repo. It is not in `.colaberry/plan.json` or `progress.json`.
-**Status:** planned. Nothing is built. Proposed 2026-12-18 with the user.
+**Status:** built 2026-12-18, one check left: the menu item has not been clicked on a real Mac yet (criterion 3). Not closed.
 
 ## Why
 
@@ -32,8 +32,14 @@ that Mac's Keychain, and there is no other copy.
 
 ## Acceptance — your stop condition
 
-- [ ] Given a first run with no key, when the key is made, then the user is told once how to back it up
-- [ ] Given a phrase has been shown, when the app starts again, then no reminder appears
+- [x] Given a first run with no key, when the key is made, then the user is told once how to back it up
+- [x] Given a phrase has been shown, when the app starts again, then no reminder appears
 - [ ] Given I choose Back up my key in the menu bar, then the phrase is shown once, on screen only, and the audit trail records only that it was shown
-- [ ] Given the key does not open the saved files, when I back up, then it is refused and nothing is shown
-- [ ] Trust: nothing is sent outside this computer, and the phrase is in no file or log
+- [x] Given the key does not open the saved files, when I back up, then it is refused and nothing is shown
+- [x] Trust: nothing is sent outside this computer, and the phrase is in no file or log
+
+## Built
+
+- `docs/USER_GUIDE.md`; `meetingmind/key_reminder.py` (one notice per install, sent when the watcher starts); `ONCE_PER_INSTALL` in `notify.py`.
+- Menu item "Back up my key…" opens Terminal running `key-backup`, so the phrase, the refusal and the audit line are STORY-L03's tested code. The app never sees the phrase.
+- Criterion 3 stays open until the user chooses the item on their Mac. Criterion 4 is `key-backup`'s own refusal (tests in test_key_backup.py).

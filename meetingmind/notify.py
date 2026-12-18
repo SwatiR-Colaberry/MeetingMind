@@ -32,7 +32,9 @@ from .store import format_ts, parse_ts
 # One notification per meeting for these; others (capture_lost, late_joiner…) may repeat.
 ONCE_PER_MEETING = ("detected", "transcript_ready", "gap_reminder")
 # After the call: a normal macOS notification. Everything else uses the private alert.
-SYSTEM_KINDS = ("transcript_ready", "gap_reminder")
+SYSTEM_KINDS = ("transcript_ready", "gap_reminder", "key_backup")
+# STORY-L05: shown at most once per install (not tied to a meeting).
+ONCE_PER_INSTALL = ("key_backup",)
 
 # Plain words for each capture-gap cause. Never the gap's caused_by: it can hold a name.
 GAP_CAUSES = {
@@ -77,6 +79,9 @@ class Notifier:
         channel = channel_for(kind)
         once = kind in ONCE_PER_MEETING and meeting_id is not None
         key = "notify:%s:%s" % (meeting_id, kind) if once else None
+        if kind in ONCE_PER_INSTALL:
+            once, key = True, "notify:install:%s" % kind
+            meeting_id = None
         with self._lock:
             if key is not None:
                 existing = self.store.entry_by_key(key)
@@ -84,7 +89,7 @@ class Notifier:
                     return {"status": "duplicate", "entry": existing}
             # A once-only notification always has the same file name, so even a second writer
             # would replace the file, not add another one.
-            name = ("%s-%s" % (_safe(kind), _safe(meeting_id)) if once
+            name = ("%s-%s" % (_safe(kind), _safe(meeting_id or "install")) if once
                     else "%s-%s" % (_safe(kind), uuid.uuid4().hex))
             note = {"id": name, "type": kind, "channel": channel, "meeting_id": meeting_id,
                     "created_at": format_ts(self.store.clock.now()), "message": message}

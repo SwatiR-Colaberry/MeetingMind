@@ -516,6 +516,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         menu.addItem(withTitle: "Open log", action: #selector(openLogFile), keyEquivalent: "")
         menu.addItem(withTitle: "Data processing…", action: #selector(showDataProcessing),
                      keyEquivalent: "")
+        menu.addItem(withTitle: "Back up my key…", action: #selector(backUpKey),
+                     keyEquivalent: "")
         menu.addItem(NSMenuItem.separator())
         menu.addItem(withTitle: "Quit MeetingMind", action: #selector(quit), keyEquivalent: "q")
         for item in menu.items { item.target = self }
@@ -813,6 +815,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     /// `python3 -m meetingmind data-processing` (the same list as docs/DATA_PROCESSING.md).
     /// If the list cannot be read, the window says so and offers the document instead; it never
     /// shows a blank or partial list.
+    /// STORY-L05: "Back up my key…". Opens Terminal running `key-backup`, which keeps every
+    /// guarantee of STORY-L03: it needs a person at a terminal, refuses if the key does not open
+    /// the saved files, shows the phrase once and clears the screen, and audits only that it was
+    /// shown. This app never sees the phrase and nothing here writes it anywhere.
+    @objc func backUpKey() {
+        log("Back up my key chosen by the user")
+        func quoted(_ t: String) -> String { "'" + t.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let shell = "cd \(quoted(repoRoot)) && \(quoted(python)) -m meetingmind --data-dir "
+            + "\(quoted(dataDir)) key-backup"
+        let script = shell.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        p.arguments = ["-e", "tell application \"Terminal\" to activate",
+                       "-e", "tell application \"Terminal\" to do script \"\(script)\""]
+        p.standardOutput = logHandle
+        p.standardError = logHandle
+        do {
+            try p.run()
+        } catch {
+            log("could not open Terminal for the key backup: \(error)")
+            tell("Key backup did not open", "Run this in Terminal instead:\npython3 -m meetingmind key-backup")
+        }
+    }
+
     @objc func showDataProcessing() {
         log("Data processing chosen by the user")
         runMeetingMind(["data-processing"], timeout: DATA_PROCESSING_TIMEOUT_S) {

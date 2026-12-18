@@ -41,8 +41,8 @@ from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
-from . import (autostart, data_processing, delete_meeting, diarizer_setup, manual_record,
-               post_meeting, review_server, transcript, transcription_settings,
+from . import (autostart, data_processing, delete_meeting, diarizer_setup, key_reminder,
+               manual_record, post_meeting, review_server, transcript, transcription_settings,
                user_requests)
 from .store import PLATFORMS, Store
 
@@ -300,6 +300,9 @@ def cmd_run(a) -> int:
         capture.prepare()
         perms = capture.permissions()
         print("[MeetingMind] permissions: %s" % perms, file=sys.stderr)
+        # STORY-L05: tell a new user once that the key needs a backup (never creates a key)
+        key_reminder.remind_if_needed(store, Notifier(store, outbox_dir(a.data_dir)),
+                                      capture.keystore)
         open_calls = {m["platform"]: m["call_id"] for m in store.open_meetings()
                       if not manual_record.is_manual(m)}
         open_codes = {m["platform"]: store.call_code(m["id"]) for m in store.open_meetings()
