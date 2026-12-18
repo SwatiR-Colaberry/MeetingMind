@@ -2,8 +2,9 @@
 
 The user saw sentences cut off and the same words on both You and Remote in a real 12-minute Zoom
 meeting. STORY-009 had shown the text was already like that when saved (not the encryption). Built
-one step at a time, each approved by the user before the next. The wording of the questions below
-is paraphrased from the session handoff; the exact words were not kept.
+one step at a time, each approved by the user before the next. The questions below
+are written up from the sessions; the user read them back on 2026-12-18 and the decisions match,
+except that the user wants to re-check Q3 (see the 2026-12-18 note under it).
 
 ## Q&A with the user (2026-12-16 and 2026-12-17)
 
@@ -26,6 +27,12 @@ a gap line.
 full stops, so the 32% baseline is mostly speech style. Words lost within 0.7 s of a join were 0 to
 10 per meeting. **Decision:** keep the change; say honestly that the gain is large in one meeting
 and not measurable in the others.
+**2026-12-18 check, meeting 7a8a3fc7 (counts only, nothing saved):** 33 lines saved (30 s windows),
+48 with one run per source, 0 gaps either way. You lines with no end mark: 5 of 17 (29%) before,
+10 of 24 (42%) after; other speakers: 9 of 16 before, 18 of 24 after. One-pass was worse on this
+measure here, which fits "equal or worse" above. Whether sentences are cut mid-thought was not
+checked (needs reading the text). **Open:** the user will look at this meeting's lines on the
+review page and then confirm or reverse keeping one-pass.
 
 **Q4. Should the echo mark be improved?** 5 of 6 lookalike You lines were already marked; the one
 miss was in a near-silent meeting. **Decision:** no change. Criterion 3 rests on the existing mark

@@ -1,7 +1,7 @@
 # STORY-L05: telling a new user about the key, and backing it up from the menu
 
-Decided with the user on 2026-12-18. The wording of the questions is paraphrased from the session
-handoff; the exact words were not kept.
+Decided with the user on 2026-12-18. The questions are written up from the session; the user
+read them back on 2026-12-18 and the decisions match.
 
 **Q1. Should the menu item show the recovery phrase in the app itself?**
 Options: show it in an app window (nicer for a non-technical user), or open Terminal running the
