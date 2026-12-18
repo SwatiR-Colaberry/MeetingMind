@@ -44,13 +44,19 @@ non-creating `peek()`, so checking or backing up can never create a key that wou
 2. `key-restore` wrote the audit line `key.restored ok` before the Keychain write, so a locked
    Keychain left a line saying it worked. The line is now written after the write succeeds.
 
-## Still open for the user
+## Decided by the user (2026-12-18)
 
-- Where the user keeps the phrase (password manager, paper, both): the command cannot choose.
-- Whether MeetingMind should remind them, once, until a phrase has been shown.
-- Whether iCloud Keychain sync is wanted instead. It would back the key up without a phrase but
-  puts the key with Apple, a privacy decision of its own.
-- Suggested later step: a friendly in-app backup button, since the commands suit the builder only.
+- **Where the phrase is kept:** in the user's password manager (the user has done this).
+- **Reminder:** none for the builder, who has the phrase. For other people who install the app a
+  one-time first-run prompt is wanted: new story STORY-L05.
+- **iCloud Keychain sync:** not now. It would put the key with Apple, against "nothing leaves this
+  computer".
+- **In-app backup button:** part of STORY-L05, with a short user guide.
+- **Plain transcript backup** (`~/Documents/MeetingMind-transcripts-backup-20261216-195035`, 41 files):
+  deleted 2026-12-18 after `key-status` said transcripts and recordings open, and the conversion had
+  shown all 40 transcripts decrypt to exactly the backup.
+- **Other computers:** the key is per install and per Mac. A restore on a second Mac is untested.
+  MeetingMind is macOS only today (REQ-009 asks for Windows and Linux; that is a later release).
 
 ## Limits
 
