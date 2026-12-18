@@ -78,5 +78,15 @@ class ReminderTests(unittest.TestCase):
         self.assertEqual([l["detail"]["type"] for l in lines], ["key_backup"])
 
 
+class WatcherWiringTests(unittest.TestCase):
+    def test_the_watcher_asks_after_the_key_exists_and_before_it_waits_for_calls(self):
+        """Found in the close-out review: nothing proved the watcher calls the reminder, or when."""
+        src = open(os.path.join(os.path.dirname(__file__), "..", "meetingmind", "runner.py")).read()
+        a, b = src.index("capture.prepare()"), src.index("key_reminder.remind_if_needed(")
+        c = src.index("open_calls = {m[\"platform\"]")
+        self.assertTrue(a < b < c, "the reminder must run after prepare() (the key) and before the loop")
+        self.assertIn("capture.keystore)", src[b:b + 200])      # peek-only: never makes a key
+
+
 if __name__ == "__main__":
     unittest.main()

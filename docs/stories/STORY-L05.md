@@ -6,7 +6,7 @@ As someone who installs MeetingMind, I want to be told on first use that my meet
 **Owner:** User
 **Blocked by:** STORY-L03
 **Local story:** like STORY-L03, it lives only in this repo. It is not in `.colaberry/plan.json` or `progress.json`.
-**Status:** built 2026-12-18, one check left: the menu item has not been clicked on a real Mac yet (criterion 3). Not closed.
+**Status:** closed 2026-12-18. Criterion 3 was checked on the user's Mac: the menu item shows, opens Terminal with `key-backup`, and the audit trail has a `key.backup_shown` line holding only the format.
 
 ## Why
 
@@ -34,7 +34,7 @@ that Mac's Keychain, and there is no other copy.
 
 - [x] Given a first run with no key, when the key is made, then the user is told once how to back it up
 - [x] Given a phrase has been shown, when the app starts again, then no reminder appears
-- [ ] Given I choose Back up my key in the menu bar, then the phrase is shown once, on screen only, and the audit trail records only that it was shown
+- [x] Given I choose Back up my key in the menu bar, then the phrase is shown once, on screen only, and the audit trail records only that it was shown
 - [x] Given the key does not open the saved files, when I back up, then it is refused and nothing is shown
 - [x] Trust: nothing is sent outside this computer, and the phrase is in no file or log
 
@@ -42,4 +42,6 @@ that Mac's Keychain, and there is no other copy.
 
 - `docs/USER_GUIDE.md`; `meetingmind/key_reminder.py` (one notice per install, sent when the watcher starts); `ONCE_PER_INSTALL` in `notify.py`.
 - Menu item "Back up my key…" opens Terminal running `key-backup`, so the phrase, the refusal and the audit line are STORY-L03's tested code. The app never sees the phrase.
-- Criterion 3 stays open until the user chooses the item on their Mac. Criterion 4 is `key-backup`'s own refusal (tests in test_key_backup.py).
+- Criterion 3: checked by the user on their Mac, after a rebuild and relaunch (a Mac still running the older build shows no item). Criterion 4 is `key-backup`'s own refusal (tests in test_key_backup.py).
+
+- Close-out review: the watcher's call to the reminder had no test; `WatcherWiringTests` now proves it runs after `prepare()` and before the call loop. On this Mac the first-run notice was not seen, correctly: a phrase had been shown on 2026-12-16, so the reminder stays quiet. The notice itself is covered only by unit tests; a fresh install will be its first real run.

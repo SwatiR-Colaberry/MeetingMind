@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L05",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-18T17:00:00Z",
+  "sourceCommitSha": "e0b52116b9bf8f473bb16b524067160d53efd26f",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "The watcher sends one macOS notice per install, when a key exists and no recovery phrase has been shown, telling the user to choose Back up my key in the menu.",
+      "evidence": "meetingmind/key_reminder.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "The menu-bar item Back up my key opens Terminal running key-backup; the app never receives the phrase.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "dimension": "functionality",
+      "value": "A plain-language guide explains what the key is, that it is per Mac, and how to back up and restore it.",
+      "evidence": "docs/USER_GUIDE.md"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "The menu item opens Terminal running key-backup instead of showing the phrase in an app window.",
+      "rationale": "The phrase never passes through the app, and STORY-L03's tested refusals, screen clear and audit line are reused.",
+      "evidence": "docs/decisions/STORY-L05-key-backup-in-app.md"
+    },
+    {
+      "statement": "The reminder is one audit-keyed notice per install, silenced for good once any phrase has been shown, and it only peeks at the key.",
+      "rationale": "A restart must not nag, and a check must never make a key that cannot open earlier files.",
+      "evidence": "tests/test_key_reminder.py"
+    },
+    {
+      "statement": "A test now proves the watcher calls the reminder after the key is prepared and before the call loop.",
+      "rationale": "Found in the close-out review: the unit tests covered the reminder but nothing proved the watcher used it.",
+      "evidence": "tests/test_key_reminder.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "The first-run notice has been seen only in unit tests; on the builder's Mac a phrase was already shown, so it stays quiet. A fresh install is its first real run.",
+      "evidence": "docs/stories/STORY-L05.md"
+    },
+    {
+      "statement": "If Terminal or its automation permission is refused after osascript starts, the failure is written to the app log, not shown to the user.",
+      "evidence": "native/macos/menubar.swift"
+    },
+    {
+      "statement": "The menu test reads the Swift source; the click itself was checked by hand on one Mac.",
+      "evidence": "tests/test_menubar.py"
+    }
+  ]
+}

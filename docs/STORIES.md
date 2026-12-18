@@ -46,7 +46,7 @@ and every screen says so.
 - **[STORY-L02](stories/STORY-L02.md)** — Tell the people on a call apart: Voice 1, Voice 2, then names _(local story, closed 2026-12-17; parts 1 and 2 built, names from the call window later; REQ-004)_
 - **[STORY-L03](stories/STORY-L03.md)** — Back up the encryption key, so losing it does not lose every meeting _(local story, built and closed 2026-12-16: key-status, key-backup, key-restore; REQ-016)_
 - **[STORY-L04](stories/STORY-L04.md)** — Transcripts that end sentences, and say each thing once _(local story, built and closed 2026-12-17: each source goes to whisper whole, `meetingmind.remake` re-makes an old transcript and keeps the old one; 4 of 5 criteria pass, the cut-off share fell in 1 of 6 measured meetings; REQ-003, REQ-004)_
-- **[STORY-L05](stories/STORY-L05.md)** — Tell a new user how to recover their key, and back it up from the app _(local story, planned, nothing built; REQ-016)_
+- **[STORY-L05](stories/STORY-L05.md)** — Tell a new user how to recover their key, and back it up from the app _(local story, built and closed 2026-12-18: first-run key reminder, user guide, a Back up my key menu item that opens `key-backup` in Terminal; REQ-016)_
 
 ## r2 · Audio Management and Enhancement — weeks 3–3
 

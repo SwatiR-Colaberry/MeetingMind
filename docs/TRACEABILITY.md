@@ -21,7 +21,7 @@ none, because it is context rather than work.
 | REQ-013 | Functional | must | STORY-023 |
 | REQ-014 | Functional | must | STORY-024 |
 | REQ-015 | Safety | must | STORY-022 |
-| REQ-016 | Safety | must | STORY-009, STORY-L03 (local) |
+| REQ-016 | Safety | must | STORY-009, STORY-L03 (local), STORY-L05 (local, closed 2026-12-18) |
 | REQ-017 | Safety | must | STORY-020 |
 | REQ-018 | Safety | must | STORY-001, STORY-059 |
 | REQ-019 | Safety | must | STORY-004 |
