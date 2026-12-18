@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump new" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump new" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1340,7 +1340,7 @@
       </div>
     </div>
 
-        <div class="group-head" id="architecture-sL02"><span class="gh-id">STORY-L02</span><span class="gh-title">Tell the people on a call apart: Voice 1, Voice 2, and a name you can give them, found on this computer only</span><span class="gh-state new">Newest &middot; closed 2026-12-17 &middot; 5/5 claimed</span></div>
+        <div class="group-head" id="architecture-sL02"><span class="gh-id">STORY-L02</span><span class="gh-title">Tell the people on a call apart: Voice 1, Voice 2, and a name you can give them, found on this computer only</span><span class="gh-state">Closed 2026-12-17 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell the people on a call apart: Voice 1, Voice 2, and a name you can give them, found on this computer only</h3><span class="story-id">STORY-L02</span></div>
@@ -1483,6 +1483,42 @@
               <div class="field-label">Decision</div><div class="field-value muted">Wire it in, decided with the user at the close-out, 2026-12-17. The command stays for older meetings and <code class="path">--relabel</code>. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Names from the call window, and merging two voices, are not built.</div>
               </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="architecture-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state new">Newest &middot; closed 2026-12-18 &middot; 5/5 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Tell a new user how to recover their key, and back it up from the menu bar</h3><span class="story-id">STORY-L05</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">101</span>
+            <span class="item-title">Where is the recovery phrase shown when the user chooses Back up my key?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">In Terminal, by opening a window that runs <code class="path">key-backup</code>. The menu-bar app starts it and learns nothing from it: it holds no pipe to its output and no phrase.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">An app window would feel friendlier to a non-technical user. But it would put the phrase in the app&rsquo;s memory, and its refusals (key must open the saved files, terminal only, shown once, screen cleared, only the format audited) would be written a second time. Terminal reuses STORY-L03&rsquo;s tested code unchanged. The cost is a Terminal window.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Terminal, approved by the user, 2026-12-18 (<code class="path">docs/decisions/STORY-L05-key-backup-in-app.md</code>).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">A user who has never opened Terminal may be put off. The first-run notice and the guide say what will happen.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">102</span>
+            <span class="item-title">When is the user reminded, and how often?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Once per install: when the watcher starts, if a key exists and no phrase has ever been shown. It is one audit-keyed notice, so a restart cannot repeat it, and any shown phrase turns it off for good. It only looks at the key and never makes one.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Reminding on every start would nag. Reminding when the key is made would miss users who installed earlier. A reminder that created a key to check on it would make a key that cannot open older files.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Once per install, after the key is prepared, decided with the user, 2026-12-18. The builder, who already has the phrase, gets no reminder.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Seen only in tests so far: on the builder&rsquo;s Mac a phrase had been shown, so it stayed quiet. A fresh install is its first real run.</div>
+            </div>
           </div>
         </details>
       </div>
