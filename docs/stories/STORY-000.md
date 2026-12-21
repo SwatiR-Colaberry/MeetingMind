@@ -8,7 +8,7 @@ As a builder, I want one page that shows what I am building and how far along it
 
 ## What the platform understands about this project
 
-Built from revision 1 of what you confirmed. If you correct
+Built from revision 9 of what you confirmed. If you correct
 something later, this section is regenerated and the plan records the newer revision.
 
 ### From what you told us, not yet confirmed
@@ -47,6 +47,95 @@ I want users to be able to interact with their meeting history as if they were t
 - **Who uses it.** The application should be simple enough for non-technical users while providing advanced configuration options for experienced users.
 - **What you are building.** The ultimate vision is to create a universal AI meeting assistant that works on virtually any laptop, captures important conversations with consent, converts them into structured knowledge, and makes every past discussion searchable and ...
 
+### Found in your build, not yet confirmed by you
+
+- **What it has to work with.** The plan's systems list (derived.systems) names only ChromeOS, while intake names Zoom, Google Meet, Microsoft Teams, Webex, Skype and WhatsApp Desktop as platforms to detect calls from. Should those platforms be listed as systems?
+- **What a person checks before it acts.** Both approval points stated at intake (permissions and participant consent before capture; proven accuracy before full autonomy) have no named approver.
+- **The data it works on.** Proposed (not built) data model of 18 entities: Meeting, Project, Participant, Transcript, TranscriptSegment, Summary, ActionItem, Decision, AudioCapture, AudioDevice, ConsentRecord, ProcessingEvent, Notification, ExportJob, Integration,...
+- **What it has to live with.** The AI agents tab is built from story owners and labels them as owners, not agents; arrows show where one owner's story blocks another's. (because plan.agents and plan.derived.handoffs are empty, and presenting a job title as an AI agent...
+- **What it has to live with.** The knowledge-base question box is a local text search over the loaded files, not a model. (because A static page cannot hold an API key.)
+- **What it has to live with.** All data loads through one module, so pointing the page at the running system later changes one file. (because Brief: the data comes from one place.)
+- **What it has to live with.** System connection status cannot be checked from a static page; every indicator stays grey until the running system reports.
+- **What it has to live with.** .colaberry/plan.json was committed from the downloaded plan.seed.json; its SHA-256 does not match manifest.plan_sha256, so the platform may treat it as hand-edited and stop refreshing it.
+- **What it has to live with.** Every Command Center fetch has a 10 s timeout and at most 2 tries; only a network error or timeout is retried, never a 404 or broken JSON. (because CLAUDE.md: every external call gets an explicit timeout and capped retries; a hung reques...
+- **What it has to live with.** An enrichment file that cannot be read is shown as an error on Knowledge base > Decisions and limits; its decisions are missing until the file is fixed.
+- **What it has to work with.** MeetingMind runs as a macOS menu-bar app (MeetingMind.app, Swift, no Dock icon) that starts the Python watcher as a child process with --parent-pid; if the app dies, the watcher stops by itself, so it never watches without the icon on sc...
+- **What it has to work with.** Start at login is one per-user LaunchAgent file, ~/Library/LaunchAgents/com.meetingmind.agent.plist, written or deleted by 'python3 -m meetingmind autostart on|off' or the menu's 'Start at login' item; it starts the app with --startup au...
+- **What it has to work with.** Every launch writes one app.started audit line with startup manual or automatic, before anything else that could fail.
+- **What it has to work with.** The menu shows 'Not recording: permissions missing' when the microphone or Screen & System Audio Recording permission is missing, and offers 'Grant permissions…'.
+- **What it has to live with.** The menu-bar icon is a small Swift app built with swiftc, not a Python tray library. (because Swift is already in the toolchain for mmcapture; no new third-party dependency (D1).)
+- **What it has to live with.** Start at login uses a per-user LaunchAgent, not SMAppService. (because Needs no code signing and is undone by deleting one file (D2).)
+- **What it has to live with.** REQ-025 reads 'when the user logs in', not 'when the laptop boots'. (because A menu-bar app cannot run before a user logs in (D3).)
+- **What it has to live with.** A macOS quit request (logout, restart) is handled like the Quit menu item: stop the watcher with SIGTERM first. (because Found in the live restart test: logout sent a quit request, and only the parent-pid safety net stopped the watcher (...
+- **What it has to live with.** The menu never shows 'Watching for calls' without a confirmed permission answer; missing permissions are shown and can be granted from the menu. (because Watching while unable to record is a quiet lie the user discovers only after a lost...
+- **What it has to live with.** macOS only: no Windows or Linux tray or auto-start.
+- **What it has to live with.** The app is ad-hoc signed; each rebuild is a new signature, so macOS asks for microphone and system-audio permission again.
+- **What it has to live with.** The app runs the watcher from the repo with this machine's python3; moving the repo needs a rebuild.
+- **What it has to work with.** Notifications are handed from the Python side to the menu-bar app through an outbox folder (<data dir>/notifications/outbox/): one JSON file per notification, written whole then renamed; the app checks every second, shows each file and d...
+- **What it has to work with.** In-call notifications (meeting detected, consent and capture alerts) use the private alert: a small banner drawn by the menu-bar app at the top right, marked to stay out of screen shares, with a short sound; it hides after 8 s or on a cl...
+- **What it talks to.** After-call notifications (transcript ready, the post-call gap reminder) use the macOS notification centre (UNUserNotificationCenter); macOS asks the user once for permission.
+- **The data it works on.** Every notification writes one audit line: notification.sent with its type, channel and timestamp, or notification.failed with the reason. The message text is not stored in the audit trail.
+- **What happens when things go wrong.** When a call ends with parts not recorded (capture gaps), one notification lists each gap with local times and a plain cause, e.g. 'Not recorded: 2:38 PM–2:41 PM (waiting for consent)'; participant names are never included.
+- **What it has to live with.** 'Meeting detected' always uses the private alert, not a system notification; 'transcript ready' is a macOS notification, with the private alert as fallback. (because Owner decision D1: during a call system notifications may be silenced b...
+- **What it has to live with.** The transcript-ready notification is built and tested as a hook (notify.transcript_ready), but criterion 2 stays unpassed until STORY-008 calls it when transcription completes. (because Owner decision D2: no transcription exists yet, so ...
+- **What it has to live with.** The post-call gap reminder is one macOS notification, shown only when the call had gaps. (because Owner decision D3: the engine already records every gap; one notification reminds without a window that must be dismissed.)
+- **What it has to live with.** Detection, transcript-ready and gap-reminder notifications are sent at most once per meeting, enforced by the audit trail's unique event key, so a restart or a repeated call never shows them twice. (because Failure path: notifications se...
+- **What it has to live with.** The app reads the macOS notification setting before sending; the first time, it asks without waiting and shows that one notification via the private alert. (because Found in a live test: waiting on the permission prompt made the 5 s time...
+- **What it has to live with.** Not verified that the private alert is really hidden from a screen share (NSWindow sharingType = .none) on the user's macOS version; ScreenCaptureKit-based sharing may ignore it.
+- **What it has to live with.** A notification queued while the menu-bar app is not running is shown when it starts only if it is under 10 minutes old; older ones are logged as expired, although the audit trail already says notification.sent.
+- **What it has to live with.** Calls recorded by hand with the record command (STORY-046) end outside the engine and get no post-call gap reminder yet.
+- **What it has to live with.** Stopping MeetingMind's system-audio capture from the macOS screen-sharing menu during a call opens no capture gap and writes no audit line (seen on a real call on 2026-12-04, at the very end, with no audio lost); this belongs to STORY-00...
+- **What it has to work with.** The activity indicator is handed from the Python watcher to the menu-bar app through one file, <data dir>/indicator.json ({state, since, written_at}), rewritten whole every tick; the app reads it every second.
+- **What it produces.** The menu-bar icon shows four states: a red record dot (recording), a pause circle (paused), a text bubble (transcribing) and the usual waveform (off); a warning triangle with 'State unknown' when the watcher stops reporting.
+- **The data it works on.** Every change of the indicator writes one audit line, indicator.changed, with the new state, the previous state and the timestamp; no meeting titles or names.
+- **What it has to work with.** Work in other processes (the record command; later the transcriber) announces itself to the indicator with a job file holding its process id in <data dir>/indicator/jobs/; a file whose process is gone is removed.
+- **What it must protect.** When the menu-bar icon is hidden (notch or a full menu bar), a small badge at the bottom right repeats the state; like the private alert it is excluded from screen captures and shares.
+- **What it has to live with.** The 'transcribing' state and its hook are built and tested, but criterion 2 stays unpassed until a real transcriber (STORY-006/008) calls the hook. (because Owner decision D1: no transcriber exists yet, so ticking 'transcription is activ...
+- **What it has to live with.** Only the recording state is coloured (red); paused, transcribing and off follow the light or dark menu bar. (because Owner decision D2: the one state that matters for privacy must stand out.)
+- **What it has to live with.** The state is repeated on a screen-share-safe badge only while the menu-bar icon is hidden and the state is not off. (because Owner decision D3: REQ-019 asks for the state when the tray is out of sight; the existing hidden-icon check says...
+- **What it has to live with.** A stale or unreadable indicator file shows 'State unknown', never 'off'; recording wins over paused, and a paused meeting whose audio still runs shows recording. (because If the watcher stops reporting, the app cannot prove that capture ...
+- **What it has to live with.** A manual recording writes its job file before anything else; if it cannot, nothing is created and nothing is recorded. (because Found in the close-out review: the meeting was created first and was left open when the job file failed. No i...
+- **What it has to live with.** The app's notification/indicator timer also runs while a message window is open (run-loop common modes). (because Found in the live demo (owner decision D4): with the hidden-icon window open the indicator never showed a recording; a manu...
+- **What it has to live with.** No transcriber exists yet, so the 'transcribing' state is only reached through the hook in tests and demos.
+- **What it has to live with.** A job file is judged live by its process id; if the operating system reuses that id after a crash, the indicator can stay on (the safe direction) until that process ends.
+- **What it has to live with.** The freeze of the indicator while a message window is open was reproduced and the fix proven only by a manual measurement; under the test harness it does not reproduce.
+- **What it has to live with.** Not verified that the badge is really hidden in a live screen share on the user's macOS version, nor a real end-to-end recording with the rebuilt app.
+- **The data it works on.** What MeetingMind processes is listed in one place, FLOWS in meetingmind/data_processing.py: call audio, microphone audio, detection signals, meeting records, settings, indicator and notifications, logs, and (planned) transcripts and clou...
+- **What it must protect.** No data leaves the computer today: the code imports no network client, and a test fails if a module ever does.
+- **What it must protect.** Audio is encrypted (AES-256-GCM, key in the macOS Keychain); the meeting database, settings.json, indicator/notification files and logs are not encrypted and hold no audio or spoken words.
+- **What it produces.** The policy document docs/DATA_PROCESSING.md is generated from the code's list, and the menu-bar item 'Data processing…' and `python3 -m meetingmind data-processing` show the same list in two sections, local and external.
+- **The data it works on.** settings.json has a data_processing.mode setting (local-only by default, or allow-cloud); every change or refused change is a settings.changed audit line with the old value, new value and UTC time.
+- **What it talks to.** The only outside address in the code is the Hugging Face URL that transcription-setup prints for downloading a Whisper model by hand; the app itself downloads nothing.
+- **What it has to live with.** The data processing information is one list in code; the CLI, the menu-bar window and the policy document are all generated from it, and a test fails when the committed document differs. (because Criterion 2 asks that the documentation a...
+- **What it has to live with.** A new setting, data_processing.mode (local-only | allow-cloud), is the 'data processing setting' of criterion 3, rather than treating the transcription model setting as it. (because User decision: it is the setting the local-versus-cloud...
+- **What it has to live with.** allow-cloud is refused, and the refusal logged as blocked, while no cloud processing is built. (because The setting must not claim a cloud path the app does not have; it starts working when a cloud flow is marked built.)
+- **What it has to live with.** A setting change is logged before it takes effect: the new file is written aside, the audit line written, then the file swapped in. (because A change that cannot be logged must not be made (failure path: changes to data processing are no...
+- **What it has to live with.** Planned flows (on-device transcription, cloud AI) are listed and marked 'planned, not built'. (because Users see what is coming without the list claiming something the app does today.)
+- **What it has to live with.** Changing data_processing.mode is CLI only; the menu window shows the value but has no switch, because local-only is the only usable value today.
+- **What it has to live with.** An accepted change (audit status ok) can only be demonstrated in tests until a cloud engine exists.
+- **What it has to live with.** The older transcription.model setting writes settings.json before its audit line, so a failed audit write leaves that change unlogged.
+- **What it has to live with.** meetingmind.db is created readable by other users of the Mac (mode 644).
+- **What it has to work with.** Transcription runs on the user's computer with whisper.cpp's command-line tool (whisper-cli) and a downloaded Whisper model; no transcription service is called.
+- **What it produces.** Each meeting gets a transcript file of timestamped statements labelled You or Remote, written live while the meeting runs and saved when capture stops: <data dir>/transcripts/<meeting_id>.json.
+- **The data it works on.** A transcript statement holds start and end time (ms of the meeting's recorded audio), the audio source (microphone or system_audio), the speaker label derived from it, and the text.
+- **What it must protect.** Transcripts are stored as plain JSON (not encrypted) until STORY-009; the data processing document says so, and delete / 'not a meeting' remove them.
+- **What it has to live with.** On an Apple M2 the large-v3-turbo model needs about 3 s per audio window whatever the setup, too slow for two live streams; the 'small' model needs about 1 s, so the live pass uses 'small'.
+- **What happens when things go wrong.** Capture failing mid-meeting, MeetingMind restarting mid-meeting, and an audio window whisper cannot transcribe each become a transcript.gap audit line; a missing whisper tool or model becomes one transcript.unavailable line while recordi...
+- **What it has to live with.** Speakers are told apart by audio source: the microphone is 'You', the call's system audio is 'Remote'. (because Capture already records the two as separate streams, so it is fully local, needs no new dependency or credential, and overlap...
+- **What it has to live with.** The live transcript uses the 'small' Whisper model in ~3 s windows; the large model is only a last resort live. (because Measured: large-v3-turbo took 3 s per window even with the model kept loaded (whisper-server) and repeated words wit...
+- **What it has to live with.** `delete` and 'not a meeting' also remove the meeting's transcript, changed in this story although delete is STORY-020's. (because Otherwise transcripts would survive a permanent delete, breaking the data-deletion guardrail (user's decisi...
+- **What it has to live with.** Timestamps are positions in the meeting's recorded audio, not wall-clock time, and continue across capture restarts and MeetingMind restarts. (because They then line up with the encrypted audio files (for replay in STORY-007), and a rest...
+- **What it has to live with.** No echo cancellation: without headphones the microphone hears the call from the speakers, and remote words can also appear as 'You'.
+- **What it has to live with.** All remote participants appear as one speaker, 'Remote'.
+- **What it has to live with.** You and Remote are timed by separate streams; recorded files of a 36-minute meeting differed by about 3.7 s, so the two can drift a few seconds apart over a long meeting.
+- **What it has to live with.** Sentences can be split, and a word occasionally misheard, where a 3-second window ends; statement start times are accurate to about a second.
+- **What it has to live with.** Criterion 1 has not yet been shown on the real app with a real microphone and call audio; the demo script for it is ready.
+- **What it has to live with.** whisper-cli is looked for on PATH and then in /opt/homebrew/bin, /usr/local/bin and /opt/local/bin. (because Apps started from the Dock or at login get a PATH without Homebrew, so the first real meeting on the menu-bar app was recorded w...
+- **What it has to live with.** After a restart, a transcript counts time from the end of the meeting's recorded audio, even when that audio has no transcript; a transcript whose times are already wrong is repaired with an audited, repeatable 'retime' command that keep...
+- **What it has to live with.** System audio will be captured audio-only with Core Audio process taps instead of ScreenCaptureKit (user's decision, Q47; confirmed again 2026-12-09 after the window badges were seen). (because ScreenCaptureKit needs a video stream, so ma...
+- **What it has to live with.** While recording, system audio is taken through ScreenCaptureKit, so macOS 27 marks every window as captured (a badge over its close and minimise buttons) for the whole call; the switch to audio-only Core Audio process taps is decided (Q4...
+- **What it has to live with.** Without headphones about three in four 'You' lines in a real call repeated a simultaneous 'Remote' line (echo); how to handle it is open (Q48).
+
 Nothing is outstanding: every question the plan needed has an answer.
 
 ---
@@ -60,59 +149,16 @@ displays is read out of your own plan.
 
 ## If you are Claude Code opening this file cold
 
-Everything you need is here, including the criteria themselves — which matters,
-because **the platform cannot write to this repo.** It has read access only, which is
-a perfectly good choice; it just means nothing seeded `.colaberry/progress.json` for you.
+Everything you need is here. The full build brief is below, and your
+acceptance criteria are **already seeded** in `.colaberry/progress.json` under
+`STORY-000` with `"passed": false` — the platform has push access to
+this repo and writes that file on every sync.
 
-**Do not retype the criteria — copy them.** If `.colaberry/progress.json` is already in
-your repo with a `STORY-000` entry, leave its `text` values exactly as
-they are and flip `passed` to `true` only on the lines that are genuinely true. Otherwise
-use the block below **verbatim**: it is generated from the same constant the platform
-grades against, so a character-for-character copy matches and anything you reword does not.
-
-If the file exists but has no `STORY-000` entry, paste only the object
-from the `stories` array into the `stories` array already there. **Do not overwrite a
-progress file that has your other stories in it.**
-
-```json
-{
-  "schema_version": 2,
-  "stories": [
-    {
-      "id": "STORY-000",
-      "criteria": [
-        {
-          "text": "Given the Command Center, when it is opened, then every tab is reachable and every card drills down one level.",
-          "passed": false
-        },
-        {
-          "text": "Given sample mode, when any tab is shown, then the sample data is visibly labelled as sample.",
-          "passed": false
-        },
-        {
-          "text": "Given the Command Center, when any tab renders, then .colaberry/plan.json and .colaberry/progress.json are both committed in this repo and every tab reads its content from them at runtime rather than from hard-coded values.",
-          "passed": false
-        },
-        {
-          "text": "Given the Command Center, when any tab is shown, then .colaberry/manifest.json is committed in this repo and every tab shows how old that data is and warns when the age exceeds a week.",
-          "passed": false
-        },
-        {
-          "text": "Trust — no tab shows a number, a connection or a result the project has not actually produced.",
-          "passed": false
-        }
-      ]
-    }
-  ]
-}
-```
-
-Every line starts `false`, which is correct rather than unfinished. Flip one to `true`
-only when it is genuinely true in this repo today. Step 3 below has the exact procedure.
-
-**A paraphrase is not a claim.** The platform matches your `text` against the plan's
-wording and ignores anything that does not match, so a criterion you rewrote in your own
-words counts for nothing however true it is — and until now it did that silently.
+**Do not retype the criteria.** Find the story by its `id`, flip `passed` to `true`
+on each line that is genuinely true, and leave the rest `false`. Retyping is how the
+text drifts — a rewritten dash or a changed full stop makes a claim the platform
+cannot match, and the story stays unverified with your work already done. Step 3
+below has the exact procedure.
 
 **If this repo already has some of the Command Center in it, do not start over.**
 Step 2a below takes stock before anything is written and Step 2b repairs in place;
@@ -285,6 +331,39 @@ Give it a question box that answers from the data on this page and cites which t
 The tables behind all of the above, with fields and relationships. Derive them from your own requirements — they are listed in full further down. Work through each one and ask what it has to store and what that thing is called in your domain. Do not name a table after a vendor: HelloSign is a system you talk to, an agreement is a thing you store. This is a starting point, not the answer — show me the model before you create the tables.
 Draw the diagram at runtime from `plan.derived.artifacts`, so it follows the plan. The proposed tables and fields are the student's own design, not plan content, so they live in `command-center/data-model.json` and are labelled "proposed, not built" on screen. That file is the one place this tab may read besides the plan, and it does not break the rule that plan content is never hard-coded.
 **What good looks like:** an entity-relationship diagram: a box per entity with its key fields, lines for the relationships with their cardinality, external inputs and outputs drawn at the edges. Each entity drills into its fields, which agents write it, which read it, and which requirements it serves.
+
+### 10. Potential ROI and time savings
+Source: `plan.stories[].workspace.kind` for which work still puts a person in front of a screen, `plan.agents[].autonomy_level` and `plan.agents[].approval_gates` for the review a person still owes, and `plan.releases[].starts_on` for when each saving could begin. Those are counts from the plan itself and are facts. Every other input is seeded from the starting points listed below, which are OURS, not theirs.
+Do NOT read `plan.derived.understanding`. It does not exist: measured 2026-12-13, 0 of 101 published plans carry a `derived` key at all, which is why this page rendered blank every time it was ever built. A source that has never once been populated is not a cautious default, it is a dead reference, and a page built on one shows a reader nothing.
+This tab states no return figure of its own, and that is deliberate rather than cautious. Two numbers here came from the student and are quoted as theirs. Every other input is a control the reader moves: volume, minutes per item today, minutes per item once the agent runs it, minutes a reviewer spends releasing a gated action, the loaded hourly rate, and what the build itself cost. A number the reader chose is an assumption they own. A number we chose for them is a claim we cannot support, and this product does not ship those.
+**Open with every control already filled in, and badge each one with where its number came from.** This reverses the rule this tab shipped with, on Ali's instruction of 2026-12-13: "we should try to fill out the defaults so we can at least discuss a baseline". An empty page is not the honest option it was taken for - it gives a client nothing to disagree with, and a number nobody can argue with is never corrected. A filled page whose every figure is labelled with its source is both honest and useful.
+Four badges, and they must be visually distinct, not four shades of the same thing: **from your plan** (counted from their own document, a fact), **fixed** (arithmetic such as 52 weeks in a year), **our starting point, not your number** (ours, chosen to be argued with), and **your assumption** (they moved it). A control flips to "your assumption" the moment it is touched, and a reset returns every one to its badge above.
+The page must say out loud, as a sentence and not only as badges, what share of the total rests on OUR starting points rather than theirs. A reader who would have to count the badges to work that out is being misled by omission even when every badge is correct.
+**Our own return estimate stays out of this page.** The figure in the internal brief - a percentage of their hours this could take back - is an estimate for us, stamped internal in `enterpriseIntakeRoi.ts`, and putting it here would turn a sales estimate into a promise. Seed INPUTS, never an outcome. The outcome is computed in front of the client from numbers they can see and change.
+Label every derived figure with the arithmetic that produced it, in one line a reader can check: hours a week saved is volume times minutes saved per item, divided by sixty. Nothing on this tab may appear without the inputs that produced it being visible on the same screen.
+
+Seed the controls with exactly these, and print each `why` beside its control:
+- **Items a week: 50 items** - badge "our starting point, not your number". A round placeholder. Replace it with your own count - it moves every figure below.
+- **Minutes each takes today: 10 minutes** - badge "our starting point, not your number". A round placeholder for the hands-on time one item costs before any of this runs.
+- **Minutes each takes once this runs: 2 minutes** - badge "our starting point, not your number". Deliberately not zero: work that moves to a screen still costs someone a moment.
+- **Minutes to release one gated action: 5 minutes** - badge "our starting point, not your number". Every approval gate adds a human decision back. Setting this to zero is how a saving gets overstated.
+- **Loaded hourly rate: 50 dollars an hour** - badge "our starting point, not your number". A round placeholder for wage plus overhead. Yours is the only one that matters.
+- **Weeks a year: 52 weeks** - badge "fixed". Arithmetic, not an assumption.
+- By that split, **5 of the 5 judgment inputs are ours rather than theirs** on first load. Say that as a sentence on the page, above the result, in counts rather than a share: a reader converts "4 of 5" into doubt faster than a percentage.
+
+And these are counted from their own plan, so they are facts and badged "from your plan":
+- **Agents in the build: 0** - Counted from your plan.
+- **Agents that complete on their own: 0** - Only these remove time outright; the rest move it from doing to checking.
+- **Approval gates: 0** - Each gate is a human decision that happens every time the action does.
+- **Stories with no screen at all: 28** - Headless work is where time comes back rather than moves.
+- **Releases: 10** - The saving arrives in stages, not at once.
+
+What your own plan already says about where the time goes:
+- **28 of 60 stories are headless**, with no human surface at all, and **32 put a person in front of a screen**. Headless work is where the time comes back; workspace work is where it moves rather than disappears.
+- **10 releases**, so the saving arrives in stages rather than at once. Phase it by `starts_on` and show nothing before the first release ships.
+
+**What good looks like:** a savings waterfall across the top: hours a week today, minus what goes headless, minus what shrinks but stays human, plus the review time the gates add back, ending at hours a week saved. Every bar is drawn from the controls and every bar is labelled with its own arithmetic. Under it, the assumption panel: one labelled slider per input, each showing its current value and whether it came from the student or from the reader, and a reset that returns every control to what the intake stated. The whole page recomputes as a slider moves, with no save and no server call. Beside the waterfall, a flow of where an item travels today versus once this runs, the two paths drawn one above the other so the removed steps are visibly removed. Then a per-release timeline showing when each saving starts, and a table of every agent with its autonomy, its gates, the minutes assigned to each and the hours that agent is responsible for. Color every figure by confidence, not by size: green where the input came from the student, amber where the reader set it, grey and hatched where nothing is set yet. A reader must be able to tell at a glance how much of the total rests on their own guesses, and the page says that share out loud as a sentence.
+Include a one-line statement of what would turn this from a model into a measurement: the system logging how long each run actually took, and how often a gate was released without a change. Until that exists, the page header says "modelled, not measured", and it says it every time, not only the first.
 
 ## Sample data and real data
 One global switch, visible on every tab. **Sample** fills the whole Command Center with believable made-up data so you can see the shape of it on day one. **Real** shows only what your system has actually produced — which on day one is almost nothing, and that is the point. Sample data must be visibly labelled as sample on every screen it appears on. Nobody should ever demo sample data by accident.
@@ -641,11 +720,11 @@ If a `text` value in that file does not match its line here, the platform ignore
 and the story cannot verify; make the JSON match this list rather than the other way
 round.
 
-- [x] Given the Command Center, when it is opened, then every tab is reachable and every card drills down one level.
-- [x] Given sample mode, when any tab is shown, then the sample data is visibly labelled as sample.
-- [x] Given the Command Center, when any tab renders, then .colaberry/plan.json and .colaberry/progress.json are both committed in this repo and every tab reads its content from them at runtime rather than from hard-coded values.
-- [x] Given the Command Center, when any tab is shown, then .colaberry/manifest.json is committed in this repo and every tab shows how old that data is and warns when the age exceeds a week.
-- [x] Trust — no tab shows a number, a connection or a result the project has not actually produced.
+- [ ] Given the Command Center, when it is opened, then every tab is reachable and every card drills down one level.
+- [ ] Given sample mode, when any tab is shown, then the sample data is visibly labelled as sample.
+- [ ] Given the Command Center, when any tab renders, then .colaberry/plan.json and .colaberry/progress.json are both committed in this repo and every tab reads its content from them at runtime rather than from hard-coded values.
+- [ ] Given the Command Center, when any tab is shown, then .colaberry/manifest.json is committed in this repo and every tab shows how old that data is and warns when the age exceeds a week.
+- [ ] Trust — no tab shows a number, a connection or a result the project has not actually produced.
 
 When every box above is ticked **and** a commit names the story, the platform
 confirms it on its own — within about ten seconds if you did Step 1.

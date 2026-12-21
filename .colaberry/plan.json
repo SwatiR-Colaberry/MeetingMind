@@ -3256,7 +3256,7 @@
   "project": {
     "name": "MeetingMind AI",
     "descriptor": "Universal AI-Powered Background Call Transcription Assistant",
-    "repo_url": null,
+    "repo_url": "https://github.com/SwatiR-Colaberry/MeetingMind",
     "plan_version": 1,
     "plan_sha256": "262c45fd55b9416844dde0dcce44ebe7a9dae7c750d0d176e93cbc02e40821b5"
   },
@@ -3407,8 +3407,362 @@
         {
           "dimension": "approval_points",
           "heading": "What a person checks before it acts",
+          "statement": "Both approval points stated at intake (permissions and participant consent before capture; proven accuracy before full autonomy) have no named approver.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "approval_points",
+          "heading": "What a person checks before it acts",
           "statement": "I would want the application to demonstrate consistent accuracy, reliability, and transparency before allowing it to operate fully autonomously.\n\nThe following conditions should be met:\n\n1. **Transcription accuracy:** Demonstrate consistently high transcription accuracy across different speakers, accents, languages, audio devices, and meeting environments.\n2. **Reliable meeting detection:** Successfully detect the start and end of meetings across supported applications without requiring manual intervention.\n3. **Audio capture reliability:** Capture both microphone and system audio correctly, including when users switch between built-in speakers, external microphones, and headsets.\n4. **Speaker identification:** Reliably distinguish between different participants and associate their statements with the correct speakers.\n5. **AI output verification:** Ensure that summaries, decisions, and action items accurately reflect the actual conversation without inventing information.\n6. **Cross-platform testing:** Demonstrate reliable performance across Windows, macOS, and Linux laptops, different manufacturers, and different hardware configurations.\n7. **Privacy and consent:** Ensure that the application follows the required permission and participant-consent processes before capturing any conversation.\n\nI would also require:\n\n- A clear dashboard showing which meetings were detected, transcribed, and processed.\n- Activity logs explaining what the application did and when.\n- The ability to review transcripts and correct errors.\n- An option to undo or reverse automated actions where possible.\n- Notifications when meeting detection, audio capture, or transcription fails.\n- The ability to pause or disable autonomous operation immediately.\n\nInitially, I would prefer a supervised testing period where the application records its performance and allows users to verify results. Once it demonstrates consistent reliability, it can transition to fully autonomous operation based on user-configured settings.\n\nThe application should always remain transparent and provide users with control over its background activities.",
           "standing": "stated_not_confirmed"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": ".colaberry/plan.json was committed from the downloaded plan.seed.json; its SHA-256 does not match manifest.plan_sha256, so the platform may treat it as hand-edited and stop refreshing it.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "'Meeting detected' always uses the private alert, not a system notification; 'transcript ready' is a macOS notification, with the private alert as fallback. (because Owner decision D1: during a call system notifications may be silenced by Focus or appear in a screen share, and macOS has no public API that says the screen is being shared, so every in-call event uses the alert that is excluded from shares.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "`delete` and 'not a meeting' also remove the meeting's transcript, changed in this story although delete is STORY-020's. (because Otherwise transcripts would survive a permanent delete, breaking the data-deletion guardrail (user's decision, Q43).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A job file is judged live by its process id; if the operating system reuses that id after a crash, the indicator can stay on (the safe direction) until that process ends.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A macOS quit request (logout, restart) is handled like the Quit menu item: stop the watcher with SIGTERM first. (because Found in the live restart test: logout sent a quit request, and only the parent-pid safety net stopped the watcher (D4).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A manual recording writes its job file before anything else; if it cannot, nothing is created and nothing is recorded. (because Found in the close-out review: the meeting was created first and was left open when the job file failed. No indicator, no recording.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A new setting, data_processing.mode (local-only | allow-cloud), is the 'data processing setting' of criterion 3, rather than treating the transcription model setting as it. (because User decision: it is the setting the local-versus-cloud guardrail will need.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A notification queued while the menu-bar app is not running is shown when it starts only if it is under 10 minutes old; older ones are logged as expired, although the audit trail already says notification.sent.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A setting change is logged before it takes effect: the new file is written aside, the audit line written, then the file swapped in. (because A change that cannot be logged must not be made (failure path: changes to data processing are not logged).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "A stale or unreadable indicator file shows 'State unknown', never 'off'; recording wins over paused, and a paused meeting whose audio still runs shows recording. (because If the watcher stops reporting, the app cannot prove that capture stopped; showing 'off' could hide a recording (guardrail: never record secretly).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "After a restart, a transcript counts time from the end of the meeting's recorded audio, even when that audio has no transcript; a transcript whose times are already wrong is repaired with an audited, repeatable 'retime' command that keeps the old file. (because In the first real meeting every line pointed 52.8 minutes too early, so replay played the wrong words.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "All data loads through one module, so pointing the page at the running system later changes one file. (because Brief: the data comes from one place.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "All remote participants appear as one speaker, 'Remote'.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "allow-cloud is refused, and the refusal logged as blocked, while no cloud processing is built. (because The setting must not claim a cloud path the app does not have; it starts working when a cloud flow is marked built.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "An accepted change (audit status ok) can only be demonstrated in tests until a cloud engine exists.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "An enrichment file that cannot be read is shown as an error on Knowledge base > Decisions and limits; its decisions are missing until the file is fixed.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Calls recorded by hand with the record command (STORY-046) end outside the engine and get no post-call gap reminder yet.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Changing data_processing.mode is CLI only; the menu window shows the value but has no switch, because local-only is the only usable value today.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Criterion 1 has not yet been shown on the real app with a real microphone and call audio; the demo script for it is ready.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Detection, transcript-ready and gap-reminder notifications are sent at most once per meeting, enforced by the audit trail's unique event key, so a restart or a repeated call never shows them twice. (because Failure path: notifications sent multiple times for the same event.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Every Command Center fetch has a 10 s timeout and at most 2 tries; only a network error or timeout is retried, never a 404 or broken JSON. (because CLAUDE.md: every external call gets an explicit timeout and capped retries; a hung request left the page on Loading forever.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "macOS only: no Windows or Linux tray or auto-start.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "meetingmind.db is created readable by other users of the Mac (mode 644).",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "No echo cancellation: without headphones the microphone hears the call from the speakers, and remote words can also appear as 'You'.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "No transcriber exists yet, so the 'transcribing' state is only reached through the hook in tests and demos.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Not verified that the badge is really hidden in a live screen share on the user's macOS version, nor a real end-to-end recording with the rebuilt app.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Not verified that the private alert is really hidden from a screen share (NSWindow sharingType = .none) on the user's macOS version; ScreenCaptureKit-based sharing may ignore it.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "On an Apple M2 the large-v3-turbo model needs about 3 s per audio window whatever the setup, too slow for two live streams; the 'small' model needs about 1 s, so the live pass uses 'small'.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Only the recording state is coloured (red); paused, transcribing and off follow the light or dark menu bar. (because Owner decision D2: the one state that matters for privacy must stand out.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Planned flows (on-device transcription, cloud AI) are listed and marked 'planned, not built'. (because Users see what is coming without the list claiming something the app does today.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "REQ-025 reads 'when the user logs in', not 'when the laptop boots'. (because A menu-bar app cannot run before a user logs in (D3).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Sentences can be split, and a word occasionally misheard, where a 3-second window ends; statement start times are accurate to about a second.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Speakers are told apart by audio source: the microphone is 'You', the call's system audio is 'Remote'. (because Capture already records the two as separate streams, so it is fully local, needs no new dependency or credential, and overlapping speech is kept exactly; voice-based diarization (sherpa-onnx, pyannote) was weighed and left for later (user's decision, Q41).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Start at login uses a per-user LaunchAgent, not SMAppService. (because Needs no code signing and is undone by deleting one file (D2).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Stopping MeetingMind's system-audio capture from the macOS screen-sharing menu during a call opens no capture gap and writes no audit line (seen on a real call on 2026-12-04, at the very end, with no audio lost); this belongs to STORY-001's capture code.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "System audio will be captured audio-only with Core Audio process taps instead of ScreenCaptureKit (user's decision, Q47; confirmed again 2026-12-09 after the window badges were seen). (because ScreenCaptureKit needs a video stream, so macOS shows MeetingMind as sharing the screen and badges every window over its close buttons; process taps record sound only and drop the Screen Recording permission.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "System connection status cannot be checked from a static page; every indicator stays grey until the running system reports.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The 'transcribing' state and its hook are built and tested, but criterion 2 stays unpassed until a real transcriber (STORY-006/008) calls the hook. (because Owner decision D1: no transcriber exists yet, so ticking 'transcription is active' would claim something the app does not do.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The AI agents tab is built from story owners and labels them as owners, not agents; arrows show where one owner's story blocks another's. (because plan.agents and plan.derived.handoffs are empty, and presenting a job title as an AI agent would be untrue.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The app is ad-hoc signed; each rebuild is a new signature, so macOS asks for microphone and system-audio permission again.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The app reads the macOS notification setting before sending; the first time, it asks without waiting and shows that one notification via the private alert. (because Found in a live test: waiting on the permission prompt made the 5 s timeout fire while the user was still reading it.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The app runs the watcher from the repo with this machine's python3; moving the repo needs a rebuild.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The app's notification/indicator timer also runs while a message window is open (run-loop common modes). (because Found in the live demo (owner decision D4): with the hidden-icon window open the indicator never showed a recording; a manual measurement proved the bug and the fix, the automated test does not reproduce the freeze.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The data processing information is one list in code; the CLI, the menu-bar window and the policy document are all generated from it, and a test fails when the committed document differs. (because Criterion 2 asks that the documentation accurately reflects the app; a generated document checked by a test cannot drift silently.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The freeze of the indicator while a message window is open was reproduced and the fix proven only by a manual measurement; under the test harness it does not reproduce.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The knowledge-base question box is a local text search over the loaded files, not a model. (because A static page cannot hold an API key.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The live transcript uses the 'small' Whisper model in ~3 s windows; the large model is only a last resort live. (because Measured: large-v3-turbo took 3 s per window even with the model kept loaded (whisper-server) and repeated words with a reduced audio context; 'small' took ~1 s, so text appears 1-3 s after the words end (user's decision, Q42).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The menu never shows 'Watching for calls' without a confirmed permission answer; missing permissions are shown and can be granted from the menu. (because Watching while unable to record is a quiet lie the user discovers only after a lost meeting (D5).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The menu-bar icon is a small Swift app built with swiftc, not a Python tray library. (because Swift is already in the toolchain for mmcapture; no new third-party dependency (D1).)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The older transcription.model setting writes settings.json before its audit line, so a failed audit write leaves that change unlogged.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The post-call gap reminder is one macOS notification, shown only when the call had gaps. (because Owner decision D3: the engine already records every gap; one notification reminds without a window that must be dismissed.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The state is repeated on a screen-share-safe badge only while the menu-bar icon is hidden and the state is not off. (because Owner decision D3: REQ-019 asks for the state when the tray is out of sight; the existing hidden-icon check says when that is.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "The transcript-ready notification is built and tested as a hook (notify.transcript_ready), but criterion 2 stays unpassed until STORY-008 calls it when transcription completes. (because Owner decision D2: no transcription exists yet, so ticking 'when the processing completes' would claim something the app does not do.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Timestamps are positions in the meeting's recorded audio, not wall-clock time, and continue across capture restarts and MeetingMind restarts. (because They then line up with the encrypted audio files (for replay in STORY-007), and a restart never overwrites or re-times the earlier part.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "While recording, system audio is taken through ScreenCaptureKit, so macOS 27 marks every window as captured (a badge over its close and minimise buttons) for the whole call; the switch to audio-only Core Audio process taps is decided (Q47) but not built.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "whisper-cli is looked for on PATH and then in /opt/homebrew/bin, /usr/local/bin and /opt/local/bin. (because Apps started from the Dock or at login get a PATH without Homebrew, so the first real meeting on the menu-bar app was recorded with no live transcript.)",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "Without headphones about three in four 'You' lines in a real call repeated a simultaneous 'Remote' line (echo); how to handle it is open (Q48).",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "constraints",
+          "heading": "What it has to live with",
+          "statement": "You and Remote are timed by separate streams; recorded files of a 36-minute meeting differed by about 3.7 s, so the two can drift a few seconds apart over a long meeting.",
+          "standing": "from_build"
         },
         {
           "dimension": "current_workflow",
@@ -3417,10 +3771,58 @@
           "standing": "stated_not_confirmed"
         },
         {
+          "dimension": "data",
+          "heading": "The data it works on",
+          "statement": "A transcript statement holds start and end time (ms of the meeting's recorded audio), the audio source (microphone or system_audio), the speaker label derived from it, and the text.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "data",
+          "heading": "The data it works on",
+          "statement": "Every change of the indicator writes one audit line, indicator.changed, with the new state, the previous state and the timestamp; no meeting titles or names.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "data",
+          "heading": "The data it works on",
+          "statement": "Every notification writes one audit line: notification.sent with its type, channel and timestamp, or notification.failed with the reason. The message text is not stored in the audit trail.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "data",
+          "heading": "The data it works on",
+          "statement": "Proposed (not built) data model of 18 entities: Meeting, Project, Participant, Transcript, TranscriptSegment, Summary, ActionItem, Decision, AudioCapture, AudioDevice, ConsentRecord, ProcessingEvent, Notification, ExportJob, Integration, AssistantAnswer, Settings, ExclusionRule.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "data",
+          "heading": "The data it works on",
+          "statement": "settings.json has a data_processing.mode setting (local-only by default, or allow-cloud); every change or refused change is a settings.changed audit line with the old value, new value and UTC time.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "data",
+          "heading": "The data it works on",
+          "statement": "What MeetingMind processes is listed in one place, FLOWS in meetingmind/data_processing.py: call audio, microphone audio, detection signals, meeting records, settings, indicator and notifications, logs, and (planned) transcripts and cloud AI, each with where it is processed, where it is stored and how it is protected.",
+          "standing": "from_build"
+        },
+        {
           "dimension": "desired_outcome",
           "heading": "What would make someone say they did not know it could do that",
           "statement": "The standout feature should be an AI-powered personal knowledge assistant that remembers and connects information across all previous meetings.\n\nI want users to be able to interact with their meeting history as if they were talking to an intelligent assistant that understands their conversations, projects, and ongoing discussions.\n\n### Standout Features\n\n1. **AI Memory Across Meetings:** The application should connect discussions across multiple meetings and remember important decisions, commitments, project updates, and unresolved issues.\n\n2. **Ask Anything About Past Conversations:** Users should be able to ask questions such as \"What did we decide about this project last month?\", \"What tasks are still pending?\", or \"What did we promise the client?\" The AI should retrieve answers from previous transcripts with references to the original meetings and timestamps.\n\n3. **Proactive Meeting Preparation:** Before a scheduled meeting, the application should review relevant previous discussions and prepare a briefing containing outstanding tasks, previous decisions, pending questions, and topics that need follow-up.\n\n4. **Intelligent Follow-Up Tracking:** Automatically track commitments and action items across meetings. If a previously assigned task is discussed again, identify whether it has been completed, delayed, or is still pending.\n\n5. **Meeting-to-Project Intelligence:** Automatically connect related conversations to projects and provide a consolidated history of discussions, decisions, and progress.\n\n6. **Universal Meeting Support:** Work across different meeting platforms, browser-based calls, and supported voice communication applications, without restricting users to one specific platform or laptop manufacturer.\n\n7. **Voice-Based AI Assistant:** Allow users to ask questions about previous meetings using voice or text and receive contextual answers.\n\n8. **Smart Knowledge Extraction:** Identify important information such as project requirements, technical discussions, customer feedback, business opportunities, deadlines, and commitments.\n\n### Features That Could Be Deferred or Dropped\n\nIf development time, resources, or technical limitations require prioritization, I would defer the following features:\n\n- Real-time sentiment and emotion analysis.\n- Advanced visual analytics and meeting statistics.\n- Extensive integrations with less commonly used productivity platforms.\n- Complex customization of summary templates.\n- Advanced team collaboration and shared workspaces.\n- Automated task creation in multiple external applications.\n- Support for less commonly used languages in the initial release.\n\n### Development Priority\n\nThe initial release should focus on reliable background meeting detection, universal laptop compatibility, audio capture, accurate transcription, speaker identification, AI summaries, action items, and searchable meeting history.\n\nThe most important differentiating capability to develop next is cross-meeting AI memory, allowing users to retrieve information and understand the history of discussions across multiple meetings.\n\nI would rather have a highly reliable transcription and intelligent knowledge assistant than a product with many advanced features that do not work consistently.\n\nThe long-term vision is to make MeetingMind AI a personal knowledge assistant that understands everything discussed across meetings and helps users remember, retrieve, connect, and act on that information.",
           "standing": "stated_not_confirmed"
+        },
+        {
+          "dimension": "exceptions",
+          "heading": "What happens when things go wrong",
+          "statement": "Capture failing mid-meeting, MeetingMind restarting mid-meeting, and an audio window whisper cannot transcribe each become a transcript.gap audit line; a missing whisper tool or model becomes one transcript.unavailable line while recording continues.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "exceptions",
+          "heading": "What happens when things go wrong",
+          "statement": "When a call ends with parts not recorded (capture gaps), one notification lists each gap with local times and a plain cause, e.g. 'Not recorded: 2:38 PM–2:41 PM (waiting for consent)'; participant names are never included.",
+          "standing": "from_build"
         },
         {
           "dimension": "human_only_decisions",
@@ -3435,6 +3837,36 @@
           "standing": "stated_not_confirmed"
         },
         {
+          "dimension": "integrations",
+          "heading": "What it talks to",
+          "statement": "After-call notifications (transcript ready, the post-call gap reminder) use the macOS notification centre (UNUserNotificationCenter); macOS asks the user once for permission.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "integrations",
+          "heading": "What it talks to",
+          "statement": "The only outside address in the code is the Hugging Face URL that transcription-setup prints for downloading a Whisper model by hand; the app itself downloads nothing.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "outputs",
+          "heading": "What it produces",
+          "statement": "Each meeting gets a transcript file of timestamped statements labelled You or Remote, written live while the meeting runs and saved when capture stops: <data dir>/transcripts/<meeting_id>.json.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "outputs",
+          "heading": "What it produces",
+          "statement": "The menu-bar icon shows four states: a red record dot (recording), a pause circle (paused), a text bubble (transcribing) and the usual waveform (off); a warning triangle with 'State unknown' when the watcher stops reporting.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "outputs",
+          "heading": "What it produces",
+          "statement": "The policy document docs/DATA_PROCESSING.md is generated from the code's list, and the menu-bar item 'Data processing…' and `python3 -m meetingmind data-processing` show the same list in two sections, local and external.",
+          "standing": "from_build"
+        },
+        {
           "dimension": "problem",
           "heading": "What you are building",
           "statement": "# Project Name: MeetingMind AI – Universal AI-Powered Background Call Transcription Assistant\n\n## 1. Project Overview\n\nI want to build an intelligent AI-powered desktop application that runs quietly in the background on any laptop and automatically detects ongoing calls, meetings, or voice conversations.\n\nThe application should capture conversations from different communication platforms, convert speech into accurate text transcripts, identify individual speakers, and use AI to generate meeting summaries, key discussion points, decisions, and action items.\n\nThe primary objective is to elimi...",
@@ -3447,6 +3879,30 @@
           "standing": "stated_not_confirmed"
         },
         {
+          "dimension": "security_context",
+          "heading": "What it must protect",
+          "statement": "Audio is encrypted (AES-256-GCM, key in the macOS Keychain); the meeting database, settings.json, indicator/notification files and logs are not encrypted and hold no audio or spoken words.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "security_context",
+          "heading": "What it must protect",
+          "statement": "No data leaves the computer today: the code imports no network client, and a test fails if a module ever does.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "security_context",
+          "heading": "What it must protect",
+          "statement": "Transcripts are stored as plain JSON (not encrypted) until STORY-009; the data processing document says so, and delete / 'not a meeting' remove them.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "security_context",
+          "heading": "What it must protect",
+          "statement": "When the menu-bar icon is hidden (notch or a full menu bar), a small badge at the bottom right repeats the state; like the private alert it is excluded from screen captures and shares.",
+          "standing": "from_build"
+        },
+        {
           "dimension": "success_definition",
           "heading": "What good looks like",
           "statement": "Currently, manually transcribing and summarizing meetings can take anywhere from 30 minutes to over an hour, depending on the meeting duration and complexity.\n\nThe goal is to eliminate this manual effort as much as possible.\n\nOur performance expectations are:\n\n1. **Real-time transcription:** The application should generate transcripts while the meeting is happening, with minimal delay (ideally 2–5 seconds).\n2. **Post-meeting processing:** Once the meeting ends, the complete transcript should be finalized within 1–2 minutes.\n3. **AI meeting summary:** The summary, key discussion points, decisions, and action items should be generated within 2–5 minutes after the meeting ends.\n4. **Long meetings:** The application should efficiently handle meetings lasting one to several hours without losing conversation data.\n5. **Background processing:** Transcription should happen automatically without affecting the laptop's normal performance or interrupting other activities.\n\nThe ultimate goal is to make the transcript available almost immediately and deliver a complete AI-generated meeting summary within 5 minutes of the meeting ending, wherever hardware and processing capabilities permit.",
@@ -3457,6 +3913,66 @@
           "heading": "What it has to work with",
           "statement": "Detect calls from platforms such as Zoom, Google Meet, Microsoft Teams, Webex, Skype, WhatsApp Desktop, and other supported communication applications.",
           "standing": "stated_not_confirmed"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "Every launch writes one app.started audit line with startup manual or automatic, before anything else that could fail.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "In-call notifications (meeting detected, consent and capture alerts) use the private alert: a small banner drawn by the menu-bar app at the top right, marked to stay out of screen shares, with a short sound; it hides after 8 s or on a click and never takes focus.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "MeetingMind runs as a macOS menu-bar app (MeetingMind.app, Swift, no Dock icon) that starts the Python watcher as a child process with --parent-pid; if the app dies, the watcher stops by itself, so it never watches without the icon on screen.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "Notifications are handed from the Python side to the menu-bar app through an outbox folder (<data dir>/notifications/outbox/): one JSON file per notification, written whole then renamed; the app checks every second, shows each file and deletes it. Any process (the watcher, later the transcribe command) can queue one.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "Start at login is one per-user LaunchAgent file, ~/Library/LaunchAgents/com.meetingmind.agent.plist, written or deleted by 'python3 -m meetingmind autostart on|off' or the menu's 'Start at login' item; it starts the app with --startup automatic.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "The activity indicator is handed from the Python watcher to the menu-bar app through one file, <data dir>/indicator.json ({state, since, written_at}), rewritten whole every tick; the app reads it every second.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "The menu shows 'Not recording: permissions missing' when the microphone or Screen & System Audio Recording permission is missing, and offers 'Grant permissions…'.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "The plan's systems list (derived.systems) names only ChromeOS, while intake names Zoom, Google Meet, Microsoft Teams, Webex, Skype and WhatsApp Desktop as platforms to detect calls from. Should those platforms be listed as systems?",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "Transcription runs on the user's computer with whisper.cpp's command-line tool (whisper-cli) and a downloaded Whisper model; no transcription service is called.",
+          "standing": "from_build"
+        },
+        {
+          "dimension": "systems",
+          "heading": "What it has to work with",
+          "statement": "Work in other processes (the record command; later the transcriber) announces itself to the indicator with a job file holding its process id in <data dir>/indicator/jobs/; a file whose process is gone is removed.",
+          "standing": "from_build"
         }
       ],
       "unanswered": []

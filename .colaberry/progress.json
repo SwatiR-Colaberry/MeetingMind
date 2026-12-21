@@ -3,13 +3,13 @@
   "project": "MeetingMind AI",
   "totals": {
     "stories_total": 62,
-    "stories_verified": 0,
+    "stories_verified": 13,
     "stories_submitted": 0,
-    "stories_in_progress": 0,
-    "stories_not_started": 62,
+    "stories_in_progress": 49,
+    "stories_not_started": 0,
     "criteria_total": 191,
-    "criteria_passed": 0,
-    "points_awarded": 0
+    "criteria_passed": 44,
+    "points_awarded": 169
   },
   "stories": [
     {
@@ -64,14 +64,14 @@
       "notes": "Nine tabs, hash routes, sample/real switch. Agents tab uses story owners (plan has no agent roster). Data model is a proposal awaiting review. Close-out review 2026-11-30: fetches now time out (10 s) and retry a network error once; a broken enrichment file is shown on Knowledge base > Decisions instead of dropped. Criteria re-checked by 12 tests. Run tests: node --test",
       "updated_at": "2026-11-30T10:17:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 5,
         "criteria_total": 5,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-11-27T13:09:41.169Z",
+        "commit_sha": "55379e0dc8e4da79af95da1a5b99b44ddcb38861",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/55379e0dc8e4da79af95da1a5b99b44ddcb38861",
+        "commit_at": "2026-11-30T10:18:26Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -137,14 +137,14 @@
       "notes": "Real macOS capture added 2026-12-01: Swift helper native/macos/mmcapture.swift (ScreenCaptureKit system audio + AVAudioEngine mic, macOS 13+) streams PCM to Python; meetingmind/audio_store.py encrypts it (AES-256-GCM, 1 s records, end record, key in the Keychain via keyring); meetingmind/mac_capture.py drives it; meetingmind/runner.py ticks the engine every 2 s. Criterion 2 passes: on a real Zoom call with a phone participant, capture.stopped (call ended) and meeting.ended were written 60 s after Leave Meeting; both tracks recorded both sides (mic peak ~12000, Zoom audio ~16800). Criterion 3 passes (consent.verified + capture.started on every live start). Criterion 1 stays false by the user's decision (docs/decisions Q7): only the Zoom desktop app is detected live; Meet and Zoom in a browser, Discord, Teams, Webex, Skype and WhatsApp calls are not detected yet. Next: detect calls by microphone use (macOS 14+), any browser, Discord added to REQ-001. Live tests found 5 bugs (browser audio silent with a display filter, two calls merged into one meeting, quit not recorded, Ctrl+C killing the helper, double stopped event) and the close-out review 9 more; all fixed with tests. 121 Python + 28 Node tests, scan clean. Not proven: Firefox/Chrome audio, macOS 13/14 machines, a hard kill (no quit gap). | 2026-12-02 criterion 1: calls detected by microphone use (mmcapture audio-activity, Core Audio process objects, macOS 14+; AudioActivityDetector) for Zoom, Teams, Webex, Skype, WhatsApp and browsers (platform 'other'); Zoom's CptHost kept as a second sign; process list fallback before macOS 14. Live: a solo Zoom meeting was detected, capture started 1.3 s later, stopped 60 s after the call ended, verify() ok. Discord is manual-only by user decision (always-on muted voice room holds the mic). Not yet live-tested: browser calls (Meet test planned once most features exist) (system audio with another Zoom speaker was proven on 2026-12-01). Review fixed: restart mid-call split one call into two meetings; non-object rows in helper output crashed a tick. 2026-12-09 (Q47): system audio moved from ScreenCaptureKit to a Core Audio process tap (macOS 14.2+), audio only, so macOS no longer shows MeetingMind as sharing the screen or badges windows; confirmed on a live Zoom call (both sides recorded, no badges).",
       "updated_at": "2026-12-09T12:02:49Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-02T12:03:41.785Z",
+        "commit_sha": "d123d6b6dc9caa1ecf8177ed36d84eb4fb6df41a",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/d123d6b6dc9caa1ecf8177ed36d84eb4fb6df41a",
+        "commit_at": "2026-12-04T17:32:05Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -189,14 +189,14 @@
       "notes": "macOS menu-bar app (native/macos/menubar.swift, built by scripts/build_menubar.sh) runs the watcher as a child with --parent-pid; per-user LaunchAgent for start at login (meetingmind/autostart.py, menu toggle and CLI). All 3 criteria checked live on the user's Mac 2026-12-02: after a restart macOS started the app itself (log 'menu bar icon shown (startup automatic)', audit app.started {'startup': 'automatic'}); the icon was confirmed visible on screen (occlusion check, log x=1146) and used; manual opens log 'manual'. REQ-025 reworded from 'boots' to 'logs in' (decision D3): a menu-bar app cannot run before login. Also: macOS quit request at logout now stops the watcher cleanly (D4); menu says 'Not recording: permissions missing' with 'Grant permissions...' (D5); one-time menu-bar message. Close-out review fixed: message window blocked the main queue (quit waited for OK), silent except in autostart tidy-up, unrecorded repair of an unreadable LaunchAgent, 'autostart status' traceback on a corrupt plist. Not yet seen live: the clean quit at logout with the new build (tested with a real quit request), and 'Grant permissions...' on a real denial (tested with a fake helper). Windows/Linux tray not built (macOS only).",
       "updated_at": "2026-12-02T17:48:05Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-02T17:48:51.148Z",
+        "commit_sha": "306d6c57a0bcf40a0d6fc97c8413e673b40eb1cc",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/306d6c57a0bcf40a0d6fc97c8413e673b40eb1cc",
+        "commit_at": "2026-12-02T17:48:36Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -239,14 +239,14 @@
       "notes": "Notifications go through an outbox folder (meetingmind/notify.py) that the menu-bar app reads every second. In-call events (meeting detected) use the private alert: a banner kept out of screen shares, with a sound. After-call events (transcript ready, gap reminder) are macOS notifications, falling back to the private alert if notifications are off, fail or time out (5 s). Each of detected/transcript_ready/gap_reminder is sent once per meeting (audit event key); every send writes notification.sent (type, channel, timestamp), a failure notification.failed. Criteria 1 and 3 checked live on the user's Mac 2026-12-04: two real Zoom calls each gave exactly one 'Meeting detected' banner and one notification.sent line; a test transcript-ready file showed as a real macOS notification. Criterion 2 is NOT passed on purpose (owner decision D2): the transcript_ready() hook is built and tested, but nothing calls it until STORY-008 builds transcription. Not verified: that the private alert is really hidden from a screen share (sharingType = .none) on this macOS version. UPDATE 2026-12-11: criterion 2 now passes: STORY-008's post-meeting job calls transcript_ready() when a meeting's transcript is saved. Real test call 2026-12-11: transcript.saved 14:31:01.274Z, notification.sent (system, transcript_ready) 14:31:01.537Z. Not checked for that call: that it was seen on screen.",
       "updated_at": "2026-12-11T15:00:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-11T14:40:07.418Z",
+        "commit_sha": "85a6a37d71ee7731405cd477f663389d3aae3c5f",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/85a6a37d71ee7731405cd477f663389d3aae3c5f",
+        "commit_at": "2026-12-04T17:23:07Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -288,14 +288,14 @@
       "notes": "The watcher works out one state (recording > paused > transcribing > off) from the capture itself, open meetings and job files, writes it to <data dir>/indicator.json every tick and writes an indicator.changed audit line (state, previous, timestamp) only when it changes. The menu-bar app reads the file every second: red record dot, pause, text bubble or waveform, and a status line; a stale (>10 s) or unreadable file shows 'State unknown', never 'off'. When the icon is hidden, a badge kept out of screen shares repeats the state. Manual recordings (record command, another process) show through a recording job file; a crashed process's file is removed. Criteria 1 and 3 checked live on the user's Mac 2026-12-07 with a demo copy of the app and a fake watcher (nothing recorded): the real menu-bar icon went red dot/pause/bubble/waveform/warning, and a run_loop demo wrote one indicator.changed line per change. Criterion 2 passed 2026-12-09: since STORY-006 the live transcriber sets the transcribing state, and on a real Zoom call with the rebuilt app the user saw the menu bar go red dot (recording) -> grey dot (transcribing, 13:09:05) -> plain waveform (13:09:07), matching the app log. (It was held back until then by owner decision D1.) Found in the demo and fixed (D4): the indicator froze while the hidden-icon window was open; proven by a manual measurement, the automated test does not reproduce the freeze. Not verified: a real end-to-end recording with the rebuilt app, and that the badge is hidden in a real screen share. 2026-12-09, at the user's request: the waveform icon always stays and each state adds a small marker to its left (red dot recording, pause mark paused, grey dot transcribing); the warning triangle still replaces the icon when the state is unknown or the watcher is not running.",
       "updated_at": "2026-12-09T13:20:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-09T13:10:06.403Z",
+        "commit_sha": "7e450b49ead23c6482f20c9037cd7a302b149bac",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/7e450b49ead23c6482f20c9037cd7a302b149bac",
+        "commit_at": "2026-12-07T10:25:55Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -337,14 +337,14 @@
       "notes": "One list, FLOWS in meetingmind/data_processing.py, says for each kind of data whether it is processed on this computer or sent out, whether it is built or planned, why, where it is stored and how it is protected. check() refuses misleading entries. C1: menu-bar item 'Data processing…' runs `data-processing` (15 s timeout) and shows the list in two sections, local and external; a failure or empty answer shows 'unavailable' plus the policy document, never a blank list. Checked by the user in the rebuilt app (log: 'data processing shown'). C2: docs/DATA_PROCESSING.md is generated from FLOWS; a test fails when it differs, another checks the paths against the functions that build them, another that no module imports a network client (so 'nothing leaves this computer' stays true). C3: setting data_processing.mode (local-only default | allow-cloud); every change is a settings.changed audit line {setting, old, new} with recorded_at (UTC), written before the change takes effect; allow-cloud is refused and logged as blocked while no cloud engine exists. Not shown in the real app: an accepted (ok) change, because only local-only is usable today; it is covered by tests. Open: changing the setting is CLI only; transcription.model logs after writing; meetingmind.db is created mode 644.",
       "updated_at": "2026-12-07T16:30:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-07T16:18:34.009Z",
+        "commit_sha": "fbe27d3c384e0b83f9da8d062661901a7afaef99",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/fbe27d3c384e0b83f9da8d062661901a7afaef99",
+        "commit_at": "2026-12-07T16:18:16Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -405,14 +405,14 @@
       "notes": "Live transcription on this computer: capture's on_audio listener feeds a LiveTranscriber per meeting (meetingmind/live_session.py), which cuts each source into ~3 s windows at the quietest 100 ms and runs whisper-cli with the 'small' model (30 s timeout, 2 retries, then the next model). Speakers by audio source (decision Q41): microphone = You, system_audio = Remote. Timestamps are positions in the recorded audio, checked against the window they came from. C2: each source is transcribed separately and merged by start time, so overlapping speech keeps both speakers in a deterministic order (tests + real-whisper demo: 7 overlapping pairs kept). C3: save() writes the JSON aside, writes a transcript.saved audit line (sha256, segment count, speakers, time range), then moves it in; load() refuses a speaker that does not match its source or out-of-order segments. C1 passed 2026-12-09 on the real recorder with a real microphone and real system audio (scripts/demo_story006.sh --speak: the user read the You lines into the EarPods mic while the Mac played Remote into the earphones): 13 lines saved, every microphone line You and every system_audio line Remote, times in order from 6.45 s (the script's start-up and countdown), transcript.saved ok; the user watched each line appear within a few seconds of being spoken. Earlier, a real 153-min Zoom call was transcribed live as You/Remote (800 lines). Both fixes from the first real meeting were then checked on the menu-bar app (2026-12-09, a short Zoom call, MeetingMind quit and reopened mid-call): no 'whisper-cli not found' (a9813fe), and the transcript continued at 66.9 s after the part ending at 58.1 s instead of restarting at 0 (1777a0f), with a transcript.gap line for the restart. Second close-out review fixed: earlier audio that cannot be measured after a restart left the times counting from 0 with only a log line; it is now a transcript.gap audit line (test_live_session). Seen in the demo: the first ~1.5 s of one Remote line was lost and two words were misheard. Failure paths: capture dies and restarts -> transcript.gap with the position; a window whisper cannot do -> transcript.gap, later windows go on; no whisper or model -> recording goes on, one transcript.unavailable line; misaligned timestamp -> refused. Review fixed: stop-then-start in one meeting, and a restart of MeetingMind mid-meeting, overwrote the earlier part of the transcript (now continued, times taken from the recorded audio); `live` crashed if a meeting finished while it looked; capture's source names (microphone/system_audio) did not match the transcript's (no transcript would have been made). Also: delete and 'not a meeting' now remove transcripts. Open: no echo cancellation (without headphones Remote's words can also appear as You); several remote people are all 'Remote'; You/Remote clocks can drift a few seconds over a long meeting (separate streams); words can be split or misheard at window cuts; transcripts are not encrypted (STORY-009); words still buffered when MeetingMind crashes are not transcribed (STORY-010).",
       "updated_at": "2026-12-08T10:22:12Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-09T10:45:39.731Z",
+        "commit_sha": "fbfe1f929f5989dd39b128d9281312f94859c4fe",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/fbfe1f929f5989dd39b128d9281312f94859c4fe",
+        "commit_at": "2026-12-08T10:27:34Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -460,14 +460,14 @@
       "notes": "Checked: `python3 -m meetingmind review <id>` serves one meeting on 127.0.0.1 with a one-time key; ▶ returns the line's audio (decrypted in memory, ±250 ms); text boxes are selectable and editable; Save stores the corrected text with what speech-to-text heard (original_text) and writes one transcript.corrected audit line per changed line (hashes, no words) before transcript.saved. Real meeting checked in a browser on 2026-12-09: Whisper on two returned clips matched the lines; one wrong word corrected, saved, survived a reload, audited. Made-up-data demo: scripts/demo_story007.py (docs/demo/STORY-007-demo.md). Failure paths: replay failure shows the reason and the line stays editable; a failed save (disk, busy database, server stopped) keeps the edits and says so, audited as transcript.save_failed; saves refused while the meeting is open, the live copy exists, or the page is stale. Close-out fixes: transcript files now owner-only (0600); busy database answers 500 not a dropped connection; page pings while edits are unsaved so the 30-minute idle stop cannot strand them; typing locked during a Save; time column widened. Not covered: opening the page from the menu-bar app; transcript encryption (STORY-009); live copy and retime tool (STORY-006) still write files with default permissions inside the owner-only folder.",
       "updated_at": "2026-12-08T19:01:56Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-08T19:03:22.241Z",
+        "commit_sha": "4fccf3f39dbdb07a212ce8c8766c0fdcfb445ae3",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/4fccf3f39dbdb07a212ce8c8766c0fdcfb445ae3",
+        "commit_at": "2026-12-08T19:03:00Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -512,14 +512,14 @@
       "notes": "After a call, a background job (meetingmind/post_meeting.py, every 5 s inside `run`; once after `record`; by hand with `transcribe`) takes every ended meeting still 'processing': a saved live transcript is checked and the meeting marked done; with none, the encrypted audio is transcribed (30 s windows, best model), saved with its transcript.saved + transcript.generated audit lines, the meeting marked done, and 'transcript ready' sent (only if it ended in the last hour). Failures: no readable audio -> meeting.no_transcript with the reason, no retry; whisper missing or failing -> transcript.post_failed, 3 attempts, then closed with the reason; a damaged part -> transcript.gap; a line without a valid speaker -> refused, nothing saved; one process per meeting (file lock) and one claimed attempt per number (audit key). History: `python3 -m meetingmind history [--json]`. Checked: 31 new tests; full suite 509 Python + 49 Node, secrets scan clean; scripts/demo_story008.py on made-up data; in the real app 2026-12-11: 7 older meetings with audio and no transcript were transcribed by the job (one on attempt 2 after an app restart), the 14 with live transcripts were marked done in 0.1 s without notifications, and a real test call (Zoom, 3 min, both speakers) was saved at 14:31:01.274Z, marked done at .527 and 'transcript ready' sent at .537Z. Found by real data: silence judged over a 30 s window skipped soft speech (is_silent now per second). Found in the close-out review and fixed with tests: two processes could transcribe one meeting at once (file lock); a worker whose setup failed died silently (now said once and retried); one meeting's unexpected error stopped the sweep for the others (isolated). NOT checked: that the 'transcript ready' notification of the test call was seen on screen (the audit line says sent; the display path was checked on 2026-12-04); a fresh call whose live pass really failed, in the real app (the backlog is the real-world evidence); whisper gaps inside a live transcript are not refilled; the history is a command, not a page (STORY-019).",
       "updated_at": "2026-12-11T15:00:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-11T14:40:07.563Z",
+        "commit_sha": "461136e2facf2fa778bca8190992f69a6976cc8a",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/461136e2facf2fa778bca8190992f69a6976cc8a",
+        "commit_at": "2026-12-10T13:26:09Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -561,14 +561,14 @@
       "notes": "Transcripts are AES-256-GCM encrypted on save (format MMT1, key from the Keychain, shared with the audio); audio was already encrypted (91 of 91 real files checked). Checked: round trip, wrong key, no key store, tampering, wrong meeting id, live copy, retime and review page errors, one-time migration of 41 real files (decrypt equals the plain backup, 40 of 40), export-transcript. 601 Python and 63 Node tests pass, secrets scan clean. Not handled: speech-to-text briefly writes a plain temp copy; no backup of the Keychain key; export overwrite race. Not checked: a fresh Mac with no Keychain key, and the app running a live call after the change.",
       "updated_at": "2026-12-16T21:00:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-16T14:41:28.581Z",
+        "commit_sha": "e36e787e8eaf42f6500c4a9c95a459bf01614399",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/e36e787e8eaf42f6500c4a9c95a459bf01614399",
+        "commit_at": "2026-12-16T12:25:19Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -595,7 +595,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -603,7 +603,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a network interruption occurs, when the connection is restored, then transcription resumes from the last saved point.",
+          "Given an application crash occurs, when the application restarts, then transcription resumes from the last saved point.",
+          "Trust: Given a recovery event, when transcription resumes, then the system logs the event for audit purposes."
+        ]
       }
     },
     {
@@ -629,7 +633,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -637,7 +641,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user with multiple audio devices connected, when the system starts, then it must identify all available audio input and output devices.",
+          "Given a user switches from a built-in microphone to a Bluetooth headset during a meeting, when the system detects the change, then it must continue capturing audio without interruption.",
+          "Trust: The system logs all detected audio devices and any changes in device usage."
+        ]
       }
     },
     {
@@ -663,7 +671,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -671,7 +679,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a meeting with background noise, when the system captures audio, then it must apply noise reduction to enhance clarity.",
+          "Given a user enables audio enhancement settings, when the system processes audio, then it must enhance the audio quality according to the settings.",
+          "Trust: The system logs the application of noise reduction and enhancement settings for each audio capture session."
+        ]
       }
     },
     {
@@ -697,7 +709,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -705,7 +717,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user accesses audio settings, when they adjust quality settings, then the system must apply these settings to subsequent audio captures.",
+          "Given a user sets a high-quality audio setting, when a meeting is recorded, then the audio must reflect the high-quality setting.",
+          "Trust: The system logs all changes to audio quality settings and their application to audio captures."
+        ]
       }
     },
     {
@@ -731,7 +747,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -739,7 +755,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user changes their audio configuration, when the system detects the change, then it must adapt without requiring a restart.",
+          "Given a user connects a new audio device mid-meeting, when the system detects the device, then it must switch to the new device seamlessly.",
+          "Trust: The system logs all configuration changes and adaptations made during audio capture."
+        ]
       }
     },
     {
@@ -765,7 +785,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -773,7 +793,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user on Windows, when the system captures audio, then it must comply with Windows-specific restrictions.",
+          "Given a user on macOS, when the system captures audio, then it must comply with macOS-specific restrictions.",
+          "Trust: The system logs compliance with OS-specific restrictions for each audio capture session."
+        ]
       }
     },
     {
@@ -799,7 +823,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -807,7 +831,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given multiple audio sources are used, when the system captures audio, then it must synchronize the inputs to prevent misalignment.",
+          "Given a user reviews a synchronized recording, when they play it back, then the audio must be coherent and aligned.",
+          "Trust: The system logs synchronization status and any adjustments made during audio capture."
+        ]
       }
     },
     {
@@ -833,7 +861,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -841,7 +869,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user selects an audio format, when the system captures audio, then it must save the recording in the chosen format.",
+          "Given a user changes the audio format setting, when a new recording is made, then it must reflect the new format.",
+          "Trust: The system logs the selected audio format for each recording session."
+        ]
       }
     },
     {
@@ -867,7 +899,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -875,7 +907,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the user is logged in, when they access the dashboard, then they should see sections for ongoing, recent, and historical meetings.",
+          "Given a meeting is ongoing, when the user views the dashboard, then the meeting should appear under the ongoing section with its details.",
+          "Trust: Given the user accesses the dashboard, then the system must log the access time and user ID for audit purposes."
+        ]
       }
     },
     {
@@ -901,7 +937,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -909,7 +945,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given meetings are organized into projects, when the user searches by project, then only meetings from that project should be displayed.",
+          "Given the user searches by date, topic, participant, or keyword, when results are returned, then they should match the search criteria.",
+          "Trust: Given a search is performed, then the system must log the search criteria and user ID for audit purposes."
+        ]
       }
     },
     {
@@ -935,7 +975,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -943,7 +983,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user wants to delete a meeting, when they confirm the deletion, then the meeting and its recordings should be permanently removed.",
+          "Given a user wants to export their data, when they choose the export option, then they should receive their data in a downloadable format.",
+          "Trust: Given a data deletion or export action, then the system must log the action and user ID for audit purposes."
+        ]
       }
     },
     {
@@ -969,7 +1013,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -977,7 +1021,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user wants to download a transcript, when they select a format, then the transcript should be available in TXT, PDF, or DOCX format.",
+          "Given a user selects an unsupported format, when they attempt to download, then the system should display an error message.",
+          "Trust: Given a transcript download, then the system must log the download action and user ID for audit purposes."
+        ]
       }
     },
     {
@@ -1003,7 +1051,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1011,7 +1059,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a user selects local processing, when a meeting is processed, then it should be handled locally without cloud interaction.",
+          "Given a user selects cloud processing, when a meeting is processed, then it should utilize cloud resources.",
+          "Trust: Given a processing option is selected, then the system must log the selection and user ID for audit purposes."
+        ]
       }
     },
     {
@@ -1037,7 +1089,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1045,7 +1097,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a completed meeting, when the meeting ends, then the system generates a summary including key discussion points, decisions, and action items.",
+          "Given a completed meeting, when the system generates a summary, then the summary is saved automatically.",
+          "Trust: Given a generated summary, when it is saved, then it is logged with a timestamp and meeting ID."
+        ]
       }
     },
     {
@@ -1071,7 +1127,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1079,7 +1135,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a meeting type selection, when a user selects a format, then the system generates a summary in the chosen format.",
+          "Given an unsupported meeting type, when a user selects a format, then the system provides a default summary format.",
+          "Trust: Given a format selection, when a summary is generated, then the format choice is logged with the meeting ID."
+        ]
       }
     },
     {
@@ -1105,7 +1165,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1113,7 +1173,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a completed meeting without real-time transcription, when the meeting ends, then the system processes and generates a transcript.",
+          "Given an ongoing transcription, when the system is interrupted, then it automatically saves the transcription progress.",
+          "Trust: Given a transcription process, when it completes, then it is logged with a timestamp and meeting ID."
+        ]
       }
     },
     {
@@ -1139,7 +1203,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1147,7 +1211,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a completed meeting, when the system processes the transcript, then it generates a title based on discussion topics.",
+          "Given a meeting with no clear topics, when the system generates a title, then it uses a default naming convention.",
+          "Trust: Given a generated title, when it is saved, then it is logged with the meeting ID."
+        ]
       }
     },
     {
@@ -1173,7 +1241,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1181,7 +1249,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given multiple meetings within a project, when summaries are generated, then the system consolidates them into a project-level summary.",
+          "Given a project with no meetings, when a summary is requested, then the system indicates no data available.",
+          "Trust: Given a project-level summary, when it is generated, then it is logged with a project ID."
+        ]
       }
     },
     {
@@ -1207,7 +1279,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1215,7 +1287,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a completed meeting, when the system processes the transcript, then it categorizes the meeting based on content.",
+          "Given a meeting with ambiguous content, when categorization is attempted, then the system uses a default category.",
+          "Trust: Given a categorized meeting, when it is saved, then the category is logged with the meeting ID."
+        ]
       }
     },
     {
@@ -1241,7 +1317,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1249,7 +1325,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given an API key, when it is stored, then it is encrypted using industry-standard encryption.",
+          "Given a request for an API key, when it is retrieved, then it is decrypted securely.",
+          "Trust: Given an API key operation, when it is performed, then it is logged with a timestamp and operation type."
+        ]
       }
     },
     {
@@ -1275,7 +1355,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1283,7 +1363,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a transcript with uncertain segments, when the system detects low confidence, then it flags the segment for review.",
+          "Given a flagged segment, when the user reviews it, then they can see a confidence indicator.",
+          "Trust: Given a flagged segment, when the user corrects it, then the correction is logged in the audit trail."
+        ]
       }
     },
     {
@@ -1309,7 +1393,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1317,7 +1401,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given an audio input, when the language is spoken, then the system automatically detects the language.",
+          "Given a multilingual conversation, when different languages are spoken, then the system identifies each language correctly.",
+          "Trust: Given a detected language, when the transcript is generated, then the language detection is logged."
+        ]
       }
     },
     {
@@ -1343,7 +1431,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1351,7 +1439,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a multilingual conversation, when the system transcribes, then it accurately transcribes each language spoken.",
+          "Given a conversation in multiple languages, when the user reviews the transcript, then each language is correctly identified and transcribed.",
+          "Trust: Given a multilingual transcript, when reviewed, then language transitions are logged."
+        ]
       }
     },
     {
@@ -1377,7 +1469,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1385,7 +1477,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a conversation with technical terms, when transcribed, then the system accurately recognizes and transcribes the terms.",
+          "Given a conversation with industry-specific vocabulary, when transcribed, then the system accurately recognizes and transcribes the vocabulary.",
+          "Trust: Given a transcript with technical terms, when reviewed, then recognized terms are logged."
+        ]
       }
     },
     {
@@ -1411,7 +1507,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1419,7 +1515,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given an existing transcript, when the user requests regeneration, then the system regenerates the transcript.",
+          "Given a transcript with errors, when the user requests improvement, then the system improves the transcript.",
+          "Trust: Given a regenerated transcript, when reviewed, then changes are logged."
+        ]
       }
     },
     {
@@ -1445,7 +1545,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1453,7 +1553,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a transcript, when generated, then it is formatted with clear speaker identification and timestamps.",
+          "Given a transcript, when reviewed, then it is structured with paragraphs and punctuation.",
+          "Trust: Given a structured transcript, when reviewed, then formatting changes are logged."
+        ]
       }
     },
     {
@@ -1479,7 +1583,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1487,7 +1591,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given an audio file, when processed offline, then the system transcribes it without internet access.",
+          "Given a lack of internet connection, when transcription is requested, then the system processes the audio offline.",
+          "Trust: Given an offline transcription, when completed, then the process is logged."
+        ]
       }
     },
     {
@@ -1513,7 +1621,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1521,7 +1629,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a completed transcription, when the user chooses to retain audio, then the audio is stored.",
+          "Given a completed transcription, when the user chooses to delete audio, then the audio is deleted.",
+          "Trust: Given a user choice on audio retention, when executed, then the action is logged."
+        ]
       }
     },
     {
@@ -1547,7 +1659,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1555,7 +1667,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a series of meetings with overlapping participants and topics, when the system processes these meetings, then it should identify them as related.",
+          "Given a meeting with no similar topics or participants, when processed, then it should not be marked as related to others.",
+          "Trust: The system logs the criteria used to determine meeting relationships."
+        ]
       }
     },
     {
@@ -1581,7 +1697,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1589,7 +1705,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a meeting transcript with project references, when processed, then the system should link it to the appropriate project.",
+          "Given a meeting transcript without project references, when processed, then it should not be linked to any project.",
+          "Trust: The system logs the project linkage decisions and criteria."
+        ]
       }
     },
     {
@@ -1615,7 +1735,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1623,7 +1743,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a series of meetings with decisions made, when processed, then the system should track these decisions across meetings.",
+          "Given a meeting with no decisions, when processed, then it should not add any decision tracking entries.",
+          "Trust: The system logs decision tracking entries and their sources."
+        ]
       }
     },
     {
@@ -1649,7 +1773,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1657,7 +1781,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a meeting where a previously agreed plan is changed, when processed, then the system should identify and log the change.",
+          "Given a meeting with no changes to plans, when processed, then it should not log any changes.",
+          "Trust: The system logs changes with references to the original agreements."
+        ]
       }
     },
     {
@@ -1683,7 +1811,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1691,7 +1819,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a recurring action item discussed in multiple meetings, when processed, then the system should track its recurrence.",
+          "Given a non-recurring action item, when processed, then it should not be tracked as recurring.",
+          "Trust: The system logs recurrence patterns and action item status."
+        ]
       }
     },
     {
@@ -1717,7 +1849,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1725,7 +1857,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given unresolved issues discussed in multiple meetings, when processed, then the system should highlight these issues.",
+          "Given resolved issues, when processed, then they should not be highlighted as unresolved.",
+          "Trust: The system logs unresolved issues with references to meetings where they were discussed."
+        ]
       }
     },
     {
@@ -1751,7 +1887,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1759,7 +1895,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given tasks discussed in meetings, when processed, then the system should identify their completion status.",
+          "Given tasks not discussed, when processed, then they should not have their status updated.",
+          "Trust: The system logs task status changes with references to relevant discussions."
+        ]
       }
     },
     {
@@ -1785,7 +1925,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1793,7 +1933,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a deadline mentioned in a meeting, when processed, then the system should remind the user about it before the due date.",
+          "Given no deadlines mentioned, when processed, then no reminders should be sent.",
+          "Trust: The system logs reminders sent and their corresponding deadlines."
+        ]
       }
     },
     {
@@ -1841,14 +1985,14 @@
       "notes": "Menu bar: Start recording (asks who agreed every time, only while a call app uses the mic), Stop, Pause and Resume recording, for a recording started from the menu (SIGTERM/SIGUSR1/SIGUSR2 to its record child) and for a detected call (request files the watcher takes once). Criterion 1 passes: tests plus real use in the app on 2026-12-09 (Start recorded a call and its transcript finished). Criteria 2 and 3 (pause; resume in the same meeting) pass 15 tests and were checked in the rebuilt app on 2026-12-10 with the real helper, both for a recording started from the menu and for a detected Google Meet call: red dot -> pause mark -> red dot, one meeting, one closed 'user' capture gap ('paused by the user from the menu'). Failure paths: start without a call (greyed out, Q6); a forgotten pause reminds once after 5 min; Stop never restarts by itself for that call. Review fix: Stop/Pause for a terminal `record` used to do nothing silently; now the user is told. Q5: a call ends 5 s after it goes, 60 s for browsers and WhatsApp. Limit: the transcript does not yet mark the pause inline (the post-call gap reminder lists it).",
       "updated_at": "2026-12-10T18:00:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-12-10T13:26:29.712Z",
+        "commit_sha": "1ada207250f34aab0b3bea70c90924fa38bafce2",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/1ada207250f34aab0b3bea70c90924fa38bafce2",
+        "commit_at": "2026-12-09T16:45:45Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -1875,7 +2019,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1883,7 +2027,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a question about a past meeting, when I ask the AI assistant, then it provides a contextual answer with references to the original meeting.",
+          "Given a question about a past meeting, when the AI assistant cannot find relevant information, then it informs the user that no data is available.",
+          "Trust: Given an AI-generated answer, when I view the references, then they include speaker names and timestamps."
+        ]
       }
     },
     {
@@ -1909,7 +2057,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1917,7 +2065,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given an AI-generated answer, when the answer includes interpretations, then the system clearly labels them as interpretations.",
+          "Given an AI-generated answer, when the answer is based solely on discussed information, then the system does not label it as an interpretation.",
+          "Trust: Given a mixed answer, when I view the details, then the system distinguishes between discussed facts and interpretations."
+        ]
       }
     },
     {
@@ -1943,7 +2095,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1951,7 +2103,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the system settings, when I select local processing, then the system processes AI tasks locally.",
+          "Given the system settings, when I select cloud processing, then the system processes AI tasks in the cloud.",
+          "Trust: Given a processing mode change, when I view the system status, then it reflects the current processing mode."
+        ]
       }
     },
     {
@@ -1977,7 +2133,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -1985,7 +2141,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given related meetings, when I view a project, then the system shows a consolidated history of discussions and decisions.",
+          "Given a project history, when a new related meeting occurs, then the system updates the history with new discussions and decisions.",
+          "Trust: Given a project history, when I view it, then it accurately reflects all related meetings and decisions."
+        ]
       }
     },
     {
@@ -2011,7 +2171,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2019,7 +2179,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the application settings, When I exclude an application from detection, Then the system does not detect meetings from that application.",
+          "Given the application settings, When I attempt to exclude an unsupported application, Then the system notifies me that exclusion is not possible.",
+          "Trust: Given an excluded application, When a meeting starts, Then the system logs that the application was excluded from detection."
+        ]
       }
     },
     {
@@ -2045,7 +2209,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2053,7 +2217,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a completed meeting summary, When I choose to export it, Then the system exports to Google Calendar and other selected applications.",
+          "Given a completed meeting summary, When I attempt to export to an unsupported application, Then the system notifies me of the limitation.",
+          "Trust: Given an export action, When it completes, Then the system logs the export details including destination and timestamp."
+        ]
       }
     },
     {
@@ -2079,7 +2247,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2087,7 +2255,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given system audio activity, When a meeting starts, Then the system detects and begins transcription.",
+          "Given microphone usage, When no meeting is detected, Then the system does not start transcription.",
+          "Trust: Given an active communication detection, When it occurs, Then the system logs the detection event with audio synchronization details."
+        ]
       }
     },
     {
@@ -2113,7 +2285,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2121,7 +2293,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the notification settings, When I configure preferences, Then the system updates my notification settings accordingly.",
+          "Given the notification settings, When I disable all notifications, Then the system does not send any alerts.",
+          "Trust: Given a notification configuration change, When it is saved, Then the system logs the change with a timestamp."
+        ]
       }
     },
     {
@@ -2147,7 +2323,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2155,7 +2331,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the integration settings, When I select applications for integration, Then the system connects to the chosen applications.",
+          "Given the integration settings, When I deselect an application, Then the system disconnects from that application.",
+          "Trust: Given an integration change, When it is saved, Then the system logs the change with application details."
+        ]
       }
     },
     {
@@ -2181,7 +2361,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2189,7 +2369,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the current architecture, When new features are added, Then the system scales without performance degradation.",
+          "Given the current architecture, When additional operating systems are supported, Then the system adapts without major changes.",
+          "Trust: Given a scalability test, When it is completed, Then the system logs performance metrics and scalability results."
+        ]
       }
     },
     {
@@ -2215,7 +2399,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2223,7 +2407,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given the system is idle, When I check the resource usage, Then CPU and memory consumption should be minimal.",
+          "Given the system is idle, When I check the battery usage, Then the battery consumption should be efficient.",
+          "Trust: Given the system is idle, When I review the audit logs, Then no unnecessary processes should be running."
+        ]
       }
     },
     {
@@ -2249,7 +2437,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2257,7 +2445,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a meeting lasts several hours, When the meeting is processed, Then the system should handle it without data loss.",
+          "Given a long meeting is processed, When I check the transcript, Then it should be complete and accurate.",
+          "Trust: Given a long meeting is processed, When I review the audit logs, Then the processing should be logged with timestamps."
+        ]
       }
     },
     {
@@ -2296,14 +2488,14 @@
       "notes": "Trust spine in meetingmind/store.py (SQLite). Each state change is written in one transaction with its audit line; duplicate detection is refused by the database (partial unique index on open meetings, unique event key per line), not only by the check before insert. Timestamps come from an injected clock, must be timezone-aware and after 2020, stored as UTC; verify() reports missing lines, bad timestamps, backward clock steps and gaps left open. 'Any detection process' read as every detection outcome (detected, failed, recovered, start failed, blocked); a routine poll that finds nothing new writes nothing, as criterion 2 forbids duplicates. Close-out review fixed 2 bugs, each with a test: a call that never captured got a false capture.stopped line; a gap closed by another writer crashed close_gap. Not covered: a clock set to the future is accepted (verify only flags the step back after it). Run: python3 -m unittest discover -s tests -q; demo: python3 scripts/demo_trust_spine.py",
       "updated_at": "2026-11-30T16:00:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 3,
         "criteria_total": 3,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-11-30T17:49:05.526Z",
+        "commit_sha": "4ba16aa3f9ef80bed6e5babab2a035ab9a098110",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/4ba16aa3f9ef80bed6e5babab2a035ab9a098110",
+        "commit_at": "2026-11-30T17:51:24Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     },
@@ -2330,7 +2522,7 @@
       "notes": null,
       "updated_at": null,
       "verification": {
-        "state": "not_started",
+        "state": "in_progress",
         "criteria_passed": 0,
         "criteria_total": 3,
         "verified_at": null,
@@ -2338,7 +2530,11 @@
         "commit_url": null,
         "commit_at": null,
         "points_awarded": null,
-        "outstanding": []
+        "outstanding": [
+          "Given a non-technical user, When accessing the system, Then the interface should present simple options by default.",
+          "Given an experienced user, When accessing advanced settings, Then additional configuration options should be available.",
+          "Trust: Given any user action, When a setting is changed, Then the change is logged with user details in the audit trail."
+        ]
       }
     },
     {
@@ -2390,14 +2586,14 @@
       "notes": "Demo in demo/: the kit engine copied unchanged, demo-spec.json refined (20 sample tables, 110 rows, 16 screens behind a 5-item menu plus an About group, 60 coverage rows, 9 guardrails with shown_as, 14 timeline events), standalone.html built by the kit. One moment: Dana Whitfield, Tue Mar 9 2027 2:40 PM, vendor call paused for a late joiner's consent. tests/demo.test.mjs (11 tests) drives the real engine with a DOM stand-in: every nav screen, every record, the decision and its ripple, Reset, guardrails, private fields. Not checked: a click-through in a real browser, and the portal demo link (the scaffold reads data-model.json as \"tables\", ours uses \"entities\", so a platform-side build may come out empty). The banner shows the manifest plan hash 262c45f, which differs from the committed plan.json hash 1d3e9dc (reported to the platform). Revised 2026-11-30 after review: calmer navigation; capture gaps (CaptureGap), a private alert hidden from the screen share, and the late-joiner setting (default pause and alert), per docs/SCENARIOS.md. Second close-out: Stop now closes an open gap (SCENARIOS P3) and the Pause button was removed because the engine cannot open a gap row; tests/demo.test.mjs now 15 tests.",
       "updated_at": "2026-12-01T00:10:00Z",
       "verification": {
-        "state": "not_started",
-        "criteria_passed": 0,
+        "state": "verified",
+        "criteria_passed": 6,
         "criteria_total": 6,
-        "verified_at": null,
-        "commit_sha": null,
-        "commit_url": null,
-        "commit_at": null,
-        "points_awarded": null,
+        "verified_at": "2026-11-30T16:59:16.546Z",
+        "commit_sha": "9625d7ba91bef8acebb79a3e23553743f68492dd",
+        "commit_url": "https://github.com/SwatiR-Colaberry/MeetingMind/commit/9625d7ba91bef8acebb79a3e23553743f68492dd",
+        "commit_at": "2026-11-30T17:32:11Z",
+        "points_awarded": 13,
         "outstanding": []
       }
     }
