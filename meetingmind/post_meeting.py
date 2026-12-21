@@ -100,11 +100,11 @@ def windows(pcm: bytes, window_s: float = WINDOW_S):
 
 
 def transcribe_audio(audio: Dict[str, bytes], transcribe: Transcribe,
-                     window_s: float = WINDOW_S, one_pass: bool = True,
+                     window_s: float = WINDOW_S, one_pass: bool = False,
                      log: Optional[Callable[[str], None]] = None) -> Tuple[List[Segment], List[Dict]]:
-    """All sources. With one_pass (STORY-L04) each source goes to whisper whole, so the app
-    never cuts a sentence and whisper keeps its context from one stretch to the next. If that
-    run fails, the source is done window by window as before, and the failure is logged.
+    """All sources, window by window. With one_pass (STORY-L04, off by default) each source goes
+    to whisper whole, falling back to windows if that run fails. It is off because on a real
+    meeting it lost most of the call audio's words (574 to 263) while reporting no gap.
     A window whisper cannot do is a gap, not an empty one."""
     segments: List[Segment] = []
     gaps: List[Dict] = []
@@ -188,7 +188,7 @@ class PostMeeting:
                  make_transcribe: Optional[Callable[[], Transcribe]] = None,
                  is_busy: Optional[Callable[[str], bool]] = None, log=None,
                  window_s: float = WINDOW_S, wall_time: Callable[[], float] = None, tz=None,
-                 one_pass: bool = True,
+                 one_pass: bool = False,
                  diarize: Optional[Callable[[bytes], Sequence]] = None):
         self.store, self.data_dir, self.keystore = store, data_dir, keystore
         self.diarize = diarize        # None: the real diarizer, only if it is installed

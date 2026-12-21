@@ -2,6 +2,7 @@
 import os
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -31,16 +32,22 @@ class Remake(Base):
     def backups(self):
         return sorted(n for n in os.listdir(os.path.dirname(self.path)) if ".before-remake" in n)
 
-    def test_new_transcript_is_made_whole_and_the_old_one_is_kept_byte_for_byte(self):
+    def test_new_transcript_is_made_and_the_old_one_is_kept_byte_for_byte(self):
         out = self.run_remake()
         self.assertEqual((out["result"], out["old_lines"], out["new_lines"]),
                          ("made again", 2, 1))
-        self.assertEqual(self.calls, [("microphone", 0, len(tone(7)))])      # one whole run
+        self.assertEqual(self.calls, [("microphone", 0, len(tone(7)))])      # one window: under 30 s
         self.assertEqual(len(self.saved()), 1)
         self.assertEqual(self.backups(), ["%s.json.before-remake" % self.mid])
         with open(self.path + ".before-remake", "rb") as f:
             self.assertEqual(f.read(), self.before)
         self.assertEqual(len(self.events(remake.EVENT)), 1)
+
+    def test_a_long_recording_is_made_again_in_30_second_windows(self):
+        with mock.patch.object(remake.post_meeting, "recorded_audio",
+                               return_value=({"system_audio": tone(40)}, [])):
+            self.run_remake()
+        self.assertEqual(len(self.calls), 2)                 # 40 s is two windows, not one run
 
     def test_a_failed_run_leaves_the_old_transcript_untouched(self):
         def broken(pcm, source, start_ms):

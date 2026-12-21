@@ -398,7 +398,15 @@ class Windows(unittest.TestCase):
 
 
 class OnePass(Base):
-    """STORY-L04: each source goes to whisper whole, so the app never cuts a sentence."""
+    """STORY-L04: sending each source to whisper whole. Off by default since 2026-12-21: on a
+    real meeting it lost most of the call audio's words."""
+
+    def test_the_default_is_window_by_window(self):
+        transcribe = fake_transcribe(self.calls)
+        post_meeting.transcribe_audio({"system_audio": tone(7)}, transcribe, window_s=3.0)
+        self.assertEqual(len(self.calls), 3)                 # 7 s in windows of 3 s
+        job = post_meeting.PostMeeting(self.store, self.data_dir, self.keystore)
+        self.assertFalse(job.one_pass)
 
     def test_each_source_is_sent_whole_in_one_run(self):
         pcm = tone(7)
@@ -433,7 +441,8 @@ class OnePass(Base):
             return good(pcm, source, start_ms)
         lines = []
         segs, gaps = post_meeting.transcribe_audio({"microphone": tone(7)}, only_short,
-                                                   window_s=3.0, log=lines.append)
+                                                   window_s=3.0, one_pass=True,
+                                                   log=lines.append)
         self.assertEqual(gaps, [])
         self.assertTrue(segs)
         self.assertEqual(len(lines), 1)

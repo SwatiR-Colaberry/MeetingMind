@@ -55,7 +55,7 @@ the bytes of the plain backup, so the text was already like that when it was mad
 ## Acceptance — your stop condition
 
 - [ ] (measured, NOT met in general: lower in 1 of 6 meetings, 75% to 31%; equal or worse in the others, where casual speech has no full stops) Given three recorded calls, when transcripts are made, then the share of lines that end in the middle of a sentence is measured before and after, and is lower after
-- [x] Given words fall on the edge between two pieces of audio, when transcribed, then they appear once, complete, in time order
+- [ ] (NOT guaranteed since 2026-12-21: 30 s windows are the default again, because one run per source lost words) Given words fall on the edge between two pieces of audio, when transcribed, then they appear once, complete, in time order
 - [x] (rests on the STORY-006 echo mark, unchanged: 5 of 6 lookalike lines were already marked) Given I do not wear headphones, when the transcript is read, then the same speech heard on both sources is shown once, with the repeat marked as echo
 - [x] Given a piece of audio fails, when the transcript is made, then it still has every other line and a gap line, and the failure is logged
 - [x] Trust: all of it runs on this computer, an existing transcript is never replaced without the user asking, and the old one is kept

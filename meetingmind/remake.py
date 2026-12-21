@@ -2,9 +2,8 @@
 
     python3 -m meetingmind.remake MEETING-ID [--data-dir DIR] [--dry-run] [--force]
 
-The after-the-meeting pass now sends each source to whisper whole (post_meeting.transcribe_audio),
-which keeps sentences together. Transcripts made before that keep their cut sentences until you
-ask for one to be made again. Rules:
+It uses the same after-the-meeting pass as a new meeting (post_meeting.transcribe_audio), in
+30 s windows. Sending each source whole was tried and dropped: it lost words. Rules:
 - The transcript as it is on disk is kept first, byte for byte (still encrypted), as
   <meeting_id>.json.before-remake (-2, -3 ... if that name is taken). It is never overwritten.
 - Anything that goes wrong before the new transcript is saved leaves the old one untouched.
@@ -72,7 +71,7 @@ def remake(data_dir: str, keystore, store, meeting_id: str, transcribe,
     if not audio:
         raise RemakeError("no readable audio was recorded for meeting %s" % meeting_id)
     try:
-        segments, gaps = post_meeting.transcribe_audio(audio, transcribe, one_pass=True, log=log)
+        segments, gaps = post_meeting.transcribe_audio(audio, transcribe, log=log)
         if gaps and not segments:
             raise RemakeError("every window failed: %s" % gaps[0]["error"])
         post_meeting.check_speakers(segments)

@@ -34,6 +34,17 @@ measure here, which fits "equal or worse" above. Whether sentences are cut mid-t
 checked (needs reading the text). **Open:** the user will look at this meeting's lines on the
 review page and then confirm or reverse keeping one-pass.
 
+**2026-12-21, reversed by the user: 30 s windows are the default again.** Meeting 7a8a3fc7 was made
+again with one run per source and compared on the review page. Word counts (no text shown): call
+audio 574 to 263 overall, and 239 to 11 between 3:30 and 7:00, with no gap reported. That speech
+survived only as the microphone's pickup of the speakers, shown as You. The checks above counted
+lines and end marks, not words, so they could not catch this. The cause was not investigated.
+**Decision:** `one_pass` is off by default for new meetings and for `remake`; the code stays as an
+opt-in. The old transcript of 7a8a3fc7 was put back (the one-pass one is kept as `.one-pass`).
+Other meetings made with one-pass: 6cbb7c53 has more words than its old version (971 against 873);
+371b1cf0 has more than a fresh 30 s run (1244 against 1188). Neither was changed. Equal counts do
+not prove the same words. This reverses the Decision under Q2.
+
 **Q4. Should the echo mark be improved?** 5 of 6 lookalike You lines were already marked; the one
 miss was in a near-silent meeting. **Decision:** no change. Criterion 3 rests on the existing mark
 (STORY-006). A line is never deleted on a guess; marking it dimmed stays the rule.
@@ -48,6 +59,14 @@ does not carry the corrections (the kept copy does).
 whisper-cli cannot read audio from memory (a named pipe hung). **Decision (user approved):** a
 private temporary folder, deleted straight after. Done for the L04 measurement and the re-make of
 6cbb7c53 (22 to 26 lines, 0 gaps).
+
+**Q7 (2026-12-21). Other people's words show under You, and the user's own voice under Remote. Is that
+acceptable for now?** You is what the microphone picks up and Remote is the call's audio from the
+Mac, so sound from speakers can reach the microphone. Why the user's voice is in Remote has not
+been checked (one possibility: the call sending it back from another participant's device). Not
+caused by one-pass or 30 s windows: the sources are the same either way. **Status:** reported,
+no change made; the user's answer is pending. The user says they were on speakers and
+alone in the room, so others' words under You are most likely speaker sound reaching the microphone.
 
 ## Review findings fixed at close (2026-12-17)
 
