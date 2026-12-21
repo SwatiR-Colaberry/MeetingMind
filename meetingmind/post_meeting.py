@@ -189,9 +189,11 @@ class PostMeeting:
                  is_busy: Optional[Callable[[str], bool]] = None, log=None,
                  window_s: float = WINDOW_S, wall_time: Callable[[], float] = None, tz=None,
                  one_pass: bool = False,
-                 diarize: Optional[Callable[[bytes], Sequence]] = None):
+                 diarize: Optional[Callable[[bytes], Sequence]] = None,
+                 compare: Optional[Callable] = None):
         self.store, self.data_dir, self.keystore = store, data_dir, keystore
         self.diarize = diarize        # None: the real diarizer, only if it is installed
+        self.compare = compare        # None: the real sound comparison, only if numpy is installed
         self.notifier = notifier
         self.log = log or sys.stderr
         self.make_transcribe = make_transcribe or (
@@ -402,8 +404,31 @@ class PostMeeting:
         except (TranscriptError, OSError, ValueError, KeyError):
             return segments
 
+    def _mark_echo(self, m: Dict) -> None:
+        """Mark the You lines that are the call audio heard by the microphone, before the meeting
+        is shown as ready (echo_audio.py). Never fatal: on any failure the transcript stays as
+        it is and the reason is logged and audited ("transcript.echo_failed")."""
+        from . import diarizer, echo_audio             # echo_audio imports this module
+        mid, say = m["id"], lambda t: print("[MeetingMind] " + t, file=self.log)
+        compare = self.compare
+        if compare is None:
+            if not echo_audio.available(self.data_dir):
+                say("%s: echo not checked by sound: the diarizer is not installed" % mid)
+                return
+            compare = lambda mic, call, spans: echo_audio.compare_audio(          # noqa: E731
+                mic, call, spans, diarizer.program_python(self.data_dir), log=say)
+        try:
+            out = echo_audio.mark(self.data_dir, self.keystore, self.store, mid, compare)
+            say("%s: %d of %d You lines are the call audio" % (mid, out["marked"], out["you_lines"]))
+        except Exception as e:           # a display aid must not hold the transcript back
+            error = "%s: %s" % (type(e).__name__, e)
+            say("%s: echo not checked by sound: %s" % (mid, error))
+            self.store.audit(echo_audio.FAILED, "error", mid, {"error": error},
+                             event_key="%s:%s" % (echo_audio.FAILED, mid))
+
     def _done(self, m: Dict, how: str, segments: Sequence[Segment]) -> None:
         segments = self._add_voices(m, segments)
+        self._mark_echo(m)
         self.store.set_status(m["id"], "done", "meeting.transcript_ready",
                               {"how": how, "segments": len(segments)},
                               event_key="meeting.transcript_ready:%s" % m["id"])

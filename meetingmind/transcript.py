@@ -94,6 +94,7 @@ class Segment:
     speaker: str
     text: str
     original_text: Optional[str] = None     # what speech-to-text heard, kept once corrected
+    heard_on_call: bool = False             # a You line that is the call audio (echo_audio.py)
 
 
 def make_segment(source: str, start_ms: int, end_ms: int, text: str,
@@ -194,8 +195,10 @@ def likely_echo(segments: Sequence[Segment]) -> List[bool]:
     "Remote" said (echo)? Nothing is removed; this only lets a page show such lines dimmed.
     With no confident pair in the meeting no You line is marked, so short coincidences
     ("yes", "okay") are never called echo on their own. Also marked (STORY-L02): a call-audio line
-    that is a near copy of a nearby You line, when the call audio carries your own voice."""
-    return _remote_copies_of_you(segments, _you_echo(segments))
+    that is a near copy of a nearby You line, when the call audio carries your own voice.
+    A You line already found to be the call audio by its sound (echo_audio.py) is marked too."""
+    you = [words or s.heard_on_call for words, s in zip(_you_echo(segments), segments)]
+    return _remote_copies_of_you(segments, you)
 
 
 def _you_echo(segments: Sequence[Segment]) -> List[bool]:
@@ -270,6 +273,8 @@ def _seg_dict(seg: Segment) -> Dict:
     d = asdict(seg)
     if d["original_text"] is None:      # uncorrected transcripts keep their exact old bytes
         del d["original_text"]
+    if not d["heard_on_call"]:
+        del d["heard_on_call"]
     return d
 
 
@@ -288,6 +293,11 @@ def from_dict(data: Dict) -> List[Segment]:
             if not isinstance(original, str) or not original.strip():
                 raise TranscriptError("segment has an empty original_text")
             seg = replace(seg, original_text=original)
+        heard = d.get("heard_on_call", False)
+        if not isinstance(heard, bool) or (heard and seg.source != "microphone"):
+            raise TranscriptError("only a You line can be marked as heard on the call")
+        if heard:
+            seg = replace(seg, heard_on_call=True)
         out.append(seg)
     if out != merge(out):
         raise TranscriptError("transcript segments are not in chronological order")

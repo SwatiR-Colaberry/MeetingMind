@@ -69,7 +69,10 @@ FLOWS: List[Dict] = [
      "where": LOCAL, "destination": None, "status": BUILT,
      "purpose": "Made live while a meeting is recorded, by whisper-cli (whisper.cpp) running on "
                 "this computer with the 'small' model (STORY-006). Speakers are told apart by "
-                "audio source: your microphone is 'You', the call audio is 'Remote'. Deleted "
+                "audio source: your microphone is 'You', the call audio is 'Remote'. If the "
+                "speaker-separation program is installed, the two recordings are compared on "
+                "this computer after the call, and 'You' lines that are only the call audio "
+                "from your speakers are marked so the page dims them. Deleted "
                 "with the meeting by `delete`, and when you say a call was not a meeting.",
      "stored": "<data dir>/transcripts/<meeting_id>.json (and <meeting_id>.live.json while "
                "the meeting is being transcribed)",
