@@ -76,6 +76,34 @@ class DeleteMeetingTest(DeleteCase):
         self.assertEqual(line["detail"]["transcripts_removed"],
                          sorted(os.path.basename(p) for p in paths))
 
+    def write_copies(self, mid):
+        """The copies remake, voices and retiming leave beside a transcript."""
+        folder = os.path.join(self.dir, "transcripts")
+        os.makedirs(folder, exist_ok=True)
+        paths = [os.path.join(folder, mid + suffix) for suffix in (
+            ".json.before-remake", ".json.before-remake-2", ".json.before-retime",
+            ".json.before-voices", ".json.one-pass")]
+        for p in paths:
+            with open(p, "w") as f:
+                f.write("{}")
+        return paths
+
+    def test_transcript_copies_are_deleted_too(self):
+        mid, _ = self.make_meeting()
+        other, _ = self.make_meeting(title="other")
+        paths = self.write_transcripts(mid) + self.write_copies(mid)
+        kept = self.write_transcripts(other) + self.write_copies(other)
+        delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")
+        self.assertEqual([p for p in paths if os.path.exists(p)], [])
+        self.assertEqual([p for p in kept if not os.path.exists(p)], [])
+
+    def test_delete_again_removes_copies_left_behind(self):
+        mid, _ = self.make_meeting()
+        delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")
+        paths = self.write_copies(mid)
+        delete_meeting.delete_meeting(self.store, self.audio, mid, "tester")
+        self.assertEqual([p for p in paths if os.path.exists(p)], [])
+
     def test_transcript_that_will_not_go_is_audited_and_meeting_kept(self):
         mid, folder = self.make_meeting()
         self.write_transcripts(mid)

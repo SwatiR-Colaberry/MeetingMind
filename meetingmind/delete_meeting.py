@@ -5,7 +5,7 @@
 Order matters, so a failure never leaves a meeting that looks deleted but still has audio:
 1. refuse an unknown id, an unsafe id, or a meeting still recording;
 2. remove audio/<meeting-id>/ and the meeting's transcript files (transcripts/<id>.json, its
-   live working copy and any half-written .tmp; STORY-006) and check they are really gone
+   live working copy and every copy beside them, such as .tmp or .before-remake; STORY-006) and check they are really gone
    (a failure writes a "meeting.delete_failed" audit line and raises; the meeting stays as
    it was, so running the command again retries);
 3. mark the meeting deleted with one "meeting.deleted" audit line naming who did it.
@@ -44,9 +44,15 @@ def transcript_files(audio_dir: str, meeting_id: str,
     folder (meetingmind.transcript.transcript_path), so it is found from audio_dir by default."""
     audio_folder(audio_dir, meeting_id)                  # same id check as for the audio
     folder = transcripts_dir or os.path.join(os.path.dirname(audio_dir), "transcripts")
-    names = ["%s.json" % meeting_id, "%s.live.json" % meeting_id]
-    names += [n + ".tmp" for n in names]
-    return [os.path.join(folder, n) for n in names if os.path.exists(os.path.join(folder, n))]
+    # Also every copy made beside them: .tmp, .before-remake, .before-voices, .one-pass, ...
+    names = ("%s.json" % meeting_id, "%s.live.json" % meeting_id)
+    copies = tuple(n + "." for n in names)
+    try:
+        found = os.listdir(folder)
+    except FileNotFoundError:
+        return []
+    return [os.path.join(folder, n) for n in sorted(found)
+            if n in names or n.startswith(copies)]
 
 
 def describe(store, audio_dir: str, meeting_id: str) -> Optional[Dict]:
@@ -69,8 +75,8 @@ def delete_meeting(store, audio_dir: str, meeting_id: str, deleted_by: str,
     if m["ended_at"] is None:
         raise ValueError("meeting %s is still open; stop recording first" % meeting_id)
     files = recording_files(audio_dir, meeting_id)
-    texts = transcript_files(audio_dir, meeting_id, transcripts_dir)
     try:
+        texts = transcript_files(audio_dir, meeting_id, transcripts_dir)
         if os.path.isdir(folder):
             shutil.rmtree(folder)
         if os.path.exists(folder):
