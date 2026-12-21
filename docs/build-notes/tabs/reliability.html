@@ -240,10 +240,11 @@
       </div>
     </div>
 
-        <div class="group-head" id="reliability-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 4/5 claimed</span></div>
+        <div class="group-head" id="reliability-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 3/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
+      <p class="explain"><strong>Changed 2026-12-21 (commit 9a628c0):</strong> 30-second windows are the default again. Sending each recording whole lost most of the call audio&rsquo;s words on one real meeting (574 to 263). The whole-recording run is off unless asked for, and acceptance criterion 2 is unticked, so this story is 3/5. The text below describes it as built on 2026-12-17.</p>
       <div class="business-case infra">
         <div class="bc-fields">
           <div class="bc-label">Fails when</div><div class="bc-value">whisper times out or fails on a whole recording (then the 30-second windows are used and the reason is logged); a window also fails (a gap line, the rest kept); every window fails (nothing saved, the attempt counts as failed); for <code class="path">remake</code>: the meeting is still recording, has no transcript or no readable audio, the transcript cannot be decrypted, it has hand-corrected lines (without <code class="path">--force</code>), or it changed while whisper ran.</div>

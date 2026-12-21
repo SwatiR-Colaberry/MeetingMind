@@ -389,10 +389,11 @@
       </div>
     </div>
 
-        <div class="group-head" id="files-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 4/5 claimed</span></div>
+        <div class="group-head" id="files-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 3/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
+      <p class="explain"><strong>Changed 2026-12-21 (commit 9a628c0):</strong> 30-second windows are the default again. Sending each recording whole lost most of the call audio&rsquo;s words on one real meeting (574 to 263). The whole-recording run is off unless asked for, and acceptance criterion 2 is unticked, so this story is 3/5. The text below describes it as built on 2026-12-17.</p>
       <div class="filetable">
         <div class="filerow"><div class="fpath">meetingmind/post_meeting.py</div><div class="fdesc">Changed. <code class="path">transcribe_audio</code> sends each source to whisper whole (<code class="path">one_pass</code>, on by default) and falls back to 30-second windows with a log line if that fails; <code class="path">default_transcribe</code> gives a whole run a time limit equal to its length (never below the window limit).</div></div>
         <div class="filerow"><div class="fpath">meetingmind/remake.py</div><div class="fdesc">New. <code class="path">python3 -m meetingmind.remake MEETING-ID [--dry-run] [--force]</code>: re-makes one old transcript, keeps the old file as <code class="path">.before-remake</code>, refuses hand-corrected transcripts without <code class="path">--force</code>, refuses if the transcript changed while it ran (close-out fix), does nothing the second time.</div></div>

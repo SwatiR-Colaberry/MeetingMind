@@ -1248,10 +1248,11 @@
     </div>
     </div>
 
-        <div class="group-head" id="architecture-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 4/5 claimed</span></div>
+        <div class="group-head" id="architecture-sL04"><span class="gh-id">STORY-L04</span><span class="gh-title">Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</span><span class="gh-state">Closed 2026-12-17 &middot; 3/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Transcripts that end sentences: each recording goes to speech-to-text whole, and an old one can be re-made</h3><span class="story-id">STORY-L04</span></div>
+      <p class="explain"><strong>Changed 2026-12-21 (commit 9a628c0):</strong> 30-second windows are the default again. Sending each recording whole lost most of the call audio&rsquo;s words on one real meeting (574 to 263). The whole-recording run is off unless asked for, and acceptance criterion 2 is unticked, so this story is 3/5. The text below describes it as built on 2026-12-17.</p>
     <div class="rows">
         <details class="item">
           <summary>
@@ -1334,6 +1335,20 @@
               <div class="field-label">The tradeoff</div><div class="field-value muted">The alternative was no measurement and no re-make on real meetings.</div>
               <div class="field-label">Decision</div><div class="field-value muted">The user approved it for the L04 measurement and the re-make, 2026-12-17.</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">This is the same limit STORY-008 already lists: speech-to-text briefly writes plain temporary files.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">104</span>
+            <span class="item-title">Words are missing. Would a bigger model or a longer stretch help?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No bigger model is available in MeetingMind, and the largest was very likely already in use. The same call audio from 0:45 to 1:30 gave 83, 99 and 83 words with 30-second windows started at 0, 10 and 20 seconds, 72 as one 2.5-minute stretch, and 92 in the saved transcript.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Transcribing twice with staggered windows and merging might recover words, at about twice the time and with a risk of doubled lines.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Change nothing on this evidence (2026-12-21). Revisit if missed words keep bothering the user.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Word counts are not accuracy, and this is one stretch of one meeting.</div>
               </div>
           </div>
         </details>
@@ -1482,6 +1497,20 @@
               <div class="field-label">The tradeoff</div><div class="field-value muted">By hand was safer while the results were new; but criteria 1 and 3 say &ldquo;when the transcript is made&rdquo;. A long call is held in &ldquo;processing&rdquo; for about 0.15 s per second of audio.</div>
               <div class="field-label">Decision</div><div class="field-value muted">Wire it in, decided with the user at the close-out, 2026-12-17. The command stays for older meetings and <code class="path">--relabel</code>. Decided with the user, 2026-12-16 and 2026-12-17 (<code class="path">docs/decisions/STORY-L02-voices.md</code>; the questions&rsquo; exact wording was not kept).</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Names from the call window, and merging two voices, are not built.</div>
+              </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">103</span>
+            <span class="item-title">How do you tell your own words from the speakers&rsquo;?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Compare the sound of the two recordings after the meeting. A You line that is at least 60% explained by the call audio is dimmed.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">The cut-off was chosen on two meetings. A quiet voice talking over loud speakers may be dimmed; headphones avoid the problem altogether.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Mark, never delete, and keep word matching as the fallback. <code class="path">echo_audio MEETING-ID --clear</code> takes the marks off. Reading the call app&rsquo;s mute button was rejected: no dependable way.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Not yet proven on a new call made after the change.</div>
               </div>
           </div>
         </details>
