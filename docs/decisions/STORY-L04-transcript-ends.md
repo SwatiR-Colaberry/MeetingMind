@@ -88,3 +88,12 @@ alone in the room, so others' words under You are most likely speaker sound reac
 - When the whole run fails, the 30 s windows can still cut a sentence (the old behaviour, logged).
 - Tests for `remake.py` were written after the code; they did not fail first.
 - Test D (another tab in front during a real call) was NOT CHECKED.
+
+## Decision, 2026-12-22: criteria 1 and 2 stay open
+
+- Criterion 1 (mid-sentence ends) is a poor measure for casual speech, which has few full stops.
+  It is not reworded to pass.
+- Criterion 2 (word on a window edge kept once) is not guaranteed with 30 s windows. A staggered
+  double pass would take about 2x the time and risk doubled lines. Change nothing unless missed
+  words keep bothering the user.
+- Story stays at 3/5 in the local list (STORY-L01..L05 are not in the portal counts).
