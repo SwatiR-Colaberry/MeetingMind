@@ -12,6 +12,10 @@ from test_post_meeting import Base, tone  # noqa: E402
 from meetingmind import diarizer, post_meeting  # noqa: E402
 
 
+class Killed(BaseException):
+    """The app dying mid-step: not an Exception, so no handler may swallow it."""
+
+
 class Enrich(Base):
     def prepare(self):
         self.record("microphone", 1, tone(4))
@@ -43,9 +47,9 @@ class Enrich(Base):
         self.prepare()
 
         def crash(pcm):
-            raise MemoryError("the app was killed")
+            raise Killed()
 
-        with self.assertRaises(MemoryError):
+        with self.assertRaises(Killed):
             self.enrich_job(crash).process(self.mid)
         self.assertEqual(self.store.meeting(self.mid)["status"], "done")   # still ready
         self.assertEqual(self.events(post_meeting.ENRICH_DONE), [])
@@ -84,14 +88,38 @@ class Enrich(Base):
 
     def test_history_says_voices_are_still_being_added_until_the_step_finishes(self):
         self.prepare()
-        with self.assertRaises(MemoryError):
-            self.enrich_job(lambda pcm: (_ for _ in ()).throw(MemoryError("killed"))).process(self.mid)
+        with self.assertRaises(Killed):
+            self.enrich_job(lambda pcm: (_ for _ in ()).throw(Killed())).process(self.mid)
         row = [r for r in post_meeting.history(self.store, self.data_dir) if r["id"] == self.mid][0]
         self.assertEqual(row["transcript"], "ready")
         self.assertIn("voices still being added", row["note"])
         self.enrich_job(lambda pcm: [(0, 4000, "A")]).finish_enrichment()
         row = [r for r in post_meeting.history(self.store, self.data_dir) if r["id"] == self.mid][0]
         self.assertNotIn("voices still being added", row["note"])
+
+    def test_an_unexpected_error_in_the_step_is_not_a_failed_transcript_and_is_capped(self):
+        self.prepare()
+        calls = []
+
+        def odd(pcm):
+            calls.append(1)
+            raise RuntimeError("something nobody expected")
+
+        job = self.enrich_job(odd)
+        result = job.run_pending()                     # the transcript itself is fine
+        self.assertEqual([r["status"] for r in result], ["generated"])
+        self.assertEqual(self.events("transcript.post_failed"), [])
+        self.assertEqual(self.store.meeting(self.mid)["status"], "done")
+        self.assertGreaterEqual(len(self.events(post_meeting.ENRICH_FAILED)), 1)
+        self.assertIn("something nobody expected", self.log.getvalue())
+        for _ in range(6):                             # the sweeps that follow
+            job.run_pending()
+        self.assertEqual(len(calls), post_meeting.MAX_ATTEMPTS)    # capped, then given up
+        self.assertEqual(len(self.events(post_meeting.ENRICH_FAILED)), post_meeting.MAX_ATTEMPTS)
+        done = self.events(post_meeting.ENRICH_DONE)
+        self.assertEqual(len(done), 1)
+        self.assertTrue(done[0]["detail"]["gave_up"])
+        self.assertEqual(len(self.notes()), 1)
 
 
 if __name__ == "__main__":

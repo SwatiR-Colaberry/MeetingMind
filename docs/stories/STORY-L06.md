@@ -5,7 +5,7 @@ As someone who reads a transcript after a long call, I want "transcript ready" a
 **Release:** r1 · Real-Time Transcription (after STORY-L04)
 **Owner:** User
 **Local story:** lives only in this repo, not in `.colaberry/plan.json` or `progress.json`.
-**Status:** built 2026-12-22, not yet closed with `/close-story`. Not yet checked on a real fresh call.
+**Status:** closed 2026-12-22 with criterion 5 open: not yet checked on a real fresh call.
 
 ## Why
 
@@ -31,4 +31,5 @@ not slowed. Only the wait hurt.
 - [x] Given the app stops during the voices step, when it starts again, then the step is finished once, with no second notification and no second diarizer run (test)
 - [x] Given the diarizer fails, when the meeting is made ready, then it stays ready, every Remote line stays Remote, the failure is logged and audited, and it is not retried each sweep (test)
 - [x] Given the step is unfinished, when the history is read, then it says voices are still being added (test)
+- [x] Given an unexpected error in the step, when the meeting is made ready, then it is audited per attempt, tried 3 times, never recorded as a failed transcript (test)
 - [ ] Given a real fresh call, when it ends, then "ready" arrives first and the voices follow (NOT CHECKED)

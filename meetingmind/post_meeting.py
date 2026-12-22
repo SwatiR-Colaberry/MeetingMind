@@ -46,6 +46,7 @@ from .transcript import Segment, TranscriptError
 MAX_ATTEMPTS = 3
 ENRICH_PENDING = "meeting.enrich_pending"    # STORY-L06: ready is shown first, voices and echo follow
 ENRICH_DONE = "meeting.enriched"
+ENRICH_FAILED = "meeting.enrich_failed"      # an unexpected error in the step; tried MAX_ATTEMPTS times
 NOTIFY_WITHIN_S = 3600.0
 WINDOW_S = 30.0                    # whisper's own window: best accuracy, fewest runs
 WINDOW_TIMEOUT_S = 120.0           # one whisper run on 30 s of audio, larger model
@@ -441,7 +442,28 @@ class PostMeeting:
         ended_s = (self.store.clock.now() - parse_ts(m["ended_at"])).total_seconds()
         if self.notifier is not None and ended_s <= NOTIFY_WITHIN_S:
             notify.transcript_ready(self.notifier, m, self.tz)
-        self._enrich(m)
+        self._enrich_safely(m)
+
+    def _enrich_safely(self, m: Dict) -> bool:
+        """_enrich, but an unexpected error is the step's, not the transcript's: it is said, audited
+        ("meeting.enrich_failed", one line per attempt) and the meeting stays ready. After
+        MAX_ATTEMPTS the step is closed ("enriched", gave_up) so it is not retried for ever."""
+        mid = m["id"]
+        try:
+            self._enrich(m)
+            return True
+        except Exception as e:
+            error = "%s: %s" % (type(e).__name__, e)
+            attempt = len(self.store.entries(mid, ENRICH_FAILED)) + 1
+            print("[MeetingMind] %s: voices/echo step failed unexpectedly (attempt %d of %d): %s"
+                  % (mid, attempt, MAX_ATTEMPTS, error), file=self.log)
+            traceback.print_exc(file=self.log)
+            self.store.audit(ENRICH_FAILED, "error", mid, {"error": error, "attempt": attempt},
+                             event_key="%s:%s:%d" % (ENRICH_FAILED, mid, attempt))
+            if attempt >= MAX_ATTEMPTS:
+                self.store.audit(ENRICH_DONE, "error", mid, {"gave_up": True, "error": error},
+                                 event_key="%s:%s" % (ENRICH_DONE, mid))
+            return False
 
     def _enrich(self, m: Dict) -> None:
         """Add the voices and the echo marks to a meeting that is already ready. Both are never
@@ -480,12 +502,8 @@ class PostMeeting:
                     continue
                 if self.store.entry_by_key("%s:%s" % (ENRICH_DONE, m["id"])) is not None:
                     continue
-                try:
-                    self._enrich(m)
+                if self._enrich_safely(m):
                     done.append(m["id"])
-                except Exception as e:      # one meeting must not stop the others
-                    print("[MeetingMind] %s: voices/echo step failed unexpectedly, will try "
-                          "again: %s: %s" % (m["id"], type(e).__name__, e), file=self.log)
         return done
 
 

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L06",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-22T12:00:00Z",
+  "sourceCommitSha": "689717bb09fa5d9cb4eb6d83d9e728b97af49b9f",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "A meeting is marked ready and 'transcript ready' is sent as soon as its transcript is saved; voices and echo marks are added afterwards, and an unfinished step is finished once by the next sweep.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "The meeting history says 'voices still being added' until the step has finished.",
+      "evidence": "tests/test_enrich_after_ready.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Ready first, voices after.",
+      "rationale": "Measured on a 73-minute call: the voices step took 639 s (0.147 s per audio second) and did not slow a whisper window running beside it, so only the wait mattered.",
+      "evidence": "docs/decisions/STORY-L06-ready-first.md"
+    },
+    {
+      "statement": "An unexpected error in the step is audited per attempt, tried 3 times, then closed as gave_up; it is never recorded as a failed transcript.",
+      "rationale": "Found in review: it was recorded as post_failed on a meeting that was already ready.",
+      "evidence": "tests/test_enrich_after_ready.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Not yet seen on a real fresh call, and the running app must be restarted to pick it up.",
+      "evidence": "docs/stories/STORY-L06.md"
+    },
+    {
+      "statement": "A transcript corrected while the step runs is not overwritten; the step counts as finished and tell-voices is run by hand.",
+      "evidence": "docs/decisions/STORY-L06-ready-first.md"
+    }
+  ]
+}
