@@ -44,6 +44,8 @@ from .store import parse_ts
 from .transcript import Segment, TranscriptError
 
 MAX_ATTEMPTS = 3
+ENRICH_PENDING = "meeting.enrich_pending"    # STORY-L06: ready is shown first, voices and echo follow
+ENRICH_DONE = "meeting.enriched"
 NOTIFY_WITHIN_S = 3600.0
 WINDOW_S = 30.0                    # whisper's own window: best accuracy, fewest runs
 WINDOW_TIMEOUT_S = 120.0           # one whisper run on 30 s of audio, larger model
@@ -219,6 +221,7 @@ class PostMeeting:
         while True:
             todo = [m for m in pending(self.store) if m["id"] not in seen]
             if not todo:
+                self.finish_enrichment()
                 return results
             m = min(todo, key=lambda m: (
                 not os.path.exists(transcript.transcript_path(self.data_dir, m["id"])),
@@ -427,14 +430,63 @@ class PostMeeting:
                              event_key="%s:%s" % (echo_audio.FAILED, mid))
 
     def _done(self, m: Dict, how: str, segments: Sequence[Segment]) -> None:
-        segments = self._add_voices(m, segments)
-        self._mark_echo(m)
+        """STORY-L06: the meeting is ready as soon as its transcript is saved. The voices and the
+        echo marks follow (they can take minutes on a long call). "enrich_pending" is written
+        first, so a crash before "enriched" is found and finished by the next sweep."""
+        self.store.audit(ENRICH_PENDING, "ok", m["id"], {"how": how},
+                         event_key="%s:%s" % (ENRICH_PENDING, m["id"]))
         self.store.set_status(m["id"], "done", "meeting.transcript_ready",
                               {"how": how, "segments": len(segments)},
                               event_key="meeting.transcript_ready:%s" % m["id"])
         ended_s = (self.store.clock.now() - parse_ts(m["ended_at"])).total_seconds()
         if self.notifier is not None and ended_s <= NOTIFY_WITHIN_S:
             notify.transcript_ready(self.notifier, m, self.tz)
+        self._enrich(m)
+
+    def _enrich(self, m: Dict) -> None:
+        """Add the voices and the echo marks to a meeting that is already ready. Both are never
+        fatal and guard against the transcript having been corrected meanwhile. Idempotent: a
+        labelled line is no longer Remote, and a mark already set changes nothing."""
+        mid = m["id"]
+        try:
+            segments = transcript.load(transcript.transcript_path(self.data_dir, mid))[1]
+            self._add_voices(m, segments)
+        except (TranscriptError, OSError, ValueError, KeyError) as e:
+            print("[MeetingMind] %s: voices not added: the transcript cannot be read: %s: %s"
+                  % (mid, type(e).__name__, e), file=self.log)
+        self._mark_echo(m)
+        self.store.audit(ENRICH_DONE, "ok", mid, {}, event_key="%s:%s" % (ENRICH_DONE, mid))
+
+    def enrichment_pending(self) -> List[Dict]:
+        """Ready meetings whose voices/echo step was started and never finished (a crash, the app
+        quit): oldest first."""
+        started = {e["meeting_id"] for e in self.store.entries(event=ENRICH_PENDING)}
+        finished = {e["meeting_id"] for e in self.store.entries(event=ENRICH_DONE)}
+        return [m for m in self.store.meetings()
+                if m["id"] in started - finished and m["status"] == "done"]
+
+    def finish_enrichment(self) -> List[str]:
+        """Finish what enrichment_pending() lists, one meeting at a time, under the same
+        per-meeting lock as process() (another process doing it means: skip)."""
+        done = []
+        for m in self.enrichment_pending():
+            if self.is_busy(m["id"]):
+                continue
+            os.makedirs(self.lock_dir(), mode=0o700, exist_ok=True)
+            with open(self.lock_path(m["id"]), "a") as lock:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    continue
+                if self.store.entry_by_key("%s:%s" % (ENRICH_DONE, m["id"])) is not None:
+                    continue
+                try:
+                    self._enrich(m)
+                    done.append(m["id"])
+                except Exception as e:      # one meeting must not stop the others
+                    print("[MeetingMind] %s: voices/echo step failed unexpectedly, will try "
+                          "again: %s: %s" % (m["id"], type(e).__name__, e), file=self.log)
+        return done
 
 
 class Worker:
@@ -509,6 +561,8 @@ class Worker:
 def history(store, data_dir: str) -> List[Dict]:
     """Every meeting not deleted, newest first, with where its transcript stands."""
     rows = []
+    enriching = ({e["meeting_id"] for e in store.entries(event=ENRICH_PENDING)}
+                 - {e["meeting_id"] for e in store.entries(event=ENRICH_DONE)})
     for m in reversed(store.meetings()):
         if m["status"] == "deleted":
             continue
@@ -517,6 +571,8 @@ def history(store, data_dir: str) -> List[Dict]:
             how = "made after the call" if store.entry_by_key(
                 "transcript.generated:%s" % m["id"]) else "made live"
             state, note = "ready", how
+            if m["id"] in enriching:
+                note += "; voices still being added"
             try:
                 if not transcript.load(path)[1]:
                     note += "; no speech heard"
