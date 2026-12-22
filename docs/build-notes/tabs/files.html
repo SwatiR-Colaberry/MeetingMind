@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sL04">L04</button><button type="button" class="jump" data-target="files-sL02">L02</button><button type="button" class="jump new" data-target="files-sL05">L05</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sL04">L04</button><button type="button" class="jump" data-target="files-sL02">L02</button><button type="button" class="jump" data-target="files-sL05">L05</button><button type="button" class="jump new" data-target="files-sL06">L06</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -424,7 +424,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state new">Newest &middot; closed 2026-12-18 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="files-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state">Closed 2026-12-18 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell a new user how to recover their key, and back it up from the menu bar</h3><span class="story-id">STORY-L05</span></div>
@@ -436,6 +436,17 @@
         <div class="filerow"><div class="fpath">docs/USER_GUIDE.md</div><div class="fdesc">New. What the key is, that it belongs to this Mac, how to back it up and restore it, and that anyone with the phrase can read the meetings.</div></div>
         <div class="filerow"><div class="fpath">tests/test_key_reminder.py, tests/test_menubar.py</div><div class="fdesc">New and changed. 8 new Python tests: sent once, not repeated after a restart, silent once a phrase was shown, never makes a key, an unreadable Keychain is reported, no key or phrase in the notice, one audit line, and the watcher&rsquo;s call is in the right place (from the close-out review).</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-L05-key-backup-in-app.md, docs/stories/STORY-L05.md, docs/STORIES.md, docs/TRACEABILITY.md, .colaberry/enrichment/STORY-L05.json</div><div class="fdesc">New and changed. The questions and answers, the criteria ticked, the story lines, and the enrichment facts, decisions and limits.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/post_meeting.py</div><div class="fdesc">Changed. <code class="path">_done</code> marks the meeting ready first; <code class="path">_enrich</code> adds voices and echo marks after; <code class="path">_enrich_safely</code> audits an unexpected error and gives up after 3 tries; <code class="path">finish_enrichment</code> finishes a step the app stopped in; the meeting list notes &ldquo;voices still being added&rdquo;.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_enrich_after_ready.py</div><div class="fdesc">New. 5 tests: ready and notified before the voices step, a stop mid-step finished once, a diarizer failure, the list note, and an unexpected error capped at 3 tries.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-L06-ready-first.md, docs/stories/STORY-L06.md, .colaberry/enrichment/STORY-L06.json</div><div class="fdesc">New. The two questions and answers with the measured numbers, the criteria ticked, and the enrichment facts, decisions and limits.</div></div>
       </div>
     </div>
 

@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump new" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump new" data-target="architecture-sL06">L06</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1517,7 +1517,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="architecture-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state new">Newest &middot; closed 2026-12-18 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="architecture-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state">Closed 2026-12-18 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell a new user how to recover their key, and back it up from the menu bar</h3><span class="story-id">STORY-L05</span></div>
@@ -1547,6 +1547,70 @@
               <div class="field-label">The tradeoff</div><div class="field-value muted">Reminding on every start would nag. Reminding when the key is made would miss users who installed earlier. A reminder that created a key to check on it would make a key that cannot open older files.</div>
               <div class="field-label">Decision</div><div class="field-value muted">Once per install, after the key is prepared, decided with the user, 2026-12-18. The builder, who already has the phrase, gets no reminder.</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Seen only in tests so far: on the builder&rsquo;s Mac a phrase had been shown, so it stayed quiet. A fresh install is its first real run.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="architecture-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">105</span>
+            <span class="item-title">Should the transcript be marked ready before the voices step runs?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Yes. The meeting is marked done and the notice is sent as soon as the text is saved; the voices and the echo marks are added after.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Waiting for the voices is simpler, and the names are there the moment the user opens the transcript. But on a 73-minute call it meant about 11 minutes of waiting for text that was already saved. The cost of ready-first is that names show up late, so the list says &ldquo;voices still being added&rdquo;.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Ready first, approved by the user, 2026-12-22 (<code class="path">docs/decisions/STORY-L06-ready-first.md</code>).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">A user who opens the transcript in the first minutes sees Remote instead of Voice 1 and Voice 2 for a while.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">106</span>
+            <span class="item-title">Should the effect on a call that starts straight afterwards be measured first?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Yes, read-only, on the longest stored meeting (4,353 s of call audio). The voices step took 639 s, 0.147 s per audio second. A 30 s speech-to-text window took 2.6 to 3.7 s while it ran, against 4.0 s idle.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Measuring first costs one ten-minute run and shows whether the change is about waiting or about slowing the next call. Changing first would have guessed.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Measure first, approved by the user, 2026-12-22. Only counts and times were printed; nothing was saved.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">One meeting, one Mac. A slower Mac or two calls back to back were not measured.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">107</span>
+            <span class="item-title">How is a step that the app stopped in found again?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">A pending line is written before the meeting is marked ready and an enriched line after the step. The sweep finishes any meeting that has the first without the second, under the same per-meeting lock as the transcript job.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Marking the meeting itself (a new status) would have touched every place that reads statuses. Two audit lines reuse what the trail already offers, and both steps were already safe to run twice.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Two audit lines and a sweep, decided during the build (<code class="path">docs/decisions/STORY-L06-ready-first.md</code>).</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Meetings made ready before this change have no pending line and are never touched.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">108</span>
+            <span class="item-title">What happens when the step fails in a way nobody expected?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Each attempt is audited (<code class="path">meeting.enrich_failed</code>); after 3 attempts the step is closed as gave_up. The meeting stays ready and is never recorded as a failed transcript.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Retrying for ever would heat the Mac and fill the log. Giving up at once would lose a step a second try would have finished.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Three attempts, as for the transcript itself; added at the close-out review after a test showed the old path recorded a good transcript as failed.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">After gave_up, the voices are added only by running <code class="path">tell-voices</code> by hand.</div>
             </div>
           </div>
         </details>

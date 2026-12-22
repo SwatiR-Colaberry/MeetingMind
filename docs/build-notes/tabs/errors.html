@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump new" data-target="errors-sL05">L05</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump new" data-target="errors-sL06">L06</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1376,7 +1376,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state new">Newest &middot; closed 2026-12-18 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="errors-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state">Closed 2026-12-18 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell a new user how to recover their key, and back it up from the menu bar</h3><span class="story-id">STORY-L05</span></div>
@@ -1404,6 +1404,40 @@
               <div class="field-label err-label">What happened</div><div class="field-value">2026-12-18. After the rebuild the user could not see &ldquo;Back up my key&hellip;&rdquo;. The new app was on disk, but the one running had been started days earlier. The first relaunch failed once with a macOS error because the old app was still closing.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It looked like a missing feature. No code was wrong.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Checked the process start time against the build time, quit the old app, waited, and started the new one. The item then showed. Rebuilds need a relaunch.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">An unexpected error in the voices step was recorded as a failed transcript</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">Found in the close-out review, 2026-12-22, and shown by a failing test first. With ready-first, the meeting is already done when the voices step runs. An error the step did not expect (for example a <code class="path">RuntimeError</code> from the diarizer) travelled up to the job loop, which wrote <code class="path">transcript.post_failed</code> for a transcript that was fine, and would try again every sweep.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The history would have said a good transcript had failed, and the step could have run again and again for ever.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted"><code class="path">_enrich_safely</code> says the error, audits it per attempt (<code class="path">meeting.enrich_failed</code>), and after 3 attempts closes the step as gave_up. The meeting stays ready. Test: <code class="path">test_an_unexpected_error_in_the_step_is_not_a_failed_transcript_and_is_capped</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The first crash test could not have caught a crash</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-22. The test that stands for the app dying raised <code class="path">MemoryError</code>, which is an ordinary exception, so a handler could swallow it and the test would still pass.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It would not have proved the recovery path, the one thing the story promises after a stop.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The tests now raise a <code class="path">BaseException</code> (<code class="path">Killed</code>), which no handler for ordinary errors may catch.</div>
             </div>
           </div>
         </details>

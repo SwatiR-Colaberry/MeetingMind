@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sL01">L01</button><button type="button" class="jump" data-target="reliability-s009">009</button><button type="button" class="jump" data-target="reliability-sL03">L03</button><button type="button" class="jump" data-target="reliability-sL04">L04</button><button type="button" class="jump" data-target="reliability-sL02">L02</button><button type="button" class="jump new" data-target="reliability-sL05">L05</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sL01">L01</button><button type="button" class="jump" data-target="reliability-s009">009</button><button type="button" class="jump" data-target="reliability-sL03">L03</button><button type="button" class="jump" data-target="reliability-sL04">L04</button><button type="button" class="jump" data-target="reliability-sL02">L02</button><button type="button" class="jump" data-target="reliability-sL05">L05</button><button type="button" class="jump new" data-target="reliability-sL06">L06</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -269,7 +269,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state new">Newest &middot; closed 2026-12-18 &middot; 5/5 claimed</span></div>
+    <div class="group-head" id="reliability-sL05"><span class="gh-id">STORY-L05</span><span class="gh-title">Tell a new user how to recover their key, and back it up from the menu bar</span><span class="gh-state">Closed 2026-12-18 &middot; 5/5 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Tell a new user how to recover their key, and back it up from the menu bar</h3><span class="story-id">STORY-L05</span></div>
@@ -279,6 +279,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">None inside a run. The reminder is tried again at the next start until it has been sent once; the menu item is not retried, the user chooses it again.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">The notice is one audit line per install, so a restart never repeats it, and a shown phrase (<code class="path">key.backup_shown</code>) silences it for good. Running <code class="path">python3 -m meetingmind key-backup</code> by hand does the same as the menu item.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">If Terminal opens but is then refused by macOS after the launch succeeded, the error goes to the app log only, not to the user. The first-run notice has not been seen on a real fresh install. A notice that is dismissed unread is not shown again; the guide and the menu item stay.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">the diarizer is missing, times out or answers nothing (the Remote lines stay Remote, logged and audited); the transcript was corrected while the step ran (nothing is overwritten); the app stops mid-step; an error nobody expected happens in the step (audited per attempt).</div>
+          <div class="bc-label">Retries</div><div class="bc-value">An unexpected error: 3 attempts, one audit line each, then the step is closed as gave_up. A stop mid-step: finished by the next sweep, once. The failures the steps already handle are not retried; run <code class="path">tell-voices</code> by hand.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">The meeting is ready from the start, so a failure here never hides the text. <code class="path">meeting.enrich_pending</code> without <code class="path">meeting.enriched</code> is the sign of an unfinished step; the sweep takes the same per-meeting lock as the transcript job, so two processes never run it together.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Not yet seen on a real fresh call. A line you correct during the step is kept, and the voices are then not added until you run <code class="path">tell-voices</code> yourself. Meetings made ready before this change have no pending line and are left alone. The running app must be restarted to use it.</div>
         </div>
       </div>
     </div>
