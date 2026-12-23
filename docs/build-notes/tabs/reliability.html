@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sL01">L01</button><button type="button" class="jump" data-target="reliability-s009">009</button><button type="button" class="jump" data-target="reliability-sL03">L03</button><button type="button" class="jump" data-target="reliability-sL04">L04</button><button type="button" class="jump" data-target="reliability-sL02">L02</button><button type="button" class="jump" data-target="reliability-sL05">L05</button><button type="button" class="jump" data-target="reliability-sL06">L06</button><button type="button" class="jump new" data-target="reliability-s010">010</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sL01">L01</button><button type="button" class="jump" data-target="reliability-s009">009</button><button type="button" class="jump" data-target="reliability-sL03">L03</button><button type="button" class="jump" data-target="reliability-sL04">L04</button><button type="button" class="jump" data-target="reliability-sL02">L02</button><button type="button" class="jump" data-target="reliability-sL05">L05</button><button type="button" class="jump" data-target="reliability-sL06">L06</button><button type="button" class="jump" data-target="reliability-s010">010</button><button type="button" class="jump new" data-target="reliability-s011">011</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -283,7 +283,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state">closed 2026-12-22 &middot; 5/6 claimed</span></div>
+    <div class="group-head" id="reliability-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state">closed 2026-12-22 &middot; 6/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
@@ -292,12 +292,12 @@
           <div class="bc-label">Fails when</div><div class="bc-value">the diarizer is missing, times out or answers nothing (the Remote lines stay Remote, logged and audited); the transcript was corrected while the step ran (nothing is overwritten); the app stops mid-step; an error nobody expected happens in the step (audited per attempt).</div>
           <div class="bc-label">Retries</div><div class="bc-value">An unexpected error: 3 attempts, one audit line each, then the step is closed as gave_up. A stop mid-step: finished by the next sweep, once. The failures the steps already handle are not retried; run <code class="path">tell-voices</code> by hand.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">The meeting is ready from the start, so a failure here never hides the text. <code class="path">meeting.enrich_pending</code> without <code class="path">meeting.enriched</code> is the sign of an unfinished step; the sweep takes the same per-meeting lock as the transcript job, so two processes never run it together.</div>
-          <div class="bc-label">Not handled</div><div class="bc-value">Not yet seen on a real fresh call. A line you correct during the step is kept, and the voices are then not added until you run <code class="path">tell-voices</code> yourself. Meetings made ready before this change have no pending line and are left alone. The running app must be restarted to use it.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Seen on one short real call only. A line you correct during the step is kept, and the voices are then not added until you run <code class="path">tell-voices</code> yourself. Meetings made ready before this change have no pending line and are left alone. The running app must be restarted to use it.</div>
         </div>
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s010"><span class="gh-id">STORY-010</span><span class="gh-title">Crash and network recovery: no words lost, and every gap says when</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="reliability-s010"><span class="gh-id">STORY-010</span><span class="gh-title">Crash and network recovery: no words lost, and every gap says when</span><span class="gh-state">closed 2026-12-23 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Crash and network recovery: no words lost, and every gap says when</h3><span class="story-id">STORY-010</span></div>
@@ -307,6 +307,20 @@
           <div class="bc-label">Retries</div><div class="bc-value">Recovering missed audio is tried 3 times, one audit line each; then the meeting is shown with what it has. After-call transcription keeps its 3 attempts.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">Audio is flushed about once a second. A restart resumes a live call, the call's end fills the skipped stretch, and an abandoned manual recording is ended and transcribed. Every step is safe to run twice.</div>
           <div class="bc-label">Not handled</div><div class="bc-value">No gap for sleep; no stop before the disk fills. Recovered lines can cut or repeat a word at a boundary. After-call work cut off by a crash starts again. Not yet seen on a real call.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 2/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r2">
+      <div class="story-subhead"><h3>Audio devices: list them, follow a switch, and mark the time lost</h3><span class="story-id">STORY-011</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">no microphone is found; the new device will not start; the device list cannot be read; the meeting app uses another microphone than the Mac&rsquo;s default.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">3 tries to start the new microphone, half a second apart. The device list: 3 s timeout, one retry.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">If all tries fail, the helper exits and the crash recovery opens a gap and restarts capture. A list that cannot be read is logged once and capture carries on. Each switch is recorded once.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Bluetooth is untested. A meeting app set to another microphone is not matched. A hung helper can delay call detection by up to 6 s. A command-line recording without the watcher logs switches but not the device list.</div>
         </div>
       </div>
     </div>
