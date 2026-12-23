@@ -44,6 +44,8 @@ from .store import parse_ts
 from .transcript import Segment, TranscriptError
 
 MAX_ATTEMPTS = 3
+RECOVERED = "transcript.recovered"           # STORY-010: audio missed by a crash, transcribed after
+RECOVER_FAILED = "transcript.recover_failed"
 ENRICH_PENDING = "meeting.enrich_pending"    # STORY-L06: ready is shown first, voices and echo follow
 ENRICH_DONE = "meeting.enriched"
 ENRICH_FAILED = "meeting.enrich_failed"      # an unexpected error in the step; tried MAX_ATTEMPTS times
@@ -127,6 +129,17 @@ def transcribe_audio(audio: Dict[str, bytes], transcribe: Transcribe,
                 gaps.append({"source": source, "start_ms": start_ms,
                              "end_ms": start_ms + window_ms(chunk), "error": str(e)})
     return transcript.merge(segments), gaps
+
+
+def _union(spans: List[List[int]]) -> List[List[int]]:
+    """Overlapping [from, to] ranges joined, so no stretch is transcribed twice."""
+    out: List[List[int]] = []
+    for start, end in sorted(spans):
+        if out and start <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], end)
+        else:
+            out.append([start, end])
+    return out
 
 
 def check_speakers(segments: Sequence[Segment]) -> None:
@@ -290,8 +303,82 @@ class PostMeeting:
                              event_key="transcript.check_failed:%s" % m["id"])
             self._no_transcript(m, "the saved transcript did not pass its check: " + reason)
             return {"status": "failed", "error": reason}
+        try:
+            segments = self._recover(m["id"], path, segments)
+        except (TranscriptionFailed, TranscriptError, audio_store.KeyStoreError, OSError,
+                ValueError, KeyError) as e:
+            error = "%s: %s" % (type(e).__name__, e)
+            attempt = len(self.store.entries(m["id"], RECOVER_FAILED)) + 1
+            print("[MeetingMind] %s: missing audio not transcribed (attempt %d of %d): %s"
+                  % (m["id"], attempt, MAX_ATTEMPTS, error), file=self.log)
+            self.store.audit(RECOVER_FAILED, "error", m["id"],
+                             {"error": error, "attempt": attempt},
+                             event_key="%s:%s:%d" % (RECOVER_FAILED, m["id"], attempt))
+            if attempt < MAX_ATTEMPTS:
+                return {"status": "failed", "error": error, "attempt": attempt}
+            # Given up: show what there is. The audit trail says what is missing.
         self._done(m, "live", segments)
         return {"status": "ready", "segments": len(segments)}
+
+    def _recover(self, mid: str, path: str, segments: Sequence[Segment]) -> Sequence[Segment]:
+        """STORY-010: MeetingMind died during this call, so audio it had recorded may have no
+        lines. Transcribe just those stretches and add them; existing lines are never changed,
+        and a line overlapping one of the same source is not added, so a rerun adds nothing."""
+        if self.store.entries(mid, RECOVERED):
+            return segments
+        ranges: Dict[str, List[List[int]]] = {}
+        for e in self.store.entries(mid, "transcript.gap"):
+            for source, span in (e["detail"].get("missing") or {}).items():
+                ranges.setdefault(source, []).append(span)
+        live = live_transcriber.live_path(self.data_dir, mid)
+        # A working copy beside a saved transcript: a later live pass died before saving.
+        left = transcript.load(live)[1] if os.path.exists(live) else None
+        if not ranges and left is None:
+            return segments
+        audio, _ = recorded_audio(self.audio_dir, self.keystore, mid)
+        per_ms = audio_store.BYTES_PER_SECOND // 1000
+        found: List[Segment] = list(left or [])
+        if left is not None:
+            known = list(segments) + left
+            for source, pcm in audio.items():
+                done = max((s.end_ms for s in known if s.source == source), default=0)
+                ranges.setdefault(source, []).append([done, len(pcm) // per_ms])
+        transcribe, failed, heard = None, [], 0
+        for source, spans in sorted(ranges.items()):
+            for start, end in _union(spans):
+                pcm = audio.get(source, b"")[start * per_ms:end * per_ms]
+                for offset, chunk in windows(pcm, self.window_s):
+                    transcribe = transcribe or self.make_transcribe()
+                    at = start + offset
+                    try:
+                        found.extend(transcribe(chunk, source, at))
+                        heard += 1
+                    except (TranscriptionFailed, TranscriptError) as e:
+                        failed.append({"source": source, "start_ms": at,
+                                       "end_ms": at + window_ms(chunk), "error": str(e)})
+        if failed and not heard:
+            raise TranscriptionFailed("every window failed: %s" % failed[0]["error"])
+        for g in failed:
+            self.store.audit("transcript.gap", "error", mid, dict(g, during="recovery"),
+                             event_key="transcript.gap:%s:recovery:%s:%d"
+                                       % (mid, g["source"], g["start_ms"]))
+        kept = list(transcript.load(path)[1])      # read again: keep any correction made meanwhile
+        before = len(kept)
+        for s in transcript.merge(found):
+            if not any(s.source == k.source and s.start_ms < k.end_ms and k.start_ms < s.end_ms
+                       for k in kept):
+                kept.append(s)
+        check_speakers(kept)
+        kept = transcript.merge(kept)
+        if len(kept) > before:
+            transcript.save(path, mid, kept, self.store)
+        self.store.audit(RECOVERED, "ok", mid,
+                         {"lines_added": len(kept) - before, "windows_failed": len(failed),
+                          "ranges_ms": {s: _union(v) for s, v in ranges.items()}},
+                         event_key="%s:%s" % (RECOVERED, mid))
+        if left is not None:
+            os.remove(live)
+        return kept
 
     def _attempt(self, meeting_id: str) -> int:
         return len(self.store.entries(meeting_id, "transcript.post_started")) + 1

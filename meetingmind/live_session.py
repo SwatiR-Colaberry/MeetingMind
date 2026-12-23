@@ -37,6 +37,16 @@ def json_key(d: Dict[str, int]) -> str:
     return ",".join("%s=%d" % kv for kv in sorted(d.items()))
 
 
+def _missing(earlier, recorded_ms: Dict[str, int]) -> Dict[str, list]:
+    """Per source, [from, to] ms of recorded audio after its last transcribed line."""
+    out = {}
+    for src, to in recorded_ms.items():
+        done = max((s.end_ms for s in earlier if s.source == src), default=0)
+        if to > done:
+            out[src] = [done, to]
+    return out
+
+
 def default_factory(data_dir: str, store_factory, engine: Optional[str] = None, log=None):
     """The real transcriber maker: whisper-cli and the live model list. Returns a function
     (meeting_id) -> LiveTranscriber, or raises TranscriptionFailed saying what is missing."""
@@ -158,13 +168,15 @@ class TranscribingCapture:
                 positions[seg.source] = max(positions.get(seg.source, 0), b)
         after = {src: b * 1000 // audio_store.BYTES_PER_SECOND
                  for src, b in sorted(positions.items())}
+        missing = _missing(earlier, after)          # STORY-010: filled in after the call
         print("[MeetingMind] continuing the transcript of %s after a restart of MeetingMind "
               "(%d earlier statements; times %s)" % (meeting_id, len(earlier), how),
               file=self.log)
         self._audit("transcript.gap", "error", meeting_id,
                     {"reason": "MeetingMind restarted while the meeting was open; the "
                                "transcript continues after the earlier part",
-                     "after_ms": after, "earlier_segments": len(earlier), "times": how},
+                     "after_ms": after, "earlier_segments": len(earlier), "times": how,
+                     "missing": missing},
                     "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
         return earlier, positions
 
@@ -191,8 +203,8 @@ class TranscribingCapture:
               "after it (times %s ms)" % (meeting_id, after), file=self.log)
         self._audit("transcript.gap", "error", meeting_id,
                     {"reason": "the meeting's earlier audio was recorded but not transcribed; "
-                               "the transcript starts after it",
-                     "after_ms": after, "earlier_segments": 0,
+                               "the live transcript starts after it",
+                     "after_ms": after, "earlier_segments": 0, "missing": _missing([], after),
                      "times": "from the recorded audio"},
                     "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
         return [], positions
