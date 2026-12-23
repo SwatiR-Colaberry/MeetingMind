@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sL04">L04</button><button type="button" class="jump" data-target="files-sL02">L02</button><button type="button" class="jump" data-target="files-sL05">L05</button><button type="button" class="jump new" data-target="files-sL06">L06</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sL04">L04</button><button type="button" class="jump" data-target="files-sL02">L02</button><button type="button" class="jump" data-target="files-sL05">L05</button><button type="button" class="jump" data-target="files-sL06">L06</button><button type="button" class="jump new" data-target="files-s010">010</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -439,7 +439,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+    <div class="group-head" id="files-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state">closed 2026-12-22 &middot; 5/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
@@ -447,6 +447,23 @@
         <div class="filerow"><div class="fpath">meetingmind/post_meeting.py</div><div class="fdesc">Changed. <code class="path">_done</code> marks the meeting ready first; <code class="path">_enrich</code> adds voices and echo marks after; <code class="path">_enrich_safely</code> audits an unexpected error and gives up after 3 tries; <code class="path">finish_enrichment</code> finishes a step the app stopped in; the meeting list notes &ldquo;voices still being added&rdquo;.</div></div>
         <div class="filerow"><div class="fpath">tests/test_enrich_after_ready.py</div><div class="fdesc">New. 5 tests: ready and notified before the voices step, a stop mid-step finished once, a diarizer failure, the list note, and an unexpected error capped at 3 tries.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-L06-ready-first.md, docs/stories/STORY-L06.md, .colaberry/enrichment/STORY-L06.json</div><div class="fdesc">New. The two questions and answers with the measured numbers, the criteria ticked, and the enrichment facts, decisions and limits.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-s010"><span class="gh-id">STORY-010</span><span class="gh-title">Crash and network recovery: no words lost, and every gap says when</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Crash and network recovery: no words lost, and every gap says when</h3><span class="story-id">STORY-010</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/post_meeting.py</div><div class="fdesc">Changed. Transcribes the audio a crash left without lines, audits it, and logs work taken up again.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_session.py</div><div class="fdesc">Changed. A restart notes the skipped stretch and logs that it resumed.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/live_transcriber.py</div><div class="fdesc">Changed. A resumed pass saves its working copy at once.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/engine.py</div><div class="fdesc">Changed. A crash gap starts at the last audio, also for a call that ended while the app was down.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/mac_capture.py</div><div class="fdesc">Changed. Says when audio last reached the disk.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/manual_record.py</div><div class="fdesc">Changed. Holds a lock while recording; finishes a recording whose process died.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">Changed. The watcher looks for abandoned recordings before each tick.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_crash_recovery.py, tests/test_live_session.py</div><div class="fdesc">New test file with 20 tests; one check added to the live tests.</div></div>
+        <div class="filerow"><div class="fpath">docs/decisions/STORY-010-crash-recovery.md, docs/stories/STORY-010.md, .colaberry/enrichment/STORY-010.json</div><div class="fdesc">Decisions, ticked criteria, and the enrichment facts, decisions and limits.</div></div>
       </div>
     </div>
 

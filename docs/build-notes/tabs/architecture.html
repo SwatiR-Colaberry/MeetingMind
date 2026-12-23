@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump new" data-target="architecture-sL06">L06</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sL06">L06</button><button type="button" class="jump new" data-target="architecture-s010">010</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1553,7 +1553,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="architecture-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+    <div class="group-head" id="architecture-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state">closed 2026-12-22 &middot; 5/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
@@ -1611,6 +1611,98 @@
               <div class="field-label">The tradeoff</div><div class="field-value muted">Retrying for ever would heat the Mac and fill the log. Giving up at once would lose a step a second try would have finished.</div>
               <div class="field-label">Decision</div><div class="field-value muted">Three attempts, as for the transcript itself; added at the close-out review after a test showed the old path recorded a good transcript as failed.</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">After gave_up, the voices are added only by running <code class="path">tell-voices</code> by hand.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="architecture-s010"><span class="gh-id">STORY-010</span><span class="gh-title">Crash and network recovery: no words lost, and every gap says when</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Crash and network recovery: no words lost, and every gap says when</h3><span class="story-id">STORY-010</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">109</span>
+            <span class="item-title">Should missed audio be transcribed during the call or after it?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">After it. The restarted live pass keeps up; the skipped stretch is read when the call ends.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Catching up live would delay every new line for the rest of the call.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-010-crash-recovery.md</code>, 2026-12-23.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The user sees the hole until the call ends.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">110</span>
+            <span class="item-title">Where should a crash gap start?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">At the last audio written to disk.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A heartbeat in the database would be a second record of the same fact.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-010-crash-recovery.md</code>, 2026-12-23.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">It can be about a second early.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">111</span>
+            <span class="item-title">How does the watcher know a recording process died?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">The process holds a file lock, which the system drops when it dies.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A process id file can be fooled when the number is reused.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-010-crash-recovery.md</code>, 2026-12-23.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">A recording started before this change has no lock and is left alone.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">112</span>
+            <span class="item-title">What resumes after a network drop?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Nothing needs to: transcription is local and the app has no network client.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A retry queue now would be code with nothing to call.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-010-crash-recovery.md</code>, 2026-12-23.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Cloud steps, when built, will need their own resume.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">113</span>
+            <span class="item-title">Should after-call transcription save checkpoints?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Not now: after a crash it starts that meeting again from the audio.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Checkpoints add state to keep correct; starting again only costs time.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-010-crash-recovery.md</code>, 2026-12-23.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">On a very long call that time is not small.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">114</span>
+            <span class="item-title">Should the sleep gap and the disk-full stop be part of this story?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">They are recorded as open. Neither is in the three criteria.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Building them would widen the story; ticking it without saying so would hide them.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-010-crash-recovery.md</code>, 2026-12-23.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The scenarios file still names STORY-010 for both.</div>
             </div>
           </div>
         </details>

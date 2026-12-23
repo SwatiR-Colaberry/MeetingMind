@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-s009">009</button><button type="button" class="jump" data-target="business-sL03">L03</button><button type="button" class="jump" data-target="business-sL04">L04</button><button type="button" class="jump" data-target="business-sL02">L02</button><button type="button" class="jump" data-target="business-sL05">L05</button><button type="button" class="jump new" data-target="business-sL06">L06</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-s009">009</button><button type="button" class="jump" data-target="business-sL03">L03</button><button type="button" class="jump" data-target="business-sL04">L04</button><button type="button" class="jump" data-target="business-sL02">L02</button><button type="button" class="jump" data-target="business-sL05">L05</button><button type="button" class="jump" data-target="business-sL06">L06</button><button type="button" class="jump new" data-target="business-s010">010</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -368,7 +368,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+    <div class="group-head" id="business-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state">closed 2026-12-22 &middot; 5/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span> <span class="verify-badge">Repo claim 5/6 &middot; local story, not in the portal &middot; closed 2026-12-22</span></div>
@@ -378,6 +378,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">After a call, &ldquo;transcript ready&rdquo; waited for the step that tells the people on the call apart. Measured on a 73-minute call (4,353 s of call audio): that step took 639 s, about 0.147 s per second of audio, so the user waited about 11 minutes for text that was already saved (REQ-003).</div>
           <div class="bc-label">For</div><div class="bc-value">Anyone who reads a transcript right after a long call.</div>
           <div class="bc-label">So that</div><div class="bc-value">The meeting is ready, and the notice is sent, as soon as the text is saved. The speaker names (Voice 1, Voice 2) and the dimming of lines that are the call audio follow a few minutes later, and the meeting list says <strong>voices still being added</strong> until they have. If the app stops in between, the next start finishes the step once. Measured too: a 30 s speech-to-text window took 2.6 to 3.7 s while the voices step ran, against 4.0 s idle, so a call that starts straight afterwards is not slowed. <strong>Honest limits:</strong> not yet seen on a real fresh call; the running app must be restarted to pick it up; a line you correct while the step runs is not overwritten.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s010"><span class="gh-id">STORY-010</span><span class="gh-title">Crash and network recovery: no words lost, and every gap says when</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Crash and network recovery: no words lost, and every gap says when</h3><span class="story-id">STORY-010</span> <span class="verify-badge">Repo claim 3/3 &middot; portal: not yet synced &middot; closed 2026-12-23</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">If the app or the laptop stopped during a call, words already recorded could be missing from the transcript, the record showed the missed time as zero, and a manual recording could stay &ldquo;recording&rdquo; for ever and never be transcribed (REQ-073). A dropped network should not stop transcription either (REQ-083).</div>
+          <div class="bc-label">For</div><div class="bc-value">Anyone who relies on the transcript being complete, or on knowing exactly what is missing from it.</div>
+          <div class="bc-label">So that</div><div class="bc-value">Recorded audio is transcribed even after a crash, the gap says when recording really stopped, and each recovery is logged. Transcription runs on this Mac, so a network drop does not stop it. <strong>Honest limits:</strong> tested with made-up audio and real process kills, not yet on a real call; no gap is recorded when the laptop sleeps, and capture is not stopped before the disk fills.</div>
         </div>
       </div>
     </div>

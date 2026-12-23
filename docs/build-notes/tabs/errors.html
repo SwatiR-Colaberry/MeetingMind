@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump new" data-target="errors-sL06">L06</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump" data-target="errors-sL06">L06</button><button type="button" class="jump new" data-target="errors-s010">010</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1410,7 +1410,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state new">Newest &middot; closed 2026-12-22 &middot; 5/6 claimed</span></div>
+    <div class="group-head" id="errors-sL06"><span class="gh-id">STORY-L06</span><span class="gh-title">Ready first: the transcript is marked ready before the voices are added</span><span class="gh-state">closed 2026-12-22 &middot; 5/6 claimed</span></div>
 
     <div class="storyblock" data-release="r1">
       <div class="story-subhead"><h3>Ready first: the transcript is marked ready before the voices are added</h3><span class="story-id">STORY-L06</span></div>
@@ -1438,6 +1438,118 @@
               <div class="field-label err-label">What happened</div><div class="field-value">2026-12-22. The test that stands for the app dying raised <code class="path">MemoryError</code>, which is an ordinary exception, so a handler could swallow it and the test would still pass.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It would not have proved the recovery path, the one thing the story promises after a stop.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The tests now raise a <code class="path">BaseException</code> (<code class="path">Killed</code>), which no handler for ordinary errors may catch.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s010"><span class="gh-id">STORY-010</span><span class="gh-title">Crash and network recovery: no words lost, and every gap says when</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>Crash and network recovery: no words lost, and every gap says when</h3><span class="story-id">STORY-010</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Words recorded just before a crash were never transcribed</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. The restarted live pass went on from the newest audio and nothing went back.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The transcript had a hole although the audio was on disk.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The skipped stretch is noted and transcribed after the call. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A crash gap showed zero length, or did not exist</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. The gap started at the restart; a call that ended while the app was down got none.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The record understated what was missed.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The gap starts at the last audio written; the ended call gets one too. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A manual recording whose process died stayed recording for ever</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. The watcher leaves manual recordings alone, so nothing ever ended it.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">It was never transcribed.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A lock released by the system shows the process is gone. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A crash soon after a restart could keep only the earlier part</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. No working copy existed until the first new stretch was transcribed.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Everything after the restart was lost from the transcript.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The working copy is saved as soon as the pass resumes. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Recovered lines that overlapped each other were dropped</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. Each new line was compared with lines just recovered, not only with saved ones.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Words were lost a second time.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Compared with saved lines only. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Missing audio that could not be read was not reported</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. The read problems were thrown away.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A recovery looked complete when it was not.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each unreadable part is audited. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">An ordinary retry could be logged as a crash recovery</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. Failures were counted instead of checking the previous attempt.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The audit trail would say something untrue.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The previous attempt is checked. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A crash gap could start inside an earlier pause</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. With no new audio after a resume, the last audio time was from before the pause.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Two gaps would cover the same time.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A gap never starts before an earlier one ended. Covered by a test in <code class="path">tests/test_crash_recovery.py</code>.</div>
             </div>
           </div>
         </details>
