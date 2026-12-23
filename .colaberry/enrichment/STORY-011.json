@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-011",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-23T17:59:14Z",
+  "sourceCommitSha": "f15d577b3856b5c16fff47d58bb8ee042d6a41b5",
+  "factProposals": [
+    {
+      "dimension": "integrations",
+      "value": "Reads the audio devices and their defaults from macOS Core Audio; captures the default microphone through AVFoundation.",
+      "evidence": "native/macos/mmcapture.swift"
+    },
+    {
+      "dimension": "security_context",
+      "value": "Audio device names, which can contain a person's name, are kept in the local unencrypted audit trail.",
+      "evidence": "meetingmind/device_log.py"
+    },
+    {
+      "dimension": "unknowns",
+      "value": "Switching to a Bluetooth headset during a call has not been tried; no Bluetooth headset was available.",
+      "evidence": "docs/stories/STORY-011.md"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Use Core Audio and AVFoundation for device detection.",
+      "rationale": "The capture helper already uses them.",
+      "evidence": "docs/decisions/STORY-011-audio-devices.md"
+    },
+    {
+      "statement": "A device switch counts as uninterrupted when the same meeting carries on and the lost time is marked.",
+      "rationale": "A switch cannot be instant.",
+      "evidence": "docs/decisions/STORY-011-audio-devices.md"
+    },
+    {
+      "statement": "Follow the Mac's default microphone.",
+      "rationale": "Matching each meeting app's choice was not built.",
+      "evidence": "docs/decisions/STORY-011-audio-devices.md"
+    },
+    {
+      "statement": "Write the lost time as silence.",
+      "rationale": "It keeps both sides of the call in step.",
+      "evidence": "docs/decisions/STORY-011-audio-devices.md"
+    },
+    {
+      "statement": "Tell the user once per call that the devices changed.",
+      "rationale": "A wrong microphone should not be silent.",
+      "evidence": "docs/decisions/STORY-011-audio-devices.md"
+    },
+    {
+      "statement": "Leave the Bluetooth criterion unticked.",
+      "rationale": "Only a wired USB headset was tested.",
+      "evidence": "docs/decisions/STORY-011-audio-devices.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "macOS only.",
+      "evidence": "native/macos/mmcapture.swift"
+    },
+    {
+      "statement": "A meeting app set to a microphone other than the Mac's default is not matched.",
+      "evidence": "native/macos/mmcapture.swift"
+    },
+    {
+      "statement": "A manual recording run from the command line without the watcher logs switches but not the device list.",
+      "evidence": "meetingmind/runner.py"
+    },
+    {
+      "statement": "The microphone retry and silence padding in the Swift helper have no automated test.",
+      "evidence": "native/macos/mmcapture.swift"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_devices.py"
+    }
+  ],
+  "measurementEvents": []
+}

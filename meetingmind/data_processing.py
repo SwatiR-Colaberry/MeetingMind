@@ -49,7 +49,7 @@ FLOWS: List[Dict] = [
      "where": LOCAL, "destination": None, "status": BUILT,
      "purpose": "Shows what was recorded, when, and with whose consent.",
      "stored": "<data dir>/meetingmind.db (SQLite)",
-     "protection": "Not encrypted. Holds times, platform names and events; no audio or words."},
+     "protection": "Not encrypted. Holds times, platform names, audio device names and events; no audio or words."},
     {"id": "settings", "data": "Your settings (transcription model, data processing choice)",
      "where": LOCAL, "destination": None, "status": BUILT,
      "purpose": "Remembers your choices. Every change is written to the audit trail.",

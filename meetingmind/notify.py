@@ -30,7 +30,7 @@ from typing import List
 from .store import format_ts, parse_ts
 
 # One notification per meeting for these; others (capture_lost, late_joiner…) may repeat.
-ONCE_PER_MEETING = ("detected", "transcript_ready", "gap_reminder")
+ONCE_PER_MEETING = ("detected", "transcript_ready", "gap_reminder", "device_switched")
 # After the call: a normal macOS notification. Everything else uses the private alert.
 SYSTEM_KINDS = ("transcript_ready", "gap_reminder", "key_backup")
 # STORY-L05: shown at most once per install (not tied to a meeting).

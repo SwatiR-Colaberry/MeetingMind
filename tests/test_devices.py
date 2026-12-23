@@ -5,7 +5,9 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
+from meetingmind import runner
 from meetingmind.adapters import CaptureError
 from meetingmind.clock import SystemClock
 from meetingmind.device_log import DeviceLog, record_switch
@@ -62,6 +64,15 @@ class DeviceLogTest(unittest.TestCase):
         self.assertEqual(self.lines()[0]["status"], "error")
         self.assertEqual(self.lines()[0]["detail"]["problem"], "no microphone found")
 
+    def test_a_failed_write_does_not_stop_the_tick_and_is_tried_again(self):
+        write = self.store.audit
+        self.store.audit = mock.Mock(side_effect=OSError("disk full"))
+        self.devices.check()
+        self.assertIn("could not write", self.log.getvalue())
+        self.store.audit = write
+        self.devices.check()
+        self.assertEqual(len(self.lines()), 1)
+
     def test_a_failure_is_logged_once_and_recovery_is_logged(self):
         self.devices.check()
         self.now = CaptureError("helper timed out")
@@ -77,7 +88,7 @@ class SwitchTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.path = os.path.join(folder.name, "m.db")
+        self.path = os.path.join(folder.name, "meetingmind.db")
         self.store = Store(self.path, SystemClock())
         self.addCleanup(self.store.close)
         meeting, _ = self.store.detect_meeting("zoom", "call-1")
@@ -101,6 +112,19 @@ class SwitchTest(unittest.TestCase):
         self.assertEqual(self.store.meeting(self.mid)["status"], before)
         self.assertEqual(self.store.entries(event="audio.device_switched")[0]["detail"],
                          {"lost_s": 1.4, "attempts": 1})
+
+    def test_the_user_is_told_once_per_call_without_device_names(self):
+        outbox = os.path.join(os.path.dirname(self.path), "outbox")
+        for key in ("1:1", "1:2"):
+            record_switch(lambda: Store(self.path, SystemClock()), self.mid, key, 0.3, 1,
+                          outbox=outbox)
+        self.assertEqual(len(os.listdir(outbox)), 1)
+
+    def test_every_capture_records_switches_manual_recordings_too(self):
+        with mock.patch.object(runner.sys, "platform", "darwin"):
+            capture = runner._capture(os.path.dirname(self.path), "mmcapture")
+        capture.on_device_change(self.mid, "1:1", 0.3, 1)
+        self.assertEqual(len(self.store.entries(event="audio.device_switched")), 1)
 
     def test_the_same_switch_is_recorded_once(self):
         for _ in range(2):

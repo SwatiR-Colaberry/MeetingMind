@@ -347,8 +347,10 @@ final class Recorder: NSObject {
         return body()
     }
 
+    // Everything that builds or tears down the sources runs on the control queue, one at a
+    // time, so a pause or stop cannot overlap a restart after a device change (STORY-011).
     func begin() {
-        Task {
+        control.async {
             do {
                 try self.startSources()
             } catch {
@@ -430,18 +432,20 @@ final class Recorder: NSObject {
     @objc private func audioDeviceChanged(_ note: Notification) {
         control.async {
             if self.locked({ self.paused || self.stopping }) { return }
-            if let engine = self.engine {
-                NotificationCenter.default.removeObserver(
-                    self, name: .AVAudioEngineConfigurationChange, object: engine)
-                engine.inputNode.removeTap(onBus: 0)
-                engine.stop()
-                self.engine = nil
-            }
+            // A second notice from an engine already replaced is ignored.
+            guard let engine = self.engine, (note.object as AnyObject?) === engine else { return }
+            NotificationCenter.default.removeObserver(
+                self, name: .AVAudioEngineConfigurationChange, object: engine)
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            self.engine = nil
             self.locked {
                 if self.switchingSince == nil { self.switchingSince = self.lastMic }
             }
             var lastError = ""
             for attempt in 1...SWITCH_ATTEMPTS {
+                // Paused or stopping meanwhile: never open the microphone again.
+                if self.locked({ self.paused || self.stopping }) { return }
                 // The watchdog counts from here, not from before the change.
                 self.locked { self.lastMic = Date(); self.switchAttempts = attempt }
                 do {
@@ -567,7 +571,7 @@ final class Recorder: NSObject {
             return
         }
         locked { paused = true }
-        Task {
+        control.async {
             self.stopSources()
             event("paused")
         }
@@ -582,7 +586,7 @@ final class Recorder: NSObject {
             paused = false
             pendingAnnounce = "resumed"
         }
-        Task {
+        control.async {
             do {
                 try self.startSources()
             } catch {
@@ -600,7 +604,7 @@ final class Recorder: NSObject {
         }
         if already { return }
         watchdog?.cancel()
-        Task {
+        control.async {
             self.stopSources()
             event("stopped")
             exit(0)

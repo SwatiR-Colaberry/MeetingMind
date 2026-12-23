@@ -32,8 +32,11 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given a user with multiple audio devices connected, when the system starts, then it must identify all available audio input and output devices.
+- [x] Given a user with multiple audio devices connected, when the system starts, then it must identify all available audio input and output devices.
 - [ ] Given a user switches from a built-in microphone to a Bluetooth headset during a meeting, when the system detects the change, then it must continue capturing audio without interruption.
-- [ ] Trust: The system logs all detected audio devices and any changes in device usage.
+- [x] Trust: The system logs all detected audio devices and any changes in device usage.
 
 When every box above is ticked, stop and show the demo.
+
+**Closed 2026-12-23 at 2 of 3.** Criterion 2 names a Bluetooth headset and none was available.
+Switching was checked on a wired USB headset only. Decisions: `docs/decisions/STORY-011-audio-devices.md`.

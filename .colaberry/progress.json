@@ -631,7 +631,7 @@
       "criteria": [
         {
           "text": "Given a user with multiple audio devices connected, when the system starts, then it must identify all available audio input and output devices.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given a user switches from a built-in microphone to a Bluetooth headset during a meeting, when the system detects the change, then it must continue capturing audio without interruption.",
@@ -639,13 +639,27 @@
         },
         {
           "text": "Trust: The system logs all detected audio devices and any changes in device usage.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "native/macos/mmcapture.swift",
+        "meetingmind/device_log.py",
+        "meetingmind/mac_capture.py",
+        "meetingmind/runner.py",
+        "meetingmind/store.py",
+        "meetingmind/notify.py",
+        "meetingmind/data_processing.py",
+        "docs/DATA_PROCESSING.md",
+        "command-center/data-model.json",
+        "tests/test_devices.py",
+        "tests/fake_mmcapture.py"
+      ],
+      "tests_added": [
+        "tests/test_devices.py"
+      ],
+      "notes": "Criteria 1 and 3 checked by tests and on real calls on 2026-12-23. Criterion 2 is NOT claimed: it names a Bluetooth headset and only a wired USB headset was available. On that headset switching worked in both directions (0.3-0.4 s lost, marked as a gap). Not checked: Bluetooth, the retry after a failed microphone start, more than one meeting app microphone.",
+      "updated_at": "2026-12-23T17:59:14Z",
       "verification": {
         "state": "in_progress",
         "criteria_passed": 0,

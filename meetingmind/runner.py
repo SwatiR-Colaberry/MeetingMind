@@ -154,7 +154,11 @@ def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
 def _capture(data_dir: str, helper: Optional[str]) -> MacCapture:
     if sys.platform != "darwin":
         raise SystemExit("Only macOS capture exists so far (docs/decisions/STORY-001-mac-capture.md).")
-    return MacCapture(os.path.join(data_dir, "audio"), KeyringKeyStore(), helper=helper)
+    on_device_change = functools.partial(       # STORY-011: the watcher and "record" alike
+        record_switch, lambda: Store(os.path.join(data_dir, "meetingmind.db"), SystemClock()),
+        outbox=outbox_dir(data_dir))
+    return MacCapture(os.path.join(data_dir, "audio"), KeyringKeyStore(), helper=helper,
+                      on_device_change=on_device_change)
 
 
 def _with_transcription(capture, data_dir: str) -> TranscribingCapture:
@@ -297,9 +301,6 @@ def cmd_run(a) -> int:
         # First, so a start that fails later (Keychain, permissions) is still on record.
         log_startup(store, a.startup)
         mac = _capture(a.data_dir, a.helper)
-        mac.on_device_change = functools.partial(                    # STORY-011
-            record_switch, lambda: Store(os.path.join(a.data_dir, "meetingmind.db"),
-                                         SystemClock()))
         capture = _with_transcription(mac, a.data_dir)
         print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
               file=sys.stderr)
