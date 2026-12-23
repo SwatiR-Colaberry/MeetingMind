@@ -44,6 +44,9 @@ def event(name, **extra):
 
 def main():
     args = sys.argv[1:]
+    if args[:1] == ["devices"]:
+        print(os.environ.get("FAKE_MMCAPTURE_DEVICES", '{"inputs": [], "outputs": []}'))
+        return 0
     if args[:1] == ["permissions"] or args[:1] == ["request-permissions"]:
         print(os.environ.get("FAKE_MMCAPTURE_PERMS",
                              '{"microphone": "granted", "system_audio": "granted"}'))

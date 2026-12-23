@@ -20,6 +20,7 @@ On quit, every meeting still capturing gets a "quit" gap starting at that moment
 MeetingMind resumes it and says so; otherwise the gap stays open until the meeting ends.
 """
 import argparse
+import functools
 import getpass
 import json
 import os
@@ -32,6 +33,7 @@ import webbrowser
 from typing import Callable, Dict, List, Optional
 
 from .call_codes import CallCodeReader
+from .device_log import DeviceLog, record_switch
 from .adapters import (AudioActivityDetector, CaptureError, DetectorError,
                        ProcessDetector)
 from .audio_store import KeyringKeyStore, read_audio, write_wav
@@ -294,7 +296,11 @@ def cmd_run(a) -> int:
     try:
         # First, so a start that fails later (Keychain, permissions) is still on record.
         log_startup(store, a.startup)
-        capture = _with_transcription(_capture(a.data_dir, a.helper), a.data_dir)
+        mac = _capture(a.data_dir, a.helper)
+        mac.on_device_change = functools.partial(                    # STORY-011
+            record_switch, lambda: Store(os.path.join(a.data_dir, "meetingmind.db"),
+                                         SystemClock()))
+        capture = _with_transcription(mac, a.data_dir)
         print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
               file=sys.stderr)
         capture.prepare()
@@ -319,7 +325,10 @@ def cmd_run(a) -> int:
               file=sys.stderr)
         indicator = Indicator(store, indicator_path(a.data_dir))
         worker = post_meeting_worker(a.data_dir, capture)
+        devices = DeviceLog(store, mac.list_devices)                    # STORY-011
+
         def before_tick() -> None:
+            devices.check()
             manual_record.close_abandoned(store, capture, a.data_dir)    # STORY-010
             handle_requests(engine, store, a.data_dir)
 

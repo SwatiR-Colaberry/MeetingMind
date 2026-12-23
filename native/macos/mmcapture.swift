@@ -5,6 +5,9 @@
 //
 //   mmcapture permissions            one JSON line: {"microphone": ..., "system_audio": ...}
 //   mmcapture request-permissions    asks macOS for both, then prints the same JSON line
+//   mmcapture devices                one JSON line: every audio device now, without recording,
+//                                    {"inputs"|"outputs": [{"uid", "name", "transport",
+//                                     "default"}]} (STORY-011)
 //   mmcapture record --sources microphone,system_audio
 //   mmcapture audio-activity         one JSON line: every process doing audio I/O now,
 //                                    [{"pid", "bundle", "input", "output"}] (macOS 14+)
@@ -13,13 +16,16 @@
 //                                     "codes": [{"bundle", "kind", "code"}]} (STORY-L01)
 //
 // record writes frames to stdout: 1 type byte, a 4-byte big-endian length, the payload.
-//   'E' a JSON event: recording | paused | resumed | stopped | error
+//   'E' a JSON event: recording | paused | resumed | stopped | error | device_changed
+//       device_changed {"lost_s", "attempts"}: the microphone was restarted during a call
+//       (STORY-011). The lost time is written as silence, so both sources stay in step.
 //   'M' microphone audio, 'S' system audio: 16 kHz mono signed 16-bit little-endian PCM
 // It reads one command per line on stdin: pause | resume | stop. End of stdin means the
 // parent is gone, so it stops: a helper never records on its own.
 //
 // Exit codes: 0 stopped, 2 bad usage or permission missing, 3 capture failed, 4 parent gone,
-// 5 audio-activity unsupported (macOS before 14), 6 audio-activity could not be read.
+// 5 audio-activity unsupported (macOS before 14), 6 audio-activity could not be read,
+// 7 the device list could not be read.
 // Built for macOS 14.2+: system audio comes from a Core Audio process tap, which is audio only
 // (decision Q47, docs/decisions/2026-12-09-real-meeting-findings.md). ScreenCaptureKit, used
 // before, needs a video stream, so macOS showed MeetingMind as sharing the screen and badged
@@ -36,6 +42,9 @@ let FRAME_MIC: UInt8 = 0x4D     // 'M'
 let FRAME_SYSTEM: UInt8 = 0x53  // 'S'
 let SILENCE_LIMIT_S = 5.0       // both sources deliver buffers all the time, even in silence
 let START_LIMIT_S = 8.0
+let SWITCH_ATTEMPTS = 3         // tries to start the microphone after a device change
+let SWITCH_RETRY_S = 0.5
+let MAX_PADDING_S = 30.0
 
 struct CaptureFailure: LocalizedError {
     let message: String
@@ -306,6 +315,8 @@ final class Recorder: NSObject {
     private var lastSystem = Date()
     private var phaseStarted = Date()
     private var engine: AVAudioEngine?
+    private var switchingSince: Date?   // last microphone audio before a device change
+    private var switchAttempts = 0
     private var systemTap: SystemTap?
     private let micConverter = Converter()
     private let systemConverter = Converter()
@@ -354,6 +365,7 @@ final class Recorder: NSObject {
             lastMic = Date()
             lastSystem = Date()
             phaseStarted = Date()
+            switchingSince = nil
         }
         if wantSystem { try startSystemAudio() }
         if wantMic { try startMicrophone() }
@@ -392,7 +404,7 @@ final class Recorder: NSObject {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         if format.sampleRate <= 0 || format.channelCount == 0 {
-            fail("no microphone available", code: 3)
+            throw CaptureFailure(message: "no microphone available")
         }
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
             self?.microphoneBuffer(buffer)
@@ -401,13 +413,20 @@ final class Recorder: NSObject {
             self, selector: #selector(audioDeviceChanged),
             name: .AVAudioEngineConfigurationChange, object: engine)
         engine.prepare()
-        try engine.start()
+        do {
+            try engine.start()
+        } catch {
+            NotificationCenter.default.removeObserver(
+                self, name: .AVAudioEngineConfigurationChange, object: engine)
+            input.removeTap(onBus: 0)
+            throw error
+        }
         self.engine = engine
     }
 
-    // Headphones plugged in or out: the engine stops itself. Restart it on the new device;
-    // if that fails the watchdog reports the lost microphone and the engine's lost-capture
-    // rule (crash gap, restarts) takes over in Python.
+    // Headphones plugged in or out: the engine stops itself. Restart it on the new device,
+    // trying a few times (a Bluetooth headset can take a moment). If that fails the helper
+    // exits and the engine's lost-capture rule (crash gap, restarts) takes over in Python.
     @objc private func audioDeviceChanged(_ note: Notification) {
         control.async {
             if self.locked({ self.paused || self.stopping }) { return }
@@ -418,22 +437,50 @@ final class Recorder: NSObject {
                 engine.stop()
                 self.engine = nil
             }
-            do {
-                try self.startMicrophone()
-            } catch {
-                fail("microphone lost after a device change: \(error.localizedDescription)", code: 3)
+            self.locked {
+                if self.switchingSince == nil { self.switchingSince = self.lastMic }
             }
+            var lastError = ""
+            for attempt in 1...SWITCH_ATTEMPTS {
+                // The watchdog counts from here, not from before the change.
+                self.locked { self.lastMic = Date(); self.switchAttempts = attempt }
+                do {
+                    try self.startMicrophone()
+                    return
+                } catch {
+                    lastError = error.localizedDescription
+                    FileHandle.standardError.write(
+                        "mmcapture: microphone start \(attempt) after a device change failed: \(lastError)\n"
+                            .data(using: .utf8)!)
+                    if attempt < SWITCH_ATTEMPTS { Thread.sleep(forTimeInterval: SWITCH_RETRY_S) }
+                }
+            }
+            fail("microphone lost after a device change: \(lastError)", code: 3)
         }
     }
 
     private func microphoneBuffer(_ buffer: AVAudioPCMBuffer) {
+        var switched: (lost: Double, attempts: Int)?
         let skip: Bool = locked {
             lastMic = Date()
             micSeen = true
-            return paused || stopping
+            if paused || stopping { return true }
+            if let since = switchingSince {
+                let length = Double(buffer.frameLength) / buffer.format.sampleRate
+                switched = (max(0, Date().timeIntervalSince(since) - length), switchAttempts)
+                switchingSince = nil
+            }
+            return false
         }
         if skip { return }
         announceIfReady()
+        if let change = switched {
+            // 16 kHz mono 16-bit: 32,000 bytes a second, whole samples only.
+            let padding = Int(min(change.lost, MAX_PADDING_S) * 16000) * 2
+            if padding > 0 { writeFrame(FRAME_MIC, Data(count: padding)) }
+            event("device_changed", ["lost_s": (change.lost * 10).rounded() / 10,
+                                     "attempts": change.attempts])
+        }
         if let data = micConverter.convert(buffer) {
             debugBuffer("mic", buffer, data.count)
             if !data.isEmpty { writeFrame(FRAME_MIC, data) }
@@ -563,6 +610,87 @@ final class Recorder: NSObject {
 
 // ---- main -------------------------------------------------------------------------------
 
+// ---- devices (STORY-011) ----------------------------------------------------------------
+
+func propertyAddress(_ selector: AudioObjectPropertySelector,
+                     _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal)
+    -> AudioObjectPropertyAddress {
+    AudioObjectPropertyAddress(mSelector: selector, mScope: scope,
+                               mElement: kAudioObjectPropertyElementMain)
+}
+
+func audioDeviceIDs() throws -> [AudioObjectID] {
+    let system = AudioObjectID(kAudioObjectSystemObject)
+    var address = propertyAddress(kAudioHardwarePropertyDevices)
+    var size: UInt32 = 0
+    try check(AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size), "size the device list")
+    var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+    try check(AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids), "read the device list")
+    return Array(ids.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
+}
+
+func defaultDevice(_ selector: AudioObjectPropertySelector) throws -> AudioObjectID {
+    var address = propertyAddress(selector)
+    var id = AudioObjectID(kAudioObjectUnknown)
+    var size = UInt32(MemoryLayout<AudioObjectID>.size)
+    try check(AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                         0, nil, &size, &id), "read the default device")
+    return id
+}
+
+// A device can vanish while it is being read; that one value is then "unknown", and said so.
+func deviceString(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String {
+    var address = propertyAddress(selector)
+    var value: Unmanaged<CFString>?
+    var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+    let status = AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value)
+    guard status == noErr, let string = value?.takeRetainedValue() else {
+        FileHandle.standardError.write("mmcapture: could not read a device property (OSStatus \(status))\n"
+            .data(using: .utf8)!)
+        return "unknown"
+    }
+    return string as String
+}
+
+func deviceTransport(_ id: AudioObjectID) -> String {
+    var address = propertyAddress(kAudioDevicePropertyTransportType)
+    var value: UInt32 = 0
+    var size = UInt32(MemoryLayout<UInt32>.size)
+    if AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) != noErr { return "unknown" }
+    switch value {
+    case kAudioDeviceTransportTypeBuiltIn: return "built_in"
+    case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "bluetooth"
+    case kAudioDeviceTransportTypeUSB: return "usb"
+    case kAudioDeviceTransportTypeVirtual: return "virtual"
+    case kAudioDeviceTransportTypeAggregate: return "aggregate"
+    default: return "other"
+    }
+}
+
+func hasStreams(_ id: AudioObjectID, _ scope: AudioObjectPropertyScope) -> Bool {
+    var address = propertyAddress(kAudioDevicePropertyStreams, scope)
+    var size: UInt32 = 0
+    return AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr && size > 0
+}
+
+func printDevices() throws {
+    let ids = try audioDeviceIDs()
+    var result: [String: [[String: Any]]] = [:]
+    for (key, scope, selector) in [
+        ("inputs", kAudioObjectPropertyScopeInput, kAudioHardwarePropertyDefaultInputDevice),
+        ("outputs", kAudioObjectPropertyScopeOutput, kAudioHardwarePropertyDefaultOutputDevice)] {
+        let chosen = try defaultDevice(selector)
+        result[key] = ids.filter { hasStreams($0, scope) }.map { id in
+            ["uid": deviceString(id, kAudioDevicePropertyDeviceUID),
+             "name": deviceString(id, kAudioObjectPropertyName),
+             "transport": deviceTransport(id),
+             "default": id == chosen]
+        }
+    }
+    let data = try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
+    FileHandle.standardOutput.write(data + Data("\n".utf8))
+}
+
 // ---- audio activity (call detection) -----------------------------------------------------
 //
 // Core Audio keeps one "process object" per process that uses audio. Whether its input is
@@ -659,7 +787,7 @@ let args = Array(CommandLine.arguments.dropFirst())
 
 func usage() -> Never {
     FileHandle.standardError.write(
-        "usage: mmcapture permissions | request-permissions | audio-activity | call-codes | record --sources microphone,system_audio\n"
+        "usage: mmcapture permissions | request-permissions | devices | audio-activity | call-codes | record --sources microphone,system_audio\n"
             .data(using: .utf8)!)
     exit(2)
 }
@@ -671,6 +799,14 @@ case "permissions":
 case "request-permissions":
     requestPermissions()
     exit(0)
+case "devices":
+    do {
+        try printDevices()
+        exit(0)
+    } catch {
+        FileHandle.standardError.write("mmcapture: \(error.localizedDescription)\n".data(using: .utf8)!)
+        exit(7)
+    }
 case "audio-activity":
     if #available(macOS 14.0, *) {
         printAudioActivity()

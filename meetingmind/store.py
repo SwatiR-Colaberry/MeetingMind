@@ -332,6 +332,35 @@ class Store:
                               "%s:paused" % gap_id, ts)
         return self.gap(gap_id)
 
+    def add_closed_gap(self, meeting_id: str, cause: str, caused_by: str, lasted_s: float,
+                       key: str) -> Tuple[Optional[Dict], bool]:
+        """Record a gap that is already over, without touching the meeting's status: capture
+        never stopped being the meeting's state (STORY-011, a device switch). It ends now and
+        began lasted_s earlier, not before the meeting did. The same key records it once."""
+        if cause not in GAP_CAUSES:
+            raise ValueError("unknown gap cause %r" % cause)
+        gap_id = "%s:%s:%s" % (meeting_id, cause, key)
+        if self.gap(gap_id) is not None:
+            return self.gap(gap_id), False
+        meeting = self.meeting(meeting_id)
+        if meeting is None:
+            raise KeyError("no meeting %s" % meeting_id)
+        ts = self._now()
+        began = max(meeting["started_at"],
+                    format_ts(parse_ts(ts) - timedelta(seconds=lasted_s)))
+        with self._tx() as cur:
+            cur.execute(
+                "INSERT INTO capture_gaps (id, meeting_id, started_at, ended_at, cause,"
+                " caused_by) VALUES (?, ?, ?, ?, ?, ?)",
+                (gap_id, meeting_id, began, ts, cause, caused_by))
+            self._write_audit(cur, "capture.paused", "ok", meeting_id,
+                              {"gap_id": gap_id, "cause": cause, "caused_by": caused_by,
+                               "began_at": began}, "%s:paused" % gap_id, ts)
+            self._write_audit(cur, "capture.resumed", "ok", meeting_id,
+                              {"gap_id": gap_id, "reason": "device switched"},
+                              "%s:closed" % gap_id, ts)
+        return self.gap(gap_id), True
+
     def close_gap(self, gap_id: str, resumed: bool, reason: str) -> Tuple[Dict, bool]:
         """Close a gap. resumed=True puts the meeting back to capturing; False leaves its
         status to the caller (the call ended). Closing an already-closed gap is a no-op."""

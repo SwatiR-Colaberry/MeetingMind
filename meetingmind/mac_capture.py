@@ -69,6 +69,7 @@ class _Session:
         self.audio_bytes: Dict[str, int] = {}
         self.paused_s = 0.0
         self.paused_at: Optional[float] = None
+        self.switches = 0                 # microphone restarts after a device change
 
     def timing_line(self, now: Optional[float] = None) -> str:
         """One line saying when each source began and how much audio it delivered. A source
@@ -93,9 +94,11 @@ class MacCapture:
                  start_timeout_s: float = 10.0, command_timeout_s: float = 5.0,
                  permission_timeout_s: float = 5.0, permission_retries: int = 2,
                  spawn: Callable = _spawn, run: Callable = subprocess.run,
-                 on_audio: Optional[Callable[[str, str, bytes], None]] = None, log=None):
+                 on_audio: Optional[Callable[[str, str, bytes], None]] = None, log=None,
+                 on_device_change: Optional[Callable[[str, str, float, int], None]] = None):
         self.audio_dir = audio_dir
         self.on_audio = on_audio
+        self.on_device_change = on_device_change
         self.log = log or sys.stderr
         self.listener_errors: Dict[str, int] = {}         # meeting -> failed listener calls
         self.keystore = keystore
@@ -143,6 +146,20 @@ class MacCapture:
         raw = self._helper_json("request-permissions", timeout_s, 0)
         return {name: PERMISSION_VALUES.get(raw.get(name), DENIED)
                 for name in ("microphone", "system_audio")}
+
+    # ---- devices (STORY-011) -----------------------------------------------------------
+
+    def list_devices(self, timeout_s: float = 3.0, retries: int = 1) -> Dict[str, List[Dict]]:
+        """Every audio input and output now: uid, name, transport, default. Raises
+        CaptureError if the helper cannot say. The timeout is short: this runs in the tick."""
+        raw = self._helper_json("devices", timeout_s, retries)
+        keys = {"uid", "name", "transport", "default"}
+        if not (isinstance(raw, dict) and all(
+                isinstance(raw.get(kind), list)
+                and all(isinstance(d, dict) and keys <= set(d) for d in raw[kind])
+                for kind in ("inputs", "outputs"))):
+            raise CaptureError("capture helper 'devices' returned an unexpected list")
+        return raw
 
     # ---- the helper's output -------------------------------------------------------------
 
@@ -210,6 +227,19 @@ class MacCapture:
                 s.error = ev.get("message", "capture helper error")
                 print("[MeetingMind capture] %s" % s.error, file=sys.stderr)
             s.cond.notify_all()
+        if name == "device_changed":
+            self._on_device_changed(s, ev)
+
+    def _on_device_changed(self, s: _Session, ev: Dict) -> None:
+        s.switches += 1
+        try:
+            if self.on_device_change is not None:
+                # The key is the same for a repeat of this switch, so it is recorded once.
+                self.on_device_change(s.meeting_id, "%d:%d" % (s.segment, s.switches),
+                                      float(ev["lost_s"]), int(ev["attempts"]))
+        except Exception as e:          # the record failed; the recording must go on
+            print("[MeetingMind capture] could not record the device change for %s: %s: %s"
+                  % (s.meeting_id, type(e).__name__, e), file=self.log)
 
     def _on_audio(self, s: _Session, source: str, pcm: bytes) -> None:
         s.first_audio.setdefault(source, time.monotonic())
