@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-010",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-23T12:35:00Z",
+  "sourceCommitSha": "d764964b69dd92b12931e4565ad854a656e41966",
+  "factProposals": [
+    {
+      "dimension": "unknowns",
+      "value": "Sleep gaps (H3) and the disk-full stop (F2) are assigned to STORY-010 in the scenarios but are in none of its acceptance criteria. Should they be a new story?",
+      "evidence": "docs/SCENARIOS.md"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Audio recorded but not transcribed when the app died is transcribed after the call, before the meeting is shown as ready.",
+      "rationale": "The live pass keeps up with the call, and no words are lost.",
+      "evidence": "meetingmind/post_meeting.py"
+    },
+    {
+      "statement": "A crash gap starts at the last audio written to disk.",
+      "rationale": "Starting it at the restart showed a zero-length gap for minutes of missed audio.",
+      "evidence": "meetingmind/manual_record.py"
+    },
+    {
+      "statement": "A manual recording whose process died is found by its released file lock and ended where its audio stops.",
+      "rationale": "It would otherwise stay recording for ever and never be transcribed.",
+      "evidence": "docs/decisions/STORY-010-crash-recovery.md"
+    },
+    {
+      "statement": "A network drop needs no resume step: transcription is local.",
+      "rationale": "The app has no network client, which a test checks.",
+      "evidence": "tests/test_data_processing.py"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Not yet checked on a real call; tests and demos used made-up audio.",
+      "evidence": "docs/decisions/STORY-010-crash-recovery.md"
+    },
+    {
+      "statement": "No gap is recorded for sleep, and capture is not stopped before the disk fills.",
+      "evidence": "docs/decisions/STORY-010-crash-recovery.md"
+    }
+  ]
+}

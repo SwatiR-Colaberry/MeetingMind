@@ -7,9 +7,12 @@ a meeting row, a consent record naming the user's confirmation, encrypted audio,
 interruption as a gap with its audit lines. If the capture helper dies mid-call it is
 restarted (capped); each restart closes the gap it opened.
 """
+import fcntl
+import os
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from queue import SimpleQueue
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Optional, Sequence
@@ -43,8 +46,56 @@ def lost_at(store, capture, meeting_id: str) -> Optional[str]:
     last = getattr(capture, "last_audio_at", lambda _id: None)(meeting_id)
     if last is None:
         return None
-    started = store.meeting(meeting_id)["started_at"]
-    return max(started, min(last, format_ts(store.clock.now())))
+    # Never before the meeting, nor inside an earlier gap (a pause, then no audio written).
+    floor = max([store.meeting(meeting_id)["started_at"]]
+                + [g["ended_at"] for g in store.gaps(meeting_id) if g["ended_at"]])
+    return max(floor, min(last, format_ts(store.clock.now())))
+
+
+def _lock_path(data_dir: str, meeting_id: str) -> str:
+    return os.path.join(data_dir, "record-locks", "%s.lock" % meeting_id)
+
+
+@contextmanager
+def alive(data_dir: Optional[str], meeting_id: str):
+    """STORY-010: held by the record process while it owns the meeting. The system drops it
+    when the process dies, which is how close_abandoned() knows."""
+    if not data_dir:
+        yield
+        return
+    path = _lock_path(data_dir, meeting_id)
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    with open(path, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def close_abandoned(store, capture, data_dir: str, log=None) -> List[str]:
+    """STORY-010: end each manual recording whose process died (crash, power loss), where its
+    audio stops, so it gets its transcript. A meeting with no lock file is left alone."""
+    closed = []
+    for meeting in store.open_meetings():
+        mid = meeting["id"]
+        path = _lock_path(data_dir, mid)
+        if not is_manual(meeting) or not os.path.exists(path):
+            continue
+        with open(path, "a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                continue                    # still recording
+            if store.meeting(mid)["ended_at"] is not None:
+                continue
+            at = lost_at(store, capture, mid)
+            if store.meeting(mid)["status"] == "capturing":
+                store.open_gap(mid, "crash", "the recording process stopped", at=at)
+            store.audit("recovery.resumed", "ok", mid, {"step": "manual_recording"},
+                        event_key="recovery.resumed:%s:manual" % mid)
+            store.end_meeting(mid, "the recording process stopped", at=at)
+            print("[MeetingMind] %s: the recording had stopped unexpectedly; ended where its "
+                  "audio stops" % mid, file=log or sys.stderr)
+            closed.append(mid)
+    return closed
 
 
 def is_manual(meeting: Dict) -> bool:
@@ -106,9 +157,12 @@ def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,
     # The job file first: if the indicator cannot be told, nothing is created and nothing is
     # recorded (REQ-019), and the OSError says why.
     lease.take()
+    owned = None
     try:
         meeting, _ = store.detect_meeting(platform, call_id or manual_call_id(), title=label)
         mid = meeting["id"]
+        owned = alive(data_dir, mid)
+        owned.__enter__()
         others = "system_audio" in sources           # other people's voices are recorded
         consent = store.record_consent(
             mid, "granted", "confirmed_by_user" if others else "own_voice_only",
@@ -180,6 +234,8 @@ def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,
                 ended, _ = store.end_meeting(mid, "stopped by user")
     finally:
         lease.give_back()
+        if owned is not None:
+            owned.__exit__(None, None, None)
     print("[MeetingMind] stopped. Meeting %s, %s s." % (mid, ended["duration_s"]), file=log)
     return ended
 

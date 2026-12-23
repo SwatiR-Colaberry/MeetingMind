@@ -579,21 +579,35 @@
       "criteria": [
         {
           "text": "Given a network interruption occurs, when the connection is restored, then transcription resumes from the last saved point.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given an application crash occurs, when the application restarts, then transcription resumes from the last saved point.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: Given a recovery event, when transcription resumes, then the system logs the event for audit purposes.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/engine.py",
+        "meetingmind/live_session.py",
+        "meetingmind/live_transcriber.py",
+        "meetingmind/mac_capture.py",
+        "meetingmind/manual_record.py",
+        "meetingmind/post_meeting.py",
+        "meetingmind/runner.py",
+        "tests/test_crash_recovery.py",
+        "tests/test_live_session.py",
+        "docs/decisions/STORY-010-crash-recovery.md"
+      ],
+      "tests_added": [
+        "tests/test_crash_recovery.py",
+        "tests/test_live_session.py"
+      ],
+      "notes": "Tested and demoed with made-up audio and real process kills; not yet checked on a real call. Network: transcription is local and the app has no network client (tests/test_data_processing.py), so a drop does not stop it. After-call transcription cut off by a crash starts that meeting again from its audio. Not built, outside the criteria: the sleep gap (H3) and the disk-full stop (F2).",
+      "updated_at": "2026-12-23T12:35:00Z",
       "verification": {
         "state": "in_progress",
         "criteria_passed": 0,

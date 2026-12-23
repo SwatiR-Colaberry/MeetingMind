@@ -44,6 +44,7 @@ from .store import parse_ts
 from .transcript import Segment, TranscriptError
 
 MAX_ATTEMPTS = 3
+RESUMED = "recovery.resumed"                 # STORY-010: work a crash or quit cut off is taken up again
 RECOVERED = "transcript.recovered"           # STORY-010: audio missed by a crash, transcribed after
 RECOVER_FAILED = "transcript.recover_failed"
 ENRICH_PENDING = "meeting.enrich_pending"    # STORY-L06: ready is shown first, voices and echo follow
@@ -335,7 +336,11 @@ class PostMeeting:
         left = transcript.load(live)[1] if os.path.exists(live) else None
         if not ranges and left is None:
             return segments
-        audio, _ = recorded_audio(self.audio_dir, self.keystore, mid)
+        audio, problems = recorded_audio(self.audio_dir, self.keystore, mid)
+        for bad in problems:
+            self.store.audit("transcript.gap", "error", mid, dict(bad, during="recovery"),
+                             event_key="transcript.gap:%s:recovery:%s:%s"
+                                       % (mid, bad["source"], bad["part"]))
         per_ms = audio_store.BYTES_PER_SECOND // 1000
         found: List[Segment] = list(left or [])
         if left is not None:
@@ -363,10 +368,11 @@ class PostMeeting:
                              event_key="transcript.gap:%s:recovery:%s:%d"
                                        % (mid, g["source"], g["start_ms"]))
         kept = list(transcript.load(path)[1])      # read again: keep any correction made meanwhile
-        before = len(kept)
+        before, saved = len(kept), tuple(kept)
         for s in transcript.merge(found):
+            # Compared with what was saved only: recovered lines may touch one another.
             if not any(s.source == k.source and s.start_ms < k.end_ms and k.start_ms < s.end_ms
-                       for k in kept):
+                       for k in saved):
                 kept.append(s)
         check_speakers(kept)
         kept = transcript.merge(kept)
@@ -394,6 +400,11 @@ class PostMeeting:
                                       event_key="transcript.post_started:%s:%d" % (mid, attempt))
         if not claimed:
             return {"status": "busy"}          # another process took this attempt
+        if attempt > 1 and self.store.entry_by_key(
+                "transcript.post_failed:%s:%d" % (mid, attempt - 1)) is None:
+            # An earlier attempt neither finished nor failed: the app stopped during it.
+            self.store.audit(RESUMED, "ok", mid, {"step": "transcription", "attempt": attempt},
+                             event_key="%s:%s:transcription:%d" % (RESUMED, mid, attempt))
         print("[MeetingMind] %s: transcribing after the call (attempt %d; %s)"
               % (mid, attempt, reason), file=self.log)
         try:
@@ -589,6 +600,9 @@ class PostMeeting:
                     continue
                 if self.store.entry_by_key("%s:%s" % (ENRICH_DONE, m["id"])) is not None:
                     continue
+                if not self.store.entries(m["id"], ENRICH_FAILED):   # not a retry after an error
+                    self.store.audit(RESUMED, "ok", m["id"], {"step": "voices"},
+                                     event_key="%s:%s:voices" % (RESUMED, m["id"]))
                 if self._enrich_safely(m):
                     done.append(m["id"])
         return done

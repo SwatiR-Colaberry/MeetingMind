@@ -36,8 +36,12 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given a network interruption occurs, when the connection is restored, then transcription resumes from the last saved point.
-- [ ] Given an application crash occurs, when the application restarts, then transcription resumes from the last saved point.
-- [ ] Trust: Given a recovery event, when transcription resumes, then the system logs the event for audit purposes.
+- [x] Given a network interruption occurs, when the connection is restored, then transcription resumes from the last saved point.
+- [x] Given an application crash occurs, when the application restarts, then transcription resumes from the last saved point.
+- [x] Trust: Given a recovery event, when transcription resumes, then the system logs the event for audit purposes.
 
 When every box above is ticked, stop and show the demo.
+
+Closed 2026-12-23 on made-up audio; a real-call check is still to be done. Still open for this
+story's scenarios, outside the criteria: the sleep gap (H3) and the disk-full stop (F2).
+Decisions: `docs/decisions/STORY-010-crash-recovery.md`.

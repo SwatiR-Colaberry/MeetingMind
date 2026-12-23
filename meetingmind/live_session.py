@@ -178,7 +178,13 @@ class TranscribingCapture:
                      "after_ms": after, "earlier_segments": len(earlier), "times": how,
                      "missing": missing},
                     "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
+        self._note_resumed(meeting_id, after)
         return earlier, positions
+
+    def _note_resumed(self, meeting_id: str, after: Dict[str, int]) -> None:
+        self._audit("recovery.resumed", "ok", meeting_id,
+                    {"step": "live_transcription", "after_ms": after},
+                    "recovery.resumed:%s:live:%s" % (meeting_id, json_key(after)))
 
     def _untranscribed_earlier(self, meeting_id: str):
         """MeetingMind restarted during a meeting whose earlier audio has no transcript (e.g.
@@ -207,6 +213,7 @@ class TranscribingCapture:
                      "after_ms": after, "earlier_segments": 0, "missing": _missing([], after),
                      "times": "from the recorded audio"},
                     "transcript.gap:%s:resumed:%s" % (meeting_id, json_key(after)))
+        self._note_resumed(meeting_id, after)
         return [], positions
 
     def _has_recorded_parts(self, meeting_id: str) -> bool:

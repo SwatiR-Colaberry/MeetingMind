@@ -210,6 +210,8 @@ class TranscribingCaptureTests(Case):
         for a, b in zip(spans, spans[1:]):
             self.assertEqual(a[1], b[0])
         [gap] = self.entries("transcript.gap")                # and the restart is noted
+        self.assertEqual(self.entries("recovery.resumed")[0]["detail"]["step"],
+                         "live_transcription")
         self.assertIn("estimated from the earlier transcript", gap["detail"]["times"])
 
     def test_missing_whisper_still_records_and_says_why_once(self):

@@ -319,12 +319,16 @@ def cmd_run(a) -> int:
               file=sys.stderr)
         indicator = Indicator(store, indicator_path(a.data_dir))
         worker = post_meeting_worker(a.data_dir, capture)
+        def before_tick() -> None:
+            manual_record.close_abandoned(store, capture, a.data_dir)    # STORY-010
+            handle_requests(engine, store, a.data_dir)
+
         run_loop(engine, capture, store, a.interval, stop,
                  parent_alive=parent_check(a.parent_pid),
                  show_state=lambda: indicator.publish(
                      current_state(store, capture, a.data_dir),
                      calls_using_mic=getattr(detector, "mic_platforms", None)),
-                 handle_requests=lambda: handle_requests(engine, store, a.data_dir))
+                 handle_requests=before_tick)
     finally:
         if worker is not None:
             worker.stop()

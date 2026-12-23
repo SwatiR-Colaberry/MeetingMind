@@ -220,6 +220,14 @@ class LiveTranscriber:
                 raise RuntimeError("continue_from() must come before any audio")
             self._segments = list(earlier)
             self._pos = dict(positions)
+        if self._segments:
+            # STORY-010: a working copy from the start, so a crash before the first new window
+            # still tells the post-call job that this later part needs its audio read.
+            try:
+                self._write_live(list(self._segments))
+            except Exception as e:          # said, and capture still starts
+                print("[MeetingMind] could not save the working copy of %s: %s: %s"
+                      % (self.meeting_id, type(e).__name__, e), file=self.log)
 
     def positions(self) -> Dict[str, int]:
         """Bytes of audio taken in per source (after finish(): everything heard)."""
