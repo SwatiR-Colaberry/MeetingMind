@@ -59,7 +59,7 @@ The requirement edits that follow from this file are in `docs/REQUIREMENTS.md`, 
 |---|---|---|---|---|
 | H1 | Bluetooth headset drops mid-call | Switch to the next microphone within 2 s; a device gap for the seconds lost. | Decided | STORY-011, STORY-014 |
 | H2 | Microphone permission revoked mid-call | Stop at once (never work around the OS), device gap, private alert. | Decided | STORY-015 |
-| H3 | Laptop lid closed / computer sleeps | Gap from sleep to wake; resume only if the same call is still running. | Decided | STORY-010 |
+| H3 | Laptop lid closed / computer sleeps | Gap from sleep to wake; resume only if the same call is still running. | Decided | STORY-L07 |
 | H4 | The platform's own recording runs too | Both run; MeetingMind adds nothing to the platform's recording. | Decided | STORY-001 |
 
 ## Failures
@@ -67,7 +67,7 @@ The requirement edits that follow from this file are in `docs/REQUIREMENTS.md`, 
 | # | Scenario | Behaviour | State | Proved in |
 |---|---|---|---|---|
 | F1 | The app crashes mid-call | Audio is written in short encrypted chunks; on restart, recover up to the last chunk and record a crash gap. | Decided | STORY-010 |
-| F2 | Disk full | Stop capture before the disk is full, gap, private alert. | Decided | STORY-010 |
+| F2 | Disk full | Stop capture before the disk is full, gap, private alert. | Decided | STORY-L07 |
 | F3 | Network drops | Local capture and local transcription carry on; only cloud steps wait. | Decided | STORY-010 |
 | F4 | A 3-hour meeting | Processed in chunks; memory stays flat. | Decided | STORY-058 |
 

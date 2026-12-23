@@ -78,7 +78,7 @@ none, because it is context rather than work.
 | REQ-070 | Non-functional | must | STORY-057 |
 | REQ-071 | Non-functional | must | STORY-058 |
 | REQ-072 | Non-functional | must | STORY-053 |
-| REQ-073 | Non-functional | must | STORY-010 |
+| REQ-073 | Non-functional | must | STORY-010, STORY-L07 (local, draft) |
 | REQ-074 | Non-functional | must | STORY-025 |
 | REQ-075 | Non-functional | must | STORY-036 |
 | REQ-076 | Non-functional | must | STORY-049 |
