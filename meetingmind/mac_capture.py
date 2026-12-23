@@ -23,10 +23,12 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from typing import Callable, Dict, List, Optional, Sequence
 
 from .adapters import (CaptureError, DENIED, GRANTED, PAUSED, RECORDING, STOPPED,
                        UNSUPPORTED)
+from .store import format_ts
 from .audio_store import (BYTES_PER_SECOND, EncryptedAudioWriter, KeyStoreError, next_segment,
                           segment_path)
 
@@ -343,6 +345,17 @@ class MacCapture:
 
     def active(self) -> List[str]:
         return [m for m in list(self._sessions) if self.state(m) != STOPPED]
+
+    def last_audio_at(self, meeting_id: str) -> Optional[str]:
+        """STORY-010: when audio last reached the disk for this meeting (each second is flushed),
+        so a crash gap starts where recording really stopped. None when nothing is there."""
+        folder = os.path.join(self.audio_dir, meeting_id)
+        try:
+            times = [os.path.getmtime(os.path.join(folder, n)) for n in os.listdir(folder)
+                     if n.endswith(".mma")]
+        except FileNotFoundError:
+            return None
+        return format_ts(datetime.fromtimestamp(max(times), timezone.utc)) if times else None
 
     def last_error(self, meeting_id: str) -> Optional[str]:
         s = self._sessions.get(meeting_id)

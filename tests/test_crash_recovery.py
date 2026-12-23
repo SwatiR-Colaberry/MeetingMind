@@ -10,7 +10,11 @@ import os  # noqa: E402
 
 from test_post_meeting import Base, tone  # noqa: E402
 from meetingmind import live_session, live_transcriber, post_meeting, transcript  # noqa: E402
+from meetingmind.adapters import FakeCapture, RECORDING  # noqa: E402
+from meetingmind.engine import Engine, Settings  # noqa: E402
 from meetingmind.live_transcriber import TranscriptionFailed  # noqa: E402
+from meetingmind.store import format_ts  # noqa: E402
+from test_detection_engine import EngineCase  # noqa: E402
 from meetingmind.transcript import make_segment  # noqa: E402
 
 
@@ -81,6 +85,45 @@ class MissingAudio(Base):
         self.assertEqual([s.text for s in self.saved()],
                          ["before the quit", "after the restart", "microphone at 6000"])
         self.assertFalse(os.path.exists(live))
+
+
+class CrashGap(EngineCase):
+    """The gap starts when audio stopped reaching the disk, not when the app came back."""
+
+    def crash_after(self, recorded_s, down_s):
+        meeting = self.start_call()
+        self.clock.advance(recorded_s)
+        last = format_ts(self.clock.now())
+        self.clock.advance(down_s)
+        self.capture = FakeCapture()                        # the new process: nothing recording
+        self.capture.last_audio_at = lambda mid: last
+        self.engine = Engine(self.store, self.detector, self.capture, self.alerts, Settings())
+        return meeting["id"], last
+
+    def test_call_still_on_after_the_restart(self):
+        mid, last = self.crash_after(30, 120)
+        self.engine.tick()
+        [gap] = self.store.gaps(mid)
+        self.assertEqual((gap["cause"], gap["started_at"]), ("crash", last))
+        self.assertEqual(gap["ended_at"], format_ts(self.clock.now()))
+        self.assertEqual(self.capture.state(mid), RECORDING)
+
+    def test_call_over_before_the_restart_still_records_the_gap_once(self):
+        mid, last = self.crash_after(30, 600)
+        self.detector.signals = []
+        self.run_for(120)
+        [gap] = self.store.gaps(mid)
+        self.assertEqual((gap["cause"], gap["started_at"]), ("crash", last))
+        self.assertIsNotNone(gap["ended_at"])
+        self.assertIsNotNone(self.store.meeting(mid)["ended_at"])
+        self.assertIn("gap_reminder", self.alerts.kinds())
+
+    def test_a_time_before_the_meeting_is_not_believed(self):
+        mid, _ = self.crash_after(30, 60)
+        self.capture.last_audio_at = lambda _id: "2000-01-01T00:00:00.000Z"
+        self.engine.tick()
+        [gap] = self.store.gaps(mid)
+        self.assertEqual(gap["started_at"], self.store.meeting(mid)["started_at"])
 
 
 if __name__ == "__main__":

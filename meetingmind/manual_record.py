@@ -17,6 +17,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 from .adapters import CaptureError, PAUSED, RECORDING, STOPPED
 from .indicator import RECORDING_STATE, activity
 from .notify import PAUSE_REMINDER_S, remind_if_paused_long
+from .store import format_ts
 
 BOTH = ["microphone", "system_audio"]
 MIC_ONLY = ["microphone"]
@@ -34,6 +35,16 @@ MANUAL_CALL_PREFIX = "manual-"
 def manual_call_id(now: Optional[datetime] = None) -> str:
     now = now or datetime.now(timezone.utc)
     return MANUAL_CALL_PREFIX + now.strftime("%Y%m%dT%H%M%SZ")
+
+
+def lost_at(store, capture, meeting_id: str) -> Optional[str]:
+    """STORY-010: when a capture that died really stopped (its last audio on disk), kept inside
+    the meeting and not later than now. None (= now) when the capture cannot say."""
+    last = getattr(capture, "last_audio_at", lambda _id: None)(meeting_id)
+    if last is None:
+        return None
+    started = store.meeting(meeting_id)["started_at"]
+    return max(started, min(last, format_ts(store.clock.now())))
 
 
 def is_manual(meeting: Dict) -> bool:
@@ -137,7 +148,8 @@ def record(store, capture, stop: threading.Event, sources: Sequence[str] = BOTH,
                     print("[MeetingMind] capture stopped unexpectedly: %s; restarting" % why,
                           file=log)
                     open_gap_id = store.open_gap(mid, "crash",
-                                                 "audio capture stopped: %s" % why)["id"]
+                                                 "audio capture stopped: %s" % why,
+                                                 at=lost_at(store, capture, mid))["id"]
                 if open_gap_id is not None:
                     if failures >= max_restarts:
                         continue                      # gave up; waits for Ctrl+C, gap stays open

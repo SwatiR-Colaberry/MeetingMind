@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from .adapters import (CaptureError, DetectorError, CallSignal, DENIED, GRANTED, PAUSED,
                        RECORDING, STOPPED, UNSUPPORTED)
-from .manual_record import is_manual
+from .manual_record import is_manual, lost_at
 from .notify import PAUSE_REMINDER_S, gap_reminder_text, remind_if_paused_long
 from .store import format_ts, parse_ts
 
@@ -174,6 +174,11 @@ class Engine:
                 continue
             delay = self.settings.end_delay_s(meeting["platform"])
             if (now - state.last_active).total_seconds() < delay:
+                continue
+            if meeting["status"] == "capturing" and self.capture.state(meeting["id"]) == STOPPED:
+                # STORY-010: recording died and the call is over (MeetingMind was down when it
+                # ended). No wait for a rejoin; _end records the part that is missing.
+                self._end(meeting["id"], "recording had stopped and the call is over")
                 continue
             if state.code and window > 0:
                 # The code says which call this was: wait for a rejoin before ending it.
@@ -478,6 +483,10 @@ class Engine:
     def _end(self, meeting_id: str, reason: str, stop_reason: str = "call ended",
              at: Optional[str] = None) -> None:
         was_capturing = self.capture.state(meeting_id) != STOPPED
+        if not was_capturing and self.store.meeting(meeting_id)["status"] == "capturing":
+            # STORY-010: the trail says recording, nothing is: say from when.
+            self.store.open_gap(meeting_id, "crash", "audio capture stopped unexpectedly",
+                                at=lost_at(self.store, self.capture, meeting_id))
         stopped = self._halt(meeting_id, stop=True)
         if was_capturing and stopped:
             self.store.audit("capture.stopped", "ok", meeting_id, {"reason": stop_reason},
@@ -599,7 +608,8 @@ class Engine:
         (RECOVERABLE_GAPS) are retried here, and resuming after a quit shows an alert."""
         if self.store.meeting(meeting_id)["status"] == "capturing" \
                 and self.capture.state(meeting_id) != RECORDING:
-            self.store.open_gap(meeting_id, "crash", "audio capture stopped unexpectedly")
+            self.store.open_gap(meeting_id, "crash", "audio capture stopped unexpectedly",
+                                at=lost_at(self.store, self.capture, meeting_id))
             self.alerts.show(meeting_id, "capture_lost",
                              "MeetingMind stopped recording this call unexpectedly. Restarting.")
             state.recover_attempts = 0
