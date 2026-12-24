@@ -611,8 +611,14 @@ const MeetingMindReview = (() => {
         const player = $('player');
         player.src = state.audioUrl;
         try { await player.play(); } catch (e) { throw new Error('the browser would not play it (' + e.message + ')'); }
-        row.msg.textContent = res.headers.get('X-MeetingMind-Cut-Short') === '1'
-          ? 'The recording stops before this line ends; playing what there is.' : '';
+        const notes = [];
+        if (res.headers.get('X-MeetingMind-Cut-Short') === '1') {
+          notes.push('The recording stops before this line ends; playing what there is.');
+        }
+        if (res.headers.get('X-MeetingMind-As-Recorded') === '1') {
+          notes.push('Playing as recorded: the audio could not be cleaned (the Terminal window says why).');
+        }
+        row.msg.textContent = notes.join(' ');
       } catch (e) {
         row.msg.classList.add('error');
         row.msg.textContent = 'Could not play this line: ' + e.message + '. You can still correct its text.';

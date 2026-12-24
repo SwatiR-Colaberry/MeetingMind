@@ -396,6 +396,14 @@ test('audio that ends early plays with a note', async () => {
   assert.match(t.rows()[0].textContent, /recording stops before this line ends/);
 });
 
+test('audio that could not be cleaned plays, and the page says so', async () => {
+  const t = setup({ replies: [() => json(200, 'wav', { 'X-MeetingMind-As-Recorded': '1' })] });
+  await t.app.load();
+  await t.rows()[0].find('button')[0].fire('click');
+  assert.match(t.$('player').played, /^blob:/);
+  assert.match(t.rows()[0].textContent, /Playing as recorded: the audio could not be cleaned/);
+});
+
 test('audio that cannot be replayed says why, and the line can still be corrected', async () => {
   const t = setup({ replies: [() => json(422, { error: 'no_audio', message: 'no audio was recorded for this meeting' })] });
   await t.app.load();

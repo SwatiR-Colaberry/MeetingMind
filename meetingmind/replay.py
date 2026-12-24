@@ -14,7 +14,7 @@ import io
 import os
 import re
 import wave
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
 from . import audio_store, transcript
 
@@ -50,8 +50,16 @@ def _byte(ms: int) -> int:
     return ms * audio_store.BYTES_PER_SECOND // 1000 // 2 * 2
 
 
+def recording(audio_dir: str, keystore, meeting_id: str, source: str) -> Iterator[bytes]:
+    """Every kept part of one source, decrypted one at a time, in memory only."""
+    key = keystore.get_or_create()
+    for path in _parts(audio_dir, meeting_id, source):
+        yield audio_store.read_audio(path, key)[1]
+
+
 def clip(audio_dir: str, keystore, meeting_id: str, source: str, start_ms: int, end_ms: int,
-         pad_ms: int = PAD_MS) -> Tuple[bytes, Dict]:
+         pad_ms: int = PAD_MS,
+         transform: Optional[Callable[[bytes], bytes]] = None) -> Tuple[bytes, Dict]:
     """The WAV for one line, and {"start_ms", "end_ms", "cut_short"} of what it holds.
     cut_short is True when the recording ends before the line's end time."""
     if source not in transcript.SPEAKERS:
@@ -97,6 +105,6 @@ def clip(audio_dir: str, keystore, meeting_id: str, source: str, start_ms: int, 
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(audio_store.SAMPLE_RATE)
-        w.writeframes(bytes(pcm))
+        w.writeframes(transform(bytes(pcm)) if transform else bytes(pcm))
     return buf.getvalue(), {"start_ms": got_from, "end_ms": got_to,
                             "cut_short": _byte(end_ms) > offset}

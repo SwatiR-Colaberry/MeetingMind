@@ -21,12 +21,13 @@ audit line says why there is no transcript, instead of a gap line every few seco
 close() waits (with a timeout) for pending saves; the runner calls it before exiting.
 """
 import os
+import sqlite3
 import sys
 import threading
 from functools import partial
 from typing import Callable, Dict, Optional
 
-from . import audio_store, live_transcriber, transcript, transcription_settings
+from . import audio_enhance, audio_store, live_transcriber, transcript, transcription_settings
 from .adapters import PAUSED, RECORDING
 from .live_transcriber import LiveTranscriber
 
@@ -94,6 +95,36 @@ class TranscribingCapture:
     # -- capture -------------------------------------------------------------------------
 
     def start(self, meeting_id: str, sources) -> None:
+        self._start(meeting_id, sources)
+        self._log_audio_settings(meeting_id)     # only once capture has really started
+
+    def _log_audio_settings(self, meeting_id: str) -> None:
+        """One "audio.settings" line per capture session: the noise reduction and enhancement
+        in effect, which are applied when the audio is played (STORY-012). A restart with the
+        same settings adds nothing. Never stops a recording: a problem is logged instead."""
+        settings, reason = None, None
+        try:
+            settings = audio_enhance.load_settings(self.data_dir)
+            if any(settings.values()) and audio_enhance.find_ffmpeg() is None:
+                reason = "ffmpeg is not installed, so audio is used as recorded"
+        except (ValueError, OSError) as e:
+            reason = "the audio settings cannot be read: %s" % e
+        detail = {"settings": settings, "applied_on": "playback", "reason": reason}
+        try:
+            store = self.store_factory()
+            try:
+                earlier = store.entries(meeting_id, "audio.settings")
+                if earlier and earlier[-1]["detail"] == detail:
+                    return                      # compared with the last line only: A, B, A is 3
+                store.audit("audio.settings", "error" if reason else "ok", meeting_id, detail,
+                            event_key="audio.settings:%s:%d" % (meeting_id, len(earlier)))
+            finally:
+                store.close()
+        except sqlite3.Error as e:
+            print("[MeetingMind] audio settings of %s not logged: %s" % (meeting_id, e),
+                  file=self.log)
+
+    def _start(self, meeting_id: str, sources) -> None:
         with self._lock:
             lt = self._live.get(meeting_id)
             if lt is not None and self.inner.state(meeting_id) not in (RECORDING, PAUSED):

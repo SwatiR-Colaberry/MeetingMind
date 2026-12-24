@@ -13,11 +13,13 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from meetingmind import audio_enhance  # noqa: E402
 from meetingmind import audio_store as A  # noqa: E402
 from meetingmind import live_transcriber, review_server  # noqa: E402
 from meetingmind import transcript as T  # noqa: E402
@@ -301,6 +303,52 @@ class ReviewServerTests(unittest.TestCase):
         self.assertEqual((status, r.getheader("Content-Type")), (200, "audio/wav"))
         self.assertTrue(wav.startswith(b"RIFF"))
         self.assertEqual(r.getheader("Cache-Control"), "no-store")
+
+    def plays(self):
+        store = Store(self.db, FakeClock())
+        try:
+            return store.entries(event="audio.enhanced")
+        finally:
+            store.close()
+
+    def test_a_played_line_is_cleaned_and_logged_and_the_recording_is_not_changed(self):
+        path = A.segment_path(self.audio_dir, self.mid, "system_audio", 1)
+        with open(path, "rb") as f:
+            stored = f.read()
+        status, wav, _ = self.call("GET", "/api/audio?line=1")
+        self.assertEqual(status, 200)
+        line = self.plays()[-1]
+        self.assertEqual((line["status"], line["meeting_id"]), ("ok", self.mid))
+        self.assertEqual(line["detail"]["settings"],
+                         {"noise_reduction": True, "enhancement": False})
+        self.assertEqual(line["detail"]["applied"][0], "highpass=f=80")
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), stored)
+
+    def test_with_both_settings_off_the_line_plays_as_recorded(self):
+        audio_enhance.save_settings(self.dir, {"noise_reduction": False})
+        status, wav, _ = self.call("GET", "/api/audio?line=1")
+        self.assertEqual(status, 200)
+        self.assertEqual(set(struct.unpack("<%dh" % ((len(wav) - 44) // 2), wav[44:])), {5})
+        self.assertEqual(self.plays()[-1]["detail"]["applied"], [])
+
+    def test_when_noise_reduction_fails_the_line_still_plays_and_the_log_says_why(self):
+        with unittest.mock.patch.object(audio_enhance, "find_ffmpeg", lambda: None):
+            status, wav, r = self.call("GET", "/api/audio?line=1")
+        self.assertEqual((status, r.getheader("X-MeetingMind-As-Recorded")), (200, "1"))
+        self.assertEqual(set(struct.unpack("<%dh" % ((len(wav) - 44) // 2), wav[44:])), {5})
+        line = self.plays()[-1]
+        self.assertEqual((line["status"], line["detail"]["reason"]),
+                         ("error", "ffmpeg is not installed"))
+
+    def test_a_damaged_file_elsewhere_in_the_recording_does_not_stop_a_line_playing(self):
+        with open(A.segment_path(self.audio_dir, self.mid, "microphone", 2), "wb") as f:
+            f.write(b"junk")
+        status, _, r = self.call("GET", "/api/audio?line=0")
+        self.assertEqual((status, r.getheader("X-MeetingMind-As-Recorded")), (200, "1"))
+        line = self.plays()[-1]
+        self.assertEqual(line["status"], "error")
+        self.assertIn("cannot be measured", line["detail"]["reason"])
 
     def test_audio_that_cannot_play_says_why(self):
         # failure path: audio segment fails to replay

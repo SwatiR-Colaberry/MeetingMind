@@ -31,8 +31,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given a meeting with background noise, when the system captures audio, then it must apply noise reduction to enhance clarity.
-- [ ] Given a user enables audio enhancement settings, when the system processes audio, then it must enhance the audio quality according to the settings.
-- [ ] Trust: The system logs the application of noise reduction and enhancement settings for each audio capture session.
+- [x] Given a meeting with background noise, when the system captures audio, then it must apply noise reduction to enhance clarity.
+- [x] Given a user enables audio enhancement settings, when the system processes audio, then it must enhance the audio quality according to the settings.
+- [x] Trust: The system logs the application of noise reduction and enhancement settings for each audio capture session.
 
 When every box above is ticked, stop and show the demo.

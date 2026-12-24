@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from meetingmind import audio_enhance  # noqa: E402
 from meetingmind import live_session, live_transcriber, transcript  # noqa: E402
 from meetingmind.clock import FakeClock  # noqa: E402
 from meetingmind.runner import follow_live, latest_live_meeting  # noqa: E402
@@ -92,6 +93,40 @@ class Case(unittest.TestCase):
 
 
 class TranscribingCaptureTests(Case):
+    def test_each_capture_session_logs_the_audio_settings_once(self):
+        capture = self.wrap()
+        capture.start(self.mid, ["microphone"])
+        capture.start(self.mid, ["microphone"])         # a restart: nothing new to say
+        capture.stop(self.mid)
+        (line,) = self.entries("audio.settings")
+        self.assertEqual(line["detail"]["settings"],
+                         {"noise_reduction": True, "enhancement": False})
+        self.assertEqual(line["detail"]["applied_on"], "playback")
+        audio_enhance.save_settings(self.dir, {"enhancement": True})
+        capture.start(self.mid, ["microphone"])         # changed settings: said again
+        capture.close()
+        self.assertEqual(len(self.entries("audio.settings")), 2)
+
+    def test_a_setting_changed_and_changed_back_is_logged_as_it_is_now(self):
+        capture = self.wrap()
+        for on in (False, True, False):
+            audio_enhance.save_settings(self.dir, {"enhancement": on})
+            capture.start(self.mid, ["microphone"])
+        capture.close()
+        self.assertEqual([line["detail"]["settings"]["enhancement"]
+                          for line in self.entries("audio.settings")], [False, True, False])
+
+    def test_unreadable_audio_settings_are_logged_and_recording_still_starts(self):
+        with open(os.path.join(self.dir, "settings.json"), "w") as f:
+            f.write('{"audio": []}')
+        capture = self.wrap()
+        capture.start(self.mid, ["microphone"])
+        capture.stop(self.mid)
+        capture.close()
+        (line,) = self.entries("audio.settings")
+        self.assertEqual((line["status"], line["detail"]["settings"]), ("error", None))
+        self.assertIn("cannot be read", line["detail"]["reason"])
+
     def test_meeting_start_to_saved_audited_transcript(self):
         cap = self.wrap()
         cap.start(self.mid, ["microphone", "system_audio"])

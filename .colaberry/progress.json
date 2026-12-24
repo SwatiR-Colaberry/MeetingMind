@@ -683,21 +683,38 @@
       "criteria": [
         {
           "text": "Given a meeting with background noise, when the system captures audio, then it must apply noise reduction to enhance clarity.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Given a user enables audio enhancement settings, when the system processes audio, then it must enhance the audio quality according to the settings.",
-          "passed": false
+          "passed": true
         },
         {
           "text": "Trust: The system logs the application of noise reduction and enhancement settings for each audio capture session.",
-          "passed": false
+          "passed": true
         }
       ],
-      "files_touched": [],
-      "tests_added": [],
-      "notes": null,
-      "updated_at": null,
+      "files_touched": [
+        "meetingmind/audio_enhance.py",
+        "meetingmind/review_server.py",
+        "meetingmind/review_page.html",
+        "meetingmind/replay.py",
+        "meetingmind/live_session.py",
+        "meetingmind/runner.py",
+        "meetingmind/data_processing.py",
+        "docs/DATA_PROCESSING.md",
+        "docs/decisions/STORY-012-noise-reduction.md",
+        "command-center/data-model.json",
+        "scripts/demo_story012.py"
+      ],
+      "tests_added": [
+        "tests/test_audio_enhance.py",
+        "tests/test_review_server.py",
+        "tests/test_live_session.py",
+        "tests/review-page.test.mjs"
+      ],
+      "notes": "Noise reduction and enhancement are applied to a copy when audio is played on the review page; the stored recording and transcription use the audio as captured (agreed with the user, docs/decisions/STORY-012-noise-reduction.md). Checked with generated noise through the real review server, level measurements on one real recording, and a listening comparison in which the user thought noise reduction sounded better but was not certain. Enhancement still raises background noise somewhat (4 dB on the measured recording) and is off by default. The per-session audio.settings log line has not yet been checked on a real call.",
+      "updated_at": "2026-12-24T15:18:52Z",
       "verification": {
         "state": "in_progress",
         "criteria_passed": 0,

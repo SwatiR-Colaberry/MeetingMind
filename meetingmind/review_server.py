@@ -9,6 +9,8 @@ It serves one meeting to the browser on this Mac and nothing else:
 - the Host header must be exactly 127.0.0.1:<port>, so a web page that points its own domain
   at this machine (DNS rebinding) is refused;
 - decrypted audio exists only in memory, for the one line asked for (replay.clip);
+- the clip is cleaned as the audio settings say (STORY-012) before it is sent; the stored
+  recording is not changed, and each play writes an "audio.enhanced" audit line;
 - requests are handled one at a time, so two saves can never interleave;
 - the request log never contains the token (it is in the query string, which is not logged);
 - run() stops it on request (Ctrl+C) or once the page has gone unused for a while, so a
@@ -29,6 +31,7 @@ import hmac
 import json
 import os
 import secrets
+import sqlite3
 import sys
 import threading
 import time
@@ -36,7 +39,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Callable, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
 
-from . import live_transcriber, replay, transcript
+from . import audio_enhance, audio_store, live_transcriber, replay, transcript
 from .store import parse_ts
 
 PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_page.html")
@@ -83,6 +86,7 @@ class ReviewServer(HTTPServer):
         self.host = "127.0.0.1:%d" % self.server_address[1]
         self.clock = clock
         self.last_request = clock()     # last request that carried the token (see run())
+        self._floors: Dict[Tuple[str, str], float] = {}   # noise floor per recording
 
     @property
     def url(self) -> str:
@@ -267,11 +271,58 @@ class ReviewServer(HTTPServer):
         if not 0 <= i < len(segments):
             raise ApiError(404, "no_line", "there is no line %d" % line)
         s = segments[i]
+        failures: List[str] = []
+
+        def clean(pcm: bytes) -> bytes:
+            pcm, failure = self._enhance(pcm, part, s.source, line)
+            if failure:
+                failures.append(failure)
+            return pcm
         try:
-            return replay.clip(self.audio_dir, self.keystore, part, s.source,
-                               s.start_ms, s.end_ms)
+            wav, info = replay.clip(self.audio_dir, self.keystore, part, s.source,
+                                    s.start_ms, s.end_ms, transform=clean)
+            return wav, dict(info, as_recorded=bool(failures))
         except replay.ReplayError as e:
             raise ApiError(400 if e.reason == "bad_request" else 422, e.reason, str(e))
+
+    def _enhance(self, pcm: bytes, part: str, source: str,
+                 line: int) -> Tuple[bytes, Optional[str]]:
+        """The clip with the audio settings applied, or as recorded when that fails; either
+        way the audit log says which (STORY-012)."""
+        settings, filters, failure = None, (), None
+        try:
+            settings = audio_enhance.load_settings(self.data_dir)
+        except (ValueError, OSError) as e:
+            failure = "the audio settings cannot be read: %s" % e
+        if settings is not None:
+            floor = 0.0
+            if settings["noise_reduction"]:
+                key = (part, source)
+                try:
+                    if key not in self._floors:     # reads the whole recording, so only once
+                        self._floors[key] = audio_enhance.noise_floor_db(*replay.recording(
+                            self.audio_dir, self.keystore, part, source))
+                    floor = self._floors[key]
+                except (audio_store.AudioIntegrityError, audio_store.KeyStoreError,
+                        OSError) as e:      # damage elsewhere must not stop this line playing
+                    failure = "the noise level of the recording cannot be measured: %s" % e
+            if failure is None:
+                pcm, filters, failure = audio_enhance.process(pcm, floor_db=floor, **settings)
+        if failure:
+            print("[MeetingMind review] line %d plays as recorded: %s" % (line, failure),
+                  file=self.log)
+        try:
+            store = self.store_factory()
+            try:
+                store.audit("audio.enhanced", "error" if failure else "ok", part,
+                            {"source": source, "settings": settings, "applied": list(filters),
+                             "reason": failure})
+            finally:
+                store.close()
+        except sqlite3.Error as e:          # a busy database must not stop the playback
+            print("[MeetingMind review] line %d: the play was not logged: %s" % (line, e),
+                  file=self.log)
+        return pcm, failure
 
     def save(self, body: Dict) -> Dict:
         edits_in = body.get("edits")
@@ -386,7 +437,8 @@ class _Handler(BaseHTTPRequestHandler):
             elif path == "/api/audio":
                 wav, info = self.server.audio(_int((query.get("line") or [""])[0], "line"))
                 self._send(200, wav, "audio/wav",
-                           {"X-MeetingMind-Cut-Short": "1" if info["cut_short"] else "0"})
+                           {"X-MeetingMind-Cut-Short": "1" if info["cut_short"] else "0",
+                            "X-MeetingMind-As-Recorded": "1" if info["as_recorded"] else "0"})
             else:
                 raise ApiError(404, "not_found", "no such page")
         self._handle(work)

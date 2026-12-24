@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-012",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-24T15:18:52Z",
+  "sourceCommitSha": "838a82185d8842a61250341263d7c1ff9d9ab34e",
+  "factProposals": [
+    {
+      "dimension": "systems",
+      "value": "Uses ffmpeg, run on the user's computer, to reduce noise and even out volume in replayed audio. Without it the audio plays as recorded.",
+      "evidence": "meetingmind/audio_enhance.py"
+    },
+    {
+      "dimension": "unknowns",
+      "value": "Microphone audio is recorded while the user is muted inside the call app: capture reads the Mac's microphone directly. The user found this on a real Zoom call and asked for a mute switch for every call app.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Clean a copy at playback; never change the stored recording.",
+      "rationale": "A filter that distorts sound then loses nothing and can be turned off.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "Use ffmpeg locally, and play the original with a logged reason when it fails.",
+      "rationale": "No audio leaves the computer and a failure is visible.",
+      "evidence": "meetingmind/audio_enhance.py"
+    },
+    {
+      "statement": "Noise reduction on by default, enhancement off.",
+      "rationale": "Enhancement raises background noise on a real recording.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "Measure the noise level from the whole recording.",
+      "rationale": "A fixed level only worked on very quiet noise.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "Transcribe the audio as captured, not the cleaned copy.",
+      "rationale": "62 words wrong of 900 either way on generated speech.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "The microphone mute switch is a separate story after STORY-012 and works for every call app.",
+      "rationale": "The user asked for it on 2026-12-24.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Noise tests use synthetic voices and steady noise; real rooms, keyboards and background speech were not tested.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "Enhancement still raises background noise somewhat.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "One noise level per recording; a recording with no pauses could have quiet speech dulled.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "Exported WAV files are the audio as recorded.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    },
+    {
+      "statement": "Muting inside the call app does not stop MeetingMind recording the microphone.",
+      "evidence": "docs/decisions/STORY-012-noise-reduction.md"
+    }
+  ],
+  "demonstrationEvidence": [
+    {
+      "kind": "test",
+      "ref": "tests/test_audio_enhance.py"
+    },
+    {
+      "kind": "test",
+      "ref": "tests/test_review_server.py"
+    },
+    {
+      "kind": "file",
+      "ref": "scripts/demo_story012.py"
+    }
+  ],
+  "measurementEvents": []
+}

@@ -37,7 +37,10 @@ FLOWS: List[Dict] = [
      "protection": "Encrypted (AES-256-GCM). The key is kept in the macOS Keychain."},
     {"id": "mic-audio", "data": "Your microphone audio",
      "where": LOCAL, "destination": None, "status": BUILT,
-     "purpose": "Captured alongside the call audio so your side of the call is included.",
+     "purpose": "Captured alongside the call audio so your side of the call is included. When "
+                "a line of either recording is replayed, ffmpeg on this computer reduces noise "
+                "(and evens out volume if you turn that on) in a copy held in memory; the "
+                "stored recording is not changed.",
      "stored": "<data dir>/audio/<meeting_id>/microphone-*.mma",
      "protection": "Encrypted (AES-256-GCM). The key is kept in the macOS Keychain."},
     {"id": "detection", "data": "Which call apps are running and whether call audio is flowing",
@@ -50,7 +53,7 @@ FLOWS: List[Dict] = [
      "purpose": "Shows what was recorded, when, and with whose consent.",
      "stored": "<data dir>/meetingmind.db (SQLite)",
      "protection": "Not encrypted. Holds times, platform names, audio device names and events; no audio or words."},
-    {"id": "settings", "data": "Your settings (transcription model, data processing choice)",
+    {"id": "settings", "data": "Your settings (transcription model, data processing choice, noise reduction)",
      "where": LOCAL, "destination": None, "status": BUILT,
      "purpose": "Remembers your choices. Every change is written to the audit trail.",
      "stored": "<data dir>/settings.json",

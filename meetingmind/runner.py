@@ -43,9 +43,9 @@ from .indicator import Indicator, current_state, indicator_path
 from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
-from . import (autostart, data_processing, delete_meeting, diarizer_setup, key_reminder,
-               manual_record, post_meeting, review_server, transcript, transcription_settings,
-               user_requests)
+from . import (audio_enhance, autostart, data_processing, delete_meeting, diarizer_setup,
+               key_reminder, manual_record, post_meeting, review_server, transcript,
+               transcription_settings, user_requests)
 from .store import PLATFORMS, Store
 
 
@@ -727,6 +727,25 @@ def cmd_review(a, open_url=None, keystore=None, stop=None) -> int:
     return 0
 
 
+def cmd_audio_settings(a) -> int:
+    os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
+    changes = {name: value == "on" for name, value in
+               (("noise_reduction", a.noise_reduction), ("enhancement", a.enhancement))
+               if value is not None}
+    if changes:
+        store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+        try:
+            changed = audio_enhance.save_settings(a.data_dir, changes, store)
+        finally:
+            store.close()
+        print("changed: %s" % ", ".join(changed) if changed else "nothing to change")
+    for name, value in audio_enhance.load_settings(a.data_dir).items():
+        print("%s: %s" % (name.replace("_", " "), "on" if value else "off"))
+    print("ffmpeg: %s" % (audio_enhance.find_ffmpeg()
+                          or "not installed (audio is used as recorded)"))
+    return 0
+
+
 def cmd_transcription_setup(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     if a.model is not None:
@@ -874,6 +893,11 @@ def main(argv=None) -> int:
     t.add_argument("--model", default=None,
                    choices=[transcription_settings.AUTO] + transcription_settings.MODEL_NAMES)
     t.set_defaults(func=cmd_transcription_setup)
+    au = sub.add_parser("audio-settings",
+                        help="show or set noise reduction and audio enhancement")
+    au.add_argument("--noise-reduction", default=None, choices=["on", "off"])
+    au.add_argument("--enhancement", default=None, choices=["on", "off"])
+    au.set_defaults(func=cmd_audio_settings)
     dz = sub.add_parser("diarizer-setup", help="show whether the speaker diarizer is installed")
     dz.set_defaults(func=cmd_diarizer_setup)
     tr = sub.add_parser("transcribe", help="make the transcripts ended meetings are missing")
