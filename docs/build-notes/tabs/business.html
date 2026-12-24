@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-s009">009</button><button type="button" class="jump" data-target="business-sL03">L03</button><button type="button" class="jump" data-target="business-sL04">L04</button><button type="button" class="jump" data-target="business-sL02">L02</button><button type="button" class="jump" data-target="business-sL05">L05</button><button type="button" class="jump" data-target="business-sL06">L06</button><button type="button" class="jump" data-target="business-s010">010</button><button type="button" class="jump new" data-target="business-s011">011</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="business-s000">000</button><button type="button" class="jump" data-target="business-s900">900</button><button type="button" class="jump" data-target="business-s059">059</button><button type="button" class="jump" data-target="business-s001">001</button><button type="button" class="jump" data-target="business-s002">002</button><button type="button" class="jump" data-target="business-s003">003</button><button type="button" class="jump" data-target="business-s004">004</button><button type="button" class="jump" data-target="business-s005">005</button><button type="button" class="jump" data-target="business-s006">006</button><button type="button" class="jump" data-target="business-s007">007</button><button type="button" class="jump" data-target="business-s046">046</button><button type="button" class="jump" data-target="business-s008">008</button><button type="button" class="jump" data-target="business-sL01">L01</button><button type="button" class="jump" data-target="business-s009">009</button><button type="button" class="jump" data-target="business-sL03">L03</button><button type="button" class="jump" data-target="business-sL04">L04</button><button type="button" class="jump" data-target="business-sL02">L02</button><button type="button" class="jump" data-target="business-sL05">L05</button><button type="button" class="jump" data-target="business-sL06">L06</button><button type="button" class="jump" data-target="business-s010">010</button><button type="button" class="jump" data-target="business-s011">011</button><button type="button" class="jump new" data-target="business-s012">012</button><button type="button" class="jump" data-target="business-sup">Supporting</button></div>
 
     <div class="group-head" id="business-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -396,7 +396,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="business-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="business-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state">Closed 2026-12-23 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Audio devices: list them, follow a switch, and mark the time lost</h3><span class="story-id">STORY-011</span> <span class="verify-badge">Repo claim 2/3 &middot; portal: not yet synced &middot; closed 2026-12-23</span></div>
@@ -406,6 +406,20 @@
           <div class="bc-label">Solves</div><div class="bc-value">The app did not know which microphones and speakers were there. When the device changed mid-call it restarted quietly, and the seconds lost were not recorded (REQ-010, REQ-029).</div>
           <div class="bc-label">For</div><div class="bc-value">Anyone who moves between the laptop microphone and a headset during calls.</div>
           <div class="bc-label">So that</div><div class="bc-value">The call stays one meeting through a switch, the lost time is marked, and you are told the devices changed. <strong>Honest limits:</strong> tried on a wired USB headset only; a Bluetooth headset was not available, so that criterion is not claimed. macOS only.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="business-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r2">
+      <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span> <span class="verify-badge">Repo claim 3/3 &middot; portal: not yet synced &middot; closed 2026-12-24</span></div>
+      <div class="business-case">
+        <div class="bc-kicker">Business case</div>
+        <div class="bc-fields">
+          <div class="bc-label">Solves</div><div class="bc-value">Recordings played back with the hiss and hum of the room, and quiet voices hard to hear (REQ-011).</div>
+          <div class="bc-label">For</div><div class="bc-value">Anyone replaying a line to check or correct a transcript.</div>
+          <div class="bc-label">So that</div><div class="bc-value">Background noise is reduced by default and you can turn on volume levelling. The stored recording is never changed. <strong>Honest limits:</strong> cleaning applies to playback only, transcripts still use the audio as captured; on a real recording from a quiet room the noise gain was small; volume levelling also raises background noise somewhat, so it is off by default.</div>
         </div>
       </div>
     </div>

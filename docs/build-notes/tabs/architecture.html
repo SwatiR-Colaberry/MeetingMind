@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sL06">L06</button><button type="button" class="jump" data-target="architecture-s010">010</button><button type="button" class="jump new" data-target="architecture-s011">011</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sL06">L06</button><button type="button" class="jump" data-target="architecture-s010">010</button><button type="button" class="jump" data-target="architecture-s011">011</button><button type="button" class="jump new" data-target="architecture-s012">012</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1709,7 +1709,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="architecture-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="architecture-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state">Closed 2026-12-23 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Audio devices: list them, follow a switch, and mark the time lost</h3><span class="story-id">STORY-011</span></div>
@@ -1795,6 +1795,112 @@
               <div class="field-label">The tradeoff</div><div class="field-value muted">The story closes at 2 of 3 until a Bluetooth headset can be tried.</div>
               <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-011-audio-devices.md</code>, 2026-12-23.</div>
               <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The code path is the same, but that is not proof.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="architecture-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r2">
+      <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">121</span>
+            <span class="item-title">Should the stored recording be cleaned, or a copy?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">A copy, when played.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">The acceptance line says &ldquo;when the system captures audio&rdquo;; the stored file stays as captured.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Cleaning at capture cannot be undone for that meeting.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">122</span>
+            <span class="item-title">What does the cleaning, and where?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">ffmpeg, on this computer.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">It becomes something the app needs for this feature.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Without it the audio plays as recorded.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">123</span>
+            <span class="item-title">How is the noise level chosen?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">From the quietest tenth of the whole recording.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">One level per recording.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Noise that changes mid-call is handled less well.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">124</span>
+            <span class="item-title">Should transcription use the cleaned audio?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No. On 900 words of generated speech there were 62 errors with or without noise reduction.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Moderate hiss improved, some other noise got slightly worse.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Real rooms were not tested.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">125</span>
+            <span class="item-title">Should volume levelling be on by default?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">It helps quiet voices but also raises background noise.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The threshold reduces that; it does not remove it.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">126</span>
+            <span class="item-title">Does MeetingMind record me while I am muted in Zoom, without headphones?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Yes. Zoom&rsquo;s mute stops your voice reaching the others; MeetingMind reads the Mac&rsquo;s microphone directly. Pause recording stops it, but stops the call audio too.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Options: our own mute switch, which works for every call app, or following each app&rsquo;s button, which needs an extra permission and breaks when apps change. You chose the switch, as a new story.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Muted speech may be in the transcript, and only the whole meeting can be deleted today.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">127</span>
+            <span class="item-title">What should you listen for when comparing on and off?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Less hiss or hum, and voices that still sound natural, not muffled or cut off.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">You thought &ldquo;on&rdquo; sounded better but were not certain.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in <code class="path">docs/decisions/STORY-012-noise-reduction.md</code>, 2026-12-24.</div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Level measurements cannot judge how natural it sounds.</div>
             </div>
           </div>
         </details>

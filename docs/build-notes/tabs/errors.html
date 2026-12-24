@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump" data-target="errors-sL06">L06</button><button type="button" class="jump" data-target="errors-s010">010</button><button type="button" class="jump new" data-target="errors-s011">011</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump" data-target="errors-sL06">L06</button><button type="button" class="jump" data-target="errors-s010">010</button><button type="button" class="jump" data-target="errors-s011">011</button><button type="button" class="jump new" data-target="errors-s012">012</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1556,7 +1556,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state new">Newest &middot; closed 2026-12-23 &middot; 2/3 claimed</span></div>
+    <div class="group-head" id="errors-s011"><span class="gh-id">STORY-011</span><span class="gh-title">Audio devices: list them, follow a switch, and mark the time lost</span><span class="gh-state">Closed 2026-12-23 &middot; 2/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Audio devices: list them, follow a switch, and mark the time lost</h3><span class="story-id">STORY-011</span></div>
@@ -1610,6 +1610,92 @@
               <div class="field-label err-label">What happened</div><div class="field-value">2026-12-23. It was only written to the log.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">A wrong microphone could go unnoticed for a whole call.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">One private alert per call. Covered by a test in <code class="path">tests/test_devices.py</code>.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+
+    <div class="storyblock" data-release="r2">
+      <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A fixed noise setting barely worked</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24. The first filter setting left moderate noise almost untouched.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Noise reduction would have been on in name only.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The noise level is measured from each recording. A test covers four noise levels.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A failed cleaning returned a server error</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24. The log line used a status the audit trail does not allow.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The line would not play at all.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Uses the allowed status. Covered by a test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">Volume levelling raised background noise more than voices</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24. Measured on a real recording: noise up 9 dB, voices 4 dB.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Enhancement could make a recording sound worse.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">A threshold brings it to 4 dB and 2 dB. Reduced, not removed; off by default.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">One damaged file stopped a good line playing</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24, close-out review. Measuring the noise level reads the whole recording.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Damage elsewhere broke playback that worked before.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The line plays as recorded and the log says why. Covered by a test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The settings log could end on the wrong value</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24, close-out review. Changing a setting and changing it back logged nothing for the last change.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The audit trail would have been wrong.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">Each line is compared with the one before it. Covered by a test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The page was silent when cleaning failed</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24, close-out review. Only the log said so.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">You would think you were hearing cleaned audio.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The page says it is playing as recorded. Covered by a test.</div>
             </div>
           </div>
         </details>
