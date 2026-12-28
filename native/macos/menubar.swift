@@ -1284,14 +1284,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         askWhoAgreed { [weak self] choice in
             guard let self = self else { return }
             switch choice {
-            case "both": self.startRecorder(micOnly: false)
-            case "mine": self.startRecorder(micOnly: true)
+            case "discord": self.startRecorder(micOnly: false, platform: "discord")
+            case "both": self.startRecorder(micOnly: false, platform: "other")
+            case "mine": self.startRecorder(micOnly: true, platform: "other")
             default: log("Start recording cancelled; nothing recorded")
             }
         }
     }
 
-    /// "both", "mine" or "cancel". With MM_NO_ALERTS (tests) the answer comes from
+    /// "discord", "both" (another app), "mine" or "cancel". With MM_NO_ALERTS (tests) the answer comes from
     /// MM_TEST_RECORD_CHOICE, and is "cancel" without it: never record without an answer.
     func askWhoAgreed(_ then: @escaping (String) -> Void) {
         if NO_ALERTS {
@@ -1302,25 +1303,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         }
         let alert = NSAlert()
         alert.messageText = "Start recording this call?"
-        alert.informativeText = "Both sides records your microphone and the call's sound: only "
-            + "when everyone on the call agreed. Tell them it is being recorded.\n\n"
+        alert.informativeText = "A call is recorded only when everyone on it agreed. Tell them "
+            + "it is being recorded.\n\n"
+            + "Discord call records the call's sound, and your microphone only while you are "
+            + "not muted in Discord.\n\n"
+            + "Other app records the call's sound only: MeetingMind cannot read its mute button "
+            + "yet, so your microphone is not kept.\n\n"
             + "Only my voice records your microphone alone. Use earphones so other people's "
             + "voices do not reach it."
-        alert.addButton(withTitle: "Both sides: everyone agreed")
+        alert.addButton(withTitle: "Discord call: everyone agreed")
+        alert.addButton(withTitle: "Other app: everyone agreed")
         alert.addButton(withTitle: "Only my voice")
         alert.addButton(withTitle: "Cancel")
         present(alert) { r in
-            then(r == .alertFirstButtonReturn ? "both"
-                 : r == .alertSecondButtonReturn ? "mine" : "cancel")
+            then(r == .alertFirstButtonReturn ? "discord"
+                 : r == .alertSecondButtonReturn ? "both"
+                 : r == .alertThirdButtonReturn ? "mine" : "cancel")
         }
     }
 
-    func startRecorder(micOnly: Bool) {
+    func startRecorder(micOnly: Bool, platform: String) {
         guard recorder == nil else { return }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: python)
         // --parent-pid: if this app dies, the recording stops; it never goes on unseen.
-        var args = ["-m", "meetingmind", "--data-dir", dataDir, "record", "--platform", "other",
+        var args = ["-m", "meetingmind", "--data-dir", dataDir, "record", "--platform", platform,
                     "--label", "Started from the menu bar", "--parent-pid", String(getpid())]
         if micOnly { args.append("--mic-only") }
         p.arguments = args

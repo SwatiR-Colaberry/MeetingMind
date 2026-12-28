@@ -115,6 +115,17 @@ class MenuBarRecordingTest(unittest.TestCase):
         self.assertEqual(args[args.index("--parent-pid") + 1], str(app.pid))
         self.assertNotIn("--mic-only", args)
 
+    def test_start_discord_call_records_it_as_discord(self):
+        # STORY-L08: only a recording marked discord follows Discord's mute.
+        self.env["MM_TEST_RECORD_CHOICE"] = "discord"
+        self.started()
+        self.choose("start")
+        self.shows("recording started from the menu (both sides)")
+        self.assertTrue(wait_for(lambda: self.record_calls()), self.log_text())
+        args = self.record_calls()[0].split()
+        self.assertEqual(args[4:7], ["record", "--platform", "discord"])
+        self.assertNotIn("--mic-only", args)
+
     def test_start_only_my_voice_records_the_microphone_alone(self):
         self.env["MM_TEST_RECORD_CHOICE"] = "mine"
         self.started()

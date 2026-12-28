@@ -151,14 +151,40 @@ def run_loop(engine, capture, store, interval_s: float, stop: threading.Event,
     return ticks
 
 
+def _mic_not_kept(meeting_id: str) -> bool:
+    return False
+
+
+def _mute_rule(platform: str, mic_only: bool):
+    """STORY-L08: (the keep_mic check for capture, the Discord reader to start and stop or None).
+    Only my voice (a room meeting) has no mute button to follow. A Discord call follows Discord.
+    Any other app cannot be read yet, so the microphone is not kept."""
+    if mic_only:
+        return None, None
+    if platform != "discord":
+        print("[MeetingMind] microphone not kept: the mute state of this app cannot be read; "
+              "call audio is still recorded", file=sys.stderr)
+        return _mic_not_kept, None
+    sign_in = discord_auth.SignIn()
+
+    def get_token():            # asked before each connection, so a later sign-in is picked up
+        token = sign_in.get_token()
+        if token:
+            follower.client_id = sign_in.store.load()["client_id"]
+        return token
+    follower = discord_mute.DiscordMute("", get_token)
+    return (lambda meeting_id: follower.keep_mic()), follower
+
+
 def _capture(data_dir: str, helper: Optional[str]) -> MacCapture:
     if sys.platform != "darwin":
         raise SystemExit("Only macOS capture exists so far (docs/decisions/STORY-001-mac-capture.md).")
     on_device_change = functools.partial(       # STORY-011: the watcher and "record" alike
         record_switch, lambda: Store(os.path.join(data_dir, "meetingmind.db"), SystemClock()),
         outbox=outbox_dir(data_dir))
+    # Not kept unless cmd_record says otherwise: detected calls are apps we cannot read.
     return MacCapture(os.path.join(data_dir, "audio"), KeyringKeyStore(), helper=helper,
-                      on_device_change=on_device_change)
+                      on_device_change=on_device_change, keep_mic=_mic_not_kept)
 
 
 def _with_transcription(capture, data_dir: str) -> TranscribingCapture:
@@ -390,7 +416,9 @@ def cmd_discord_setup(a, sign_in=None) -> int:
 
 def cmd_record(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
-    capture = _with_transcription(_capture(a.data_dir, a.helper), a.data_dir)
+    mac = _capture(a.data_dir, a.helper)
+    mac.keep_mic, follower = _mute_rule(a.platform, a.mic_only)
+    capture = _with_transcription(mac, a.data_dir)
     print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
           file=sys.stderr)
     capture.prepare()
@@ -401,6 +429,8 @@ def cmd_record(a) -> int:
     requests = pause_resume_signals()
     watch_parent(parent_check(a.parent_pid), stop)
     try:
+        if follower is not None:
+            follower.start()
         ended = manual_record.record(store, capture, stop,
                                      sources=manual_record.sources_for(a.mic_only),
                                      platform=a.platform, label=a.label,
@@ -410,6 +440,8 @@ def cmd_record(a) -> int:
         print("[MeetingMind] NOT RECORDING: %s" % e, file=sys.stderr)
         return 1
     finally:
+        if follower is not None:
+            follower.stop()
         capture.close()                     # wait for the transcript to be saved
         store.close()
     print("audio: %s" % os.path.join(a.data_dir, "audio", ended["id"]))
