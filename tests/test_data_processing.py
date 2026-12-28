@@ -36,9 +36,13 @@ class FlowListTest(unittest.TestCase):
         flows = dp.check()
         self.assertTrue({f["where"] for f in flows} <= {dp.LOCAL, dp.EXTERNAL})
 
-    def test_nothing_built_sends_data_off_this_computer(self):
-        # If this fails, a built external flow was added: the report must then say so up top.
-        self.assertFalse(dp.sends_anything())
+    def test_only_the_discord_sign_in_sends_anything_off_this_computer(self):
+        # If this fails, a built external flow was added: decide whether it is cloud processing.
+        self.assertEqual([f["id"] for f in dp.FLOWS
+                          if f["where"] == dp.EXTERNAL and f["status"] == dp.BUILT],
+                         ["discord-sign-in"])
+        self.assertTrue(dp.sends_anything())
+        self.assertFalse(dp.cloud_available())      # signing in does not unlock allow-cloud
 
     NETWORK = re.compile(r"^\s*(import|from)\s+(urllib|requests|http|httpx|aiohttp|socket|"
                          r"ftplib|smtplib|websocket|websockets|grpc|boto3|openai|anthropic)\b",
@@ -52,7 +56,10 @@ class FlowListTest(unittest.TestCase):
                                          "HTTPServer",
                                          "from urllib.parse import parse_qs, urlsplit"),
                     # STORY-L08: talks to the Discord app on this computer over a Unix socket.
-                    "discord_mute.py": ("import socket",)}
+                    "discord_mute.py": ("import socket",),
+                    # STORY-L08: the Discord sign-in, listed as "discord-sign-in".
+                    "discord_auth.py": ("import urllib.error", "import urllib.parse",
+                                        "import urllib.request")}
 
     def test_no_built_flow_claims_a_network_call_the_code_does_not_make(self):
         # The code has no network client. A built external flow would need one; this keeps
@@ -76,6 +83,11 @@ class FlowListTest(unittest.TestCase):
         self.assertEqual(re.findall(r"socket\.socket\((.*?)\)", source),
                          ["socket.AF_UNIX, socket.SOCK_STREAM"])
         self.assertNotRegex(source, r"AF_INET|create_connection|create_server")
+
+    def test_the_discord_sign_in_has_one_destination(self):
+        source = (REPO / "meetingmind" / "discord_auth.py").read_text()
+        self.assertEqual(sorted(set(re.findall(r"https?://[^\s\"']+", source))),
+                         ["http://localhost", "https://discord.com/api/oauth2/token"])
 
     def test_the_network_check_catches_every_import_form(self):
         for line in ("import urllib.request", "from urllib import request",
@@ -119,7 +131,7 @@ class ReportTest(unittest.TestCase):
         local = text.index("== Processed on this computer ==")
         external = text.index("== Sent to external services ==")
         self.assertLess(local, external)
-        self.assertIn("Data leaving this computer today: none", text)
+        self.assertIn("Data leaving this computer today: YES", text)
         self.assertIn("Call audio", text[local:external])
         self.assertIn("cloud AI", text[external:])
         self.assertIn("[planned, not built]", text[external:])
@@ -138,7 +150,7 @@ class ReportTest(unittest.TestCase):
 
     def test_json_carries_every_flow(self):
         out = json.loads(dp.as_json("/data"))
-        self.assertFalse(out["sends_anything"])
+        self.assertTrue(out["sends_anything"])
         self.assertEqual([f["id"] for f in out["flows"]], [f["id"] for f in dp.FLOWS])
 
 

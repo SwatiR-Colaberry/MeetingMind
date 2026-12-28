@@ -8,7 +8,7 @@ computer, what it sends to outside services, where it keeps it, and how it is
 protected. The app shows the same list from the menu bar (Data processing…) and
 with `python3 -m meetingmind data-processing`.
 
-**Data leaving your computer today: none.**
+**Data leaving your computer today: yes, see below.**
 
 Paths start at the data folder, `~/Library/Application Support/MeetingMind` (`<data dir>` below).
 "Planned" means the app does not do this yet; it is listed so you can see what
@@ -33,7 +33,8 @@ is coming.
 
 | Data | Status | Why | Stored | Protection |
 |---|---|---|---|---|
-| Audio or transcripts sent to a cloud AI service | **planned, not built** | Sent to: A cloud AI provider (none chosen yet). Not built. MeetingMind sends no data off this computer today. If a cloud option is added it will be off unless you turn it on. | Nothing is sent. | Not applicable: nothing leaves this computer. |
+| Your Discord app's client ID and secret, and Discord's sign-in codes | built | Sent to: Discord (discord.com). Only if you run `python3 -m meetingmind discord-setup`, so MeetingMind can read whether you are muted (STORY-L08): sent when you sign in and when the sign-in is renewed. No audio, transcript or meeting details are sent. | The client secret and sign-in, in the macOS Keychain. | Sent over HTTPS. Kept only in the Keychain, never in a file or a log. |
+| Audio or transcripts sent to a cloud AI service | **planned, not built** | Sent to: A cloud AI provider (none chosen yet). Not built. MeetingMind sends no audio or transcript off this computer. If a cloud option is added it will be off unless you turn it on. | Nothing is sent. | Not applicable: no audio or transcript leaves this computer. |
 
 Speaker-separation files: MeetingMind never downloads these either. `python3 -m meetingmind diarizer-setup` only checks them; `scripts/install_diarizer.sh`, which you run yourself, downloads them from GitHub and checks each against a fixed fingerprint.
 

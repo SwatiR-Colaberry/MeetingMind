@@ -44,7 +44,7 @@ from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
 from . import (audio_enhance, autostart, data_processing, delete_meeting, diarizer_setup,
-               key_reminder, manual_record, post_meeting, review_server, transcript,
+               discord_auth, discord_mute, key_reminder, manual_record, post_meeting, review_server, transcript,
                transcription_settings, user_requests)
 from .store import PLATFORMS, Store
 
@@ -356,6 +356,36 @@ def pause_resume_signals() -> SimpleQueue:
     signal.signal(signal.SIGUSR1, lambda *_: requests.put("pause"))
     signal.signal(signal.SIGUSR2, lambda *_: requests.put("resume"))
     return requests
+
+
+def cmd_discord_setup(a, sign_in=None) -> int:
+    """STORY-L08. Running it again when already signed in asks nothing and changes nothing."""
+    sign_in = sign_in or discord_auth.SignIn()
+    os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
+    store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
+    try:
+        record = sign_in.store.load()
+        if record.get("access_token") and not a.again:
+            sign_in.get_token()                 # renews it if it is about to run out
+            print("Already signed in to Discord.")
+            return 0
+        if a.credentials:
+            with open(a.credentials) as f:
+                record = json.load(f)
+        client_id = record.get("client_id") or input("Discord client ID: ").strip()
+        secret = record.get("client_secret") or getpass.getpass("Discord client secret: ").strip()
+        print("Approve MeetingMind in the pop-up in Discord (2 minutes).")
+        sign_in.approve(client_id, secret)
+        store.audit("discord.sign_in", "ok")
+        print("Signed in. The sign-in is kept in the Keychain.")
+        return 0
+    except (discord_mute.Unavailable, OSError, ValueError, AttributeError, EOFError) as e:
+        reason = str(e) if isinstance(e, discord_mute.Unavailable) else type(e).__name__
+        store.audit("discord.sign_in", "error", None, {"reason": reason})
+        print("[MeetingMind] not signed in to Discord: %s" % reason, file=sys.stderr)
+        return 1
+    finally:
+        store.close()
 
 
 def cmd_record(a) -> int:
@@ -865,6 +895,12 @@ def main(argv=None) -> int:
     ex.add_argument("--format", choices=("text", "json"), default="text")
     ex.add_argument("--force", action="store_true", help="replace the file if it exists")
     ex.set_defaults(func=cmd_export_transcript)
+    ds = sub.add_parser("discord-setup",
+                        help="sign in to Discord once, to follow your mute there")
+    ds.add_argument("--credentials", default=None,
+                    help="JSON file with client_id and client_secret (else you are asked)")
+    ds.add_argument("--again", action="store_true", help="ask Discord to approve again")
+    ds.set_defaults(func=cmd_discord_setup)
     ks = sub.add_parser("key-status",
                         help="say whether the encryption key is there and opens saved files")
     ks.set_defaults(func=cmd_key_status)

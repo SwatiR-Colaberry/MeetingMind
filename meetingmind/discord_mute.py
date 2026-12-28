@@ -4,7 +4,7 @@
 deafened. Muted, deafened, not yet known, Discord closed, sign-in refused: all False.
 
 This talks to Discord's local interface and only reads. It never asks for approval (that
-opens a pop-up in Discord): it needs a sign-in token from `get_token`, and without one the
+opens a pop-up in Discord; discord_auth does it, once): it needs a sign-in token from `get_token`, and without one the
 answer stays False. Tokens and names are never logged.
 """
 import json
@@ -124,12 +124,15 @@ class DiscordMute:
         token = self.get_token()
         if not token:
             raise Unavailable("not signed in to Discord")
+        self._handshake(sock)
+        self._ask(sock, "AUTHENTICATE", {"access_token": token})
+        self._ask(sock, "SUBSCRIBE", evt="VOICE_SETTINGS_UPDATE")
+
+    def _handshake(self, sock) -> None:
         self._send(sock, HANDSHAKE, {"v": 1, "client_id": self.client_id})
         ready = self._receive(sock, self.io_timeout_s)
         if not ready or ready.get("evt") != "READY":
             raise Unavailable("Discord did not accept the connection")
-        self._ask(sock, "AUTHENTICATE", {"access_token": token})
-        self._ask(sock, "SUBSCRIBE", evt="VOICE_SETTINGS_UPDATE")
 
     def _watch(self, sock, stop) -> None:
         next_ask = 0.0
@@ -148,13 +151,14 @@ class DiscordMute:
             return True
         return self._heard(message.get("data") or {})
 
-    def _ask(self, sock, cmd: str, args=None, evt: Optional[str] = None) -> dict:
+    def _ask(self, sock, cmd: str, args=None, evt: Optional[str] = None,
+             wait_s: Optional[float] = None) -> dict:
         nonce = str(uuid.uuid4())
         message = {"cmd": cmd, "args": args or {}, "nonce": nonce}
         if evt:
             message["evt"] = evt
         self._send(sock, FRAME, message)
-        deadline = time.monotonic() + self.io_timeout_s
+        deadline = time.monotonic() + (wait_s or self.io_timeout_s)
         while time.monotonic() < deadline:
             reply = self._receive(sock, max(0.01, deadline - time.monotonic()))
             if reply is None:

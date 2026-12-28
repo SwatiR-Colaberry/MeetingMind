@@ -110,12 +110,20 @@ FLOWS: List[Dict] = [
                "keeping what speech-to-text heard next to your correction.",
      "protection": "The audio of the one line played is decrypted in memory and never written "
                    "to disk."},
+    {"id": "discord-sign-in",
+     "data": "Your Discord app's client ID and secret, and Discord's sign-in codes",
+     "where": EXTERNAL, "destination": "Discord (discord.com)", "status": BUILT,
+     "purpose": "Only if you run `python3 -m meetingmind discord-setup`, so MeetingMind can "
+                "read whether you are muted (STORY-L08): sent when you sign in and when the "
+                "sign-in is renewed. No audio, transcript or meeting details are sent.",
+     "stored": "The client secret and sign-in, in the macOS Keychain.",
+     "protection": "Sent over HTTPS. Kept only in the Keychain, never in a file or a log."},
     {"id": "cloud-ai", "data": "Audio or transcripts sent to a cloud AI service",
      "where": EXTERNAL, "destination": "A cloud AI provider (none chosen yet)", "status": PLANNED,
-     "purpose": "Not built. MeetingMind sends no data off this computer today. If a cloud "
-                "option is added it will be off unless you turn it on.",
+     "purpose": "Not built. MeetingMind sends no audio or transcript off this computer. If a "
+                "cloud option is added it will be off unless you turn it on.",
      "stored": "Nothing is sent.",
-     "protection": "Not applicable: nothing leaves this computer."},
+     "protection": "Not applicable: no audio or transcript leaves this computer."},
 ]
 
 
@@ -289,8 +297,13 @@ def _read_settings(data_dir: str) -> Dict:
     return data
 
 
+# Built external flows that are not processing your meeting data somewhere else.
+SIGN_IN_ONLY = ("discord-sign-in",)
+
+
 def cloud_available(flows: List[Dict] = None) -> bool:
-    return sends_anything(flows)
+    return any(f["where"] == EXTERNAL and f["status"] == BUILT and f["id"] not in SIGN_IN_ONLY
+               for f in check(flows))
 
 
 def current_mode(data_dir: str) -> str:
