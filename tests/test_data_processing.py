@@ -50,7 +50,9 @@ class FlowListTest(unittest.TestCase):
     # any client import there, e.g. http.client or urllib.request, still fails.
     LOCAL_SERVER = {"review_server.py": ("from http.server import BaseHTTPRequestHandler, "
                                          "HTTPServer",
-                                         "from urllib.parse import parse_qs, urlsplit")}
+                                         "from urllib.parse import parse_qs, urlsplit"),
+                    # STORY-L08: talks to the Discord app on this computer over a Unix socket.
+                    "discord_mute.py": ("import socket",)}
 
     def test_no_built_flow_claims_a_network_call_the_code_does_not_make(self):
         # The code has no network client. A built external flow would need one; this keeps
@@ -68,6 +70,12 @@ class FlowListTest(unittest.TestCase):
         self.assertEqual([(f["where"], f["status"]) for f in flow], [(dp.LOCAL, dp.BUILT)])
         source = (REPO / "meetingmind" / "review_server.py").read_text()
         self.assertEqual(re.findall(r"super\(\).__init__\(\((.*?),", source), ['"127.0.0.1"'])
+
+    def test_the_discord_reader_only_opens_local_sockets(self):
+        source = (REPO / "meetingmind" / "discord_mute.py").read_text()
+        self.assertEqual(re.findall(r"socket\.socket\((.*?)\)", source),
+                         ["socket.AF_UNIX, socket.SOCK_STREAM"])
+        self.assertNotRegex(source, r"AF_INET|create_connection|create_server")
 
     def test_the_network_check_catches_every_import_form(self):
         for line in ("import urllib.request", "from urllib import request",

@@ -14,6 +14,10 @@ Listener (STORY-006): on_audio(meeting_id, source, pcm) is called with each chun
 written to the encrypted file, so the live transcriber sees exactly the recorded audio. A
 listener that raises is logged and recording carries on: losing the transcript must never
 lose the recording.
+
+Mute (STORY-L08): with keep_mic set, keep_mic(meeting_id) is asked for every microphone chunk.
+Anything but True, including an error, writes silence of the same length in its place, so the
+file and the transcriber get no speech and the two sources stay lined up. None: no check.
 """
 import json
 import os
@@ -95,7 +99,10 @@ class MacCapture:
                  permission_timeout_s: float = 5.0, permission_retries: int = 2,
                  spawn: Callable = _spawn, run: Callable = subprocess.run,
                  on_audio: Optional[Callable[[str, str, bytes], None]] = None, log=None,
-                 on_device_change: Optional[Callable[[str, str, float, int], None]] = None):
+                 on_device_change: Optional[Callable[[str, str, float, int], None]] = None,
+                 keep_mic: Optional[Callable[[str], bool]] = None):
+        self.keep_mic = keep_mic
+        self.mic_check_errors: Dict[str, int] = {}        # meeting -> failed keep_mic calls
         self.audio_dir = audio_dir
         self.on_audio = on_audio
         self.on_device_change = on_device_change
@@ -250,6 +257,8 @@ class MacCapture:
             w = EncryptedAudioWriter(path, self.keystore.get_or_create(), s.meeting_id,
                                      source, s.segment)
             s.writers[source] = w
+        if source == "microphone" and not self._mic_kept(s.meeting_id):
+            pcm = bytes(len(pcm))
         w.write(pcm)
         if self.on_audio is not None:
             try:
@@ -260,6 +269,19 @@ class MacCapture:
                 if n == 1 or n % 100 == 0:          # logged, not once per 100 ms chunk
                     print("[MeetingMind capture] audio listener failed (%d so far) for %s: "
                           "%s: %s" % (n, s.meeting_id, type(e).__name__, e), file=self.log)
+
+    def _mic_kept(self, meeting_id: str) -> bool:
+        if self.keep_mic is None:
+            return True
+        try:
+            return self.keep_mic(meeting_id) is True
+        except Exception as e:          # cannot tell means not kept; the recording goes on
+            n = self.mic_check_errors.get(meeting_id, 0) + 1
+            self.mic_check_errors[meeting_id] = n
+            if n == 1 or n % 100 == 0:
+                print("[MeetingMind capture] mute check failed (%d so far) for %s, microphone "
+                      "not kept: %s" % (n, meeting_id, type(e).__name__), file=self.log)
+            return False
 
     def _wait_for(self, s: _Session, statuses: Sequence[str], timeout_s: float) -> bool:
         deadline = time.monotonic() + timeout_s
