@@ -1,11 +1,17 @@
-# STORY-L08 — Mute once, in Discord, and my mic is not kept
+# STORY-L08 — When I am muted, I am not recorded
 
-As someone on a Discord call, I want MeetingMind to stop keeping my microphone when I mute or deafen in Discord, so that what I say while muted is never recorded and I only have one button to remember.
+As someone on a call, I want MeetingMind to stop keeping my microphone when I mute in the call app, so that what I say while muted is never recorded and I only have one button to remember.
 
 **Release:** r1 · Real-Time Transcription
 **Owner:** User
 **Local story:** lives only in this repo, not in `.colaberry/plan.json` or `progress.json`.
 **Status:** approved 2026-12-28, not built.
+
+## The rule, for every app
+
+My microphone is kept only when MeetingMind can confirm I am not muted. In an app it cannot read yet, my mic is not kept at all, and call audio still records.
+
+Order of support: Discord (this story), then Zoom, then Google Meet. Each app is tested before it counts as supported.
 
 ## What was tested (2026-12-28)
 
@@ -28,7 +34,7 @@ Knowing what happened
 
 - [ ] Given a Discord call is being captured, when I look at the menu bar, then it shows whether my microphone is being kept
 - [ ] Given the microphone stops or starts being kept, when it happens, then the audit log has one line with the time and reason, and no transcript text
-- [ ] Given a call that is not in Discord, when it is captured, then the microphone is handled as it is today
+- [ ] Given a call in an app MeetingMind cannot read yet, when it is captured, then microphone audio is not kept, call audio keeps recording, and a private warning is shown once
 
 Sign-in
 
@@ -38,11 +44,12 @@ Sign-in
 
 - "Not kept" means silence is saved in place of the mic audio, so the two sides stay lined up.
 - A Discord call is one recorded with platform `discord` (the default for `record`).
-- Following Discord is off until you set it up once; without setup, recording works as today.
+- Until Discord is set up, a Discord call is treated like any app that cannot be read.
+- `record --mic-only` (a meeting in the room, no call app) keeps the mic as today: there is no mute button to follow.
 - A change takes effect within 1 second.
 
 ## Limits
 
-- Discord only. Zoom and Google Meet would be later stories.
+- Only Discord is read in this story. Until Zoom and Google Meet are supported, my side is missing from those calls.
 - Discord limits this permission to the app owner's testers (up to 50) unless Discord approves the app.
 - Mute done elsewhere (a headset button that Discord does not see, or the Mac's input volume) is not followed.
