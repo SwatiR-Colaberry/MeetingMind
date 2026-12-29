@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1",
+  "projectId": "de163468-2d6a-4a66-8062-5cb28f9a7f2f",
+  "storyId": "STORY-L08",
+  "projectTruthBaseRevision": 1,
+  "observedAt": "2026-12-29T13:30:19Z",
+  "sourceCommitSha": "5e80cf113597c3ee287c4024165071ef091250ae",
+  "factProposals": [
+    {
+      "dimension": "functionality",
+      "value": "In a Discord call the microphone is kept only while Discord says it is neither muted nor deafened; otherwise silence is saved and call audio goes on.",
+      "evidence": "meetingmind/discord_mute.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "In any other app the microphone is not kept; this is logged, shown in the menu and warned once per meeting.",
+      "evidence": "meetingmind/mic_status.py"
+    },
+    {
+      "dimension": "functionality",
+      "value": "The Discord client secret and sign-in are held in the macOS Keychain.",
+      "evidence": "meetingmind/discord_auth.py"
+    }
+  ],
+  "decisions": [
+    {
+      "statement": "Follow the app's own mute button; no second button.",
+      "rationale": "One button to remember.",
+      "evidence": "docs/decisions/STORY-L08-mute.md"
+    },
+    {
+      "statement": "Unreadable mute state means the microphone is not kept.",
+      "rationale": "Recording while muted is worse than losing a sentence.",
+      "evidence": "docs/decisions/STORY-L08-mute.md"
+    },
+    {
+      "statement": "Read Discord through its local interface.",
+      "rationale": "The Accessibility route failed with error -25211.",
+      "evidence": "docs/decisions/STORY-L08-mute.md"
+    },
+    {
+      "statement": "Save silence in place of the mic.",
+      "rationale": "Both sides stay lined up.",
+      "evidence": "docs/decisions/STORY-L08-mute.md"
+    },
+    {
+      "statement": "The watcher has no Discord reader.",
+      "rationale": "Discord is never detected automatically.",
+      "evidence": "docs/decisions/STORY-L08-mute.md"
+    }
+  ],
+  "limitations": [
+    {
+      "statement": "Only Discord is read; in Zoom, Meet and other apps the user's side is missing.",
+      "evidence": "docs/stories/STORY-L08.md"
+    },
+    {
+      "statement": "Refused or expired sign-in and two calls at once are checked only by tests.",
+      "evidence": "docs/stories/STORY-L08.md"
+    },
+    {
+      "statement": "How fast a mute takes effect has not been measured.",
+      "evidence": "docs/decisions/STORY-L08-mute.md"
+    }
+  ]
+}
