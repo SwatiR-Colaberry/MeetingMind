@@ -52,10 +52,9 @@ class MicStatus:
         self.monotonic = monotonic
         self.log = log or sys.stderr
         self._lock = threading.Lock()
-        self._changes = deque()         # (meeting_id, kept, reason, at) not yet audited
+        self._changes = deque()         # [meeting_id, kept, reason, at, monotonic] to audit
         self._last = {}                 # meeting_id -> kept, as last answered
-        self._latest = None             # (meeting_id, kept, reason, monotonic)
-        self._unreadable_since = None
+        self._calls = {}                # meeting_id -> (kept, reason, heard, unreadable since)
         self._warned = set()
         self._written = None            # (kept, monotonic) of the last file write
         self._failed = None             # the last failure printed, so it is printed once
@@ -72,12 +71,17 @@ class MicStatus:
         with self._lock:
             if self._last.get(meeting_id) is not kept:
                 self._last[meeting_id] = kept
-                self._changes.append((meeting_id, kept, reason, format_ts(self.clock.now())))
-            if kept or reason == discord_mute.MUTED:
-                self._unreadable_since = None
-            elif self._unreadable_since is None:
-                self._unreadable_since = now
-            self._latest = (meeting_id, kept, reason, now)
+                self._changes.append([meeting_id, kept, reason,
+                                      format_ts(self.clock.now()), now])
+            elif not kept and reason != discord_mute.NOT_READ:
+                for change in self._changes:    # a line still waiting learns its reason
+                    if change[0] == meeting_id and change[2] == discord_mute.NOT_READ:
+                        change[2] = reason
+            since = None
+            if not kept and reason != discord_mute.MUTED:
+                since = self._calls.get(meeting_id, (None,) * 4)[3]
+                since = now if since is None else since
+            self._calls[meeting_id] = (kept, reason, now, since)
         return kept
 
     def start(self) -> None:
@@ -100,7 +104,7 @@ class MicStatus:
                 try:
                     if store is None:
                         store = self.store_factory()
-                    self.publish(store)
+                    self.publish(store, final=stopping)
                     self._failed = None
                 except Exception as e:      # tried again next round; capture is not affected
                     self._report("microphone status not saved: %s: %s" % (type(e).__name__, e))
@@ -111,46 +115,61 @@ class MicStatus:
                 store.close()
             self._remove()
 
-    def publish(self, store) -> None:
+    def publish(self, store, final: bool = False) -> None:
         """One round: audit the changes, warn if due, write the status file."""
-        while True:
-            with self._lock:
-                if not self._changes:
-                    break
-                meeting_id, kept, reason, at = self._changes[0]
-            status = "ok" if kept or reason == discord_mute.MUTED else "blocked"
-            store.audit(EVENT, status, meeting_id, {"kept": kept, "reason": reason, "at": at})
-            with self._lock:
-                self._changes.popleft()         # only once it is in the audit trail
+        self._audit(store, final)
         now = self.monotonic()
         with self._lock:
-            latest, since = self._latest, self._unreadable_since
-        if latest is None:
+            calls = dict(self._calls)
+        if not calls:
             return
-        meeting_id, kept, reason, heard = latest
-        if now - heard > self.quiet_after_s:
-            if (store.meeting(meeting_id) or {}).get("ended_at"):
-                self._forget(meeting_id)        # the watcher goes on; its call is over
-                return
-            kept = None
-        elif since is not None and now - since >= self.warn_after_s \
-                and meeting_id not in self._warned:
-            self.alerts_factory(store).show(meeting_id, "mic_not_kept", WARNING % reason)
-            self._warned.add(meeting_id)
+        arriving = []
+        for meeting_id, (kept, reason, heard, since) in calls.items():
+            if now - heard > self.quiet_after_s:
+                if (store.meeting(meeting_id) or {}).get("ended_at"):
+                    self._forget(meeting_id, heard)     # the watcher goes on; its call is over
+                continue
+            arriving.append(kept)
+            if since is not None and now - since >= self.warn_after_s \
+                    and meeting_id not in self._warned:
+                self.alerts_factory(store).show(meeting_id, "mic_not_kept", WARNING % reason)
+                self._warned.add(meeting_id)
+        with self._lock:
+            none_left = not self._calls
+        if none_left:
+            self._written = None
+            self._remove()
+            return
+        kept = any(arriving) if arriving else None
         if (self._written is None or self._written[0] is not kept
                 or now - self._written[1] >= self.write_every_s):
             self._write({"kept": kept, "written_at": format_ts(self.clock.now()),
                          "pid": os.getpid()})
             self._written = (kept, now)
 
-    def _forget(self, meeting_id: str) -> None:
+    def _audit(self, store, final: bool) -> None:
+        """Add the waiting changes to the audit trail, oldest first. A line that only says
+        "not read yet" is held a moment, so it can give the real reason."""
+        while True:
+            with self._lock:
+                if not self._changes:
+                    return
+                meeting_id, kept, reason, at, noted = self._changes[0]
+                replaced = any(c[0] == meeting_id for c in list(self._changes)[1:])
+            if (reason == discord_mute.NOT_READ and not final and not replaced
+                    and self.monotonic() - noted < self.warn_after_s):
+                return
+            status = "ok" if kept or reason == discord_mute.MUTED else "blocked"
+            store.audit(EVENT, status, meeting_id, {"kept": kept, "reason": reason, "at": at})
+            with self._lock:
+                self._changes.popleft()         # only once it is in the audit trail
+
+    def _forget(self, meeting_id: str, heard: float) -> None:
         with self._lock:
-            if self._latest is None or self._latest[0] != meeting_id:
-                return                  # another call's audio has arrived meanwhile
-            self._latest = self._unreadable_since = None
+            if self._calls.get(meeting_id, (None,) * 4)[2] != heard:
+                return                  # its audio has arrived again meanwhile
+            del self._calls[meeting_id]
             self._last.pop(meeting_id, None)
-        self._written = None
-        self._remove()
 
     def _on_file(self):
         """What mic.json says now, or {} when there is none or it cannot be read."""

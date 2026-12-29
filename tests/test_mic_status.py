@@ -127,6 +127,35 @@ class MicStatusTest(unittest.TestCase):
         self.chunk((False, MUTED))
         self.assertIs(self.shown(), False)
 
+    def test_two_calls_at_once_are_each_warned(self):
+        other = self.store.detect_meeting("zoom", "c2")[0]["id"]
+        self.answer = (False, mic_status.UNSUPPORTED)
+        for _ in range(4):
+            self.mic.keep_mic(self.meeting)
+            self.mic.keep_mic(other)            # always the last one heard
+            self.mic.publish(self.store)
+            self.now += 2
+        self.assertEqual(len(self.warnings()), 2)
+
+    def test_the_first_line_gives_the_real_reason(self):
+        self.chunk((False, "not read yet"))
+        self.assertEqual(self.changes(), [])        # waiting to learn why
+        self.now += 1
+        self.chunk((False, MUTED))
+        self.assertEqual(self.changes(), [(False, MUTED, "ok")])
+
+    def test_a_reason_that_never_arrives_is_still_logged(self):
+        self.chunk((False, "not read yet"))
+        self.now += 4
+        self.mic.publish(self.store)
+        self.assertEqual(self.changes(), [(False, "not read yet", "blocked")])
+
+    def test_stopping_logs_a_line_still_waiting(self):
+        self.answer = (False, "not read yet")
+        self.mic.keep_mic(self.meeting)
+        self.mic.publish(self.store, final=True)
+        self.assertEqual(len(self.changes()), 1)
+
     def test_being_muted_never_warns(self):
         for _ in range(5):
             self.chunk((False, MUTED))

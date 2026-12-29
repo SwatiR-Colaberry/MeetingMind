@@ -21,6 +21,7 @@ from typing import Callable, Optional
 HANDSHAKE, FRAME, CLOSE, PING, PONG = range(5)
 MAX_MESSAGE = 1 << 20
 MUTED = "muted or deafened in Discord"       # a normal state, not a failure to read
+NOT_READ = "not read yet"                     # just started: the real reason follows
 
 
 class Unavailable(Exception):
@@ -45,13 +46,13 @@ class DiscordMute:
         self._thread = None
         self._muted = None            # True / False, or None for "cannot tell"
         self._heard_at = 0.0
-        self._reason = "not read yet"
+        self._reason = NOT_READ
 
     def start(self) -> None:
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop = threading.Event()
-        self._unknown("not read yet")
+        self._unknown(NOT_READ)
         self._thread = threading.Thread(target=self._run, args=(self._stop,), daemon=True,
                                         name="mm-discord-mute")
         self._thread.start()
