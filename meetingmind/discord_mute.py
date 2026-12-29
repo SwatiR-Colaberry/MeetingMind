@@ -20,6 +20,7 @@ from typing import Callable, Optional
 
 HANDSHAKE, FRAME, CLOSE, PING, PONG = range(5)
 MAX_MESSAGE = 1 << 20
+MUTED = "muted or deafened in Discord"       # a normal state, not a failure to read
 
 
 class Unavailable(Exception):
@@ -72,7 +73,7 @@ class DiscordMute:
             if time.monotonic() - self._heard_at > self.stale_after_s:
                 return False, "Discord has stopped answering"
             if self._muted:
-                return False, "muted or deafened in Discord"
+                return False, MUTED
             return True, "not muted in Discord"
 
     def _unknown(self, reason: str) -> None:

@@ -234,6 +234,27 @@ func parseIndicator(_ data: Data) -> (state: String, writtenAt: Date, callsOnMic
     return (state, at, obj["calls_using_mic"] as? [String])
 }
 
+// ---- the microphone (STORY-L08) -------------------------------------------------------------
+//
+// The recorder writes <data dir>/mic.json about once a second: {"kept", "written_at", "pid"}.
+// While recording, the status line adds what it says. No file: nothing to add (only my voice).
+// A file that is old, unreadable or says null shows "mic unknown", never "kept". A file left
+// by a process that is gone is ignored.
+
+let micPath = dataDir + "/mic.json"
+
+func readMic(now: Date = Date()) -> String? {
+    if !FileManager.default.fileExists(atPath: micPath) { return nil }
+    guard let data = FileManager.default.contents(atPath: micPath),
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return "mic unknown" }
+    if let pid = obj["pid"] as? Int, kill(pid_t(pid), 0) != 0, errno == ESRCH { return nil }
+    guard let kept = obj["kept"] as? Bool, let written = obj["written_at"] as? String,
+          let at = parseUTC(written), abs(now.timeIntervalSince(at)) <= INDICATOR_STALE_S
+    else { return "mic unknown" }
+    return kept ? "mic kept" : "mic not kept"
+}
+
 // ---- notifications (STORY-003) -------------------------------------------------------------
 //
 // Python queues each notification as one JSON file in <data dir>/notifications/outbox/
@@ -271,6 +292,7 @@ let NOTE_TITLES = [
     "late_joiner": "Someone joined after the consent notice",
     "recorded_elsewhere": "Recorded from a terminal",
     "pause_reminder": "Still paused",
+    "mic_not_kept": "Your microphone is not recorded",
     "resume_failed": "Recording did not resume",
 ]
 
@@ -472,6 +494,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
     let privateAlert = PrivateAlert()
     var askingPermission = false
     var indicatorState: String? = nil                   // nil: this watcher has not reported yet
+    var micShown: String? = nil                         // STORY-L08, only while recording
     var watcherStartedAt: Date?
     var shownSymbol: String?
     let badge = StateBadge()
@@ -1072,6 +1095,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
                 $0.isEmpty ? "none" : $0.joined(separator: ", ") } ?? "unknown"))
             refreshRecordItems()
         }
+        let mic = state == "recording" ? readMic(now: now) : nil
+        if mic != micShown {
+            micShown = mic
+            log("microphone: \(mic ?? "nothing shown")")
+            if state == indicatorState { showWatchingState() }
+        }
         if state != indicatorState {
             indicatorState = state
             log("indicator shown: \(state ?? "none yet")" + (why.isEmpty ? "" : " (\(why))"))
@@ -1111,7 +1140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate,
         if let s = indicatorState, s != "off", let look = INDICATOR_LOOK[s] {
             // Activity wins over the permissions line: a live recording is never hidden.
             setIcon(look)
-            setStatus(look.text)
+            setStatus(look.text + (s == "recording" ? micShown.map { " · " + $0 } ?? "" : ""))
             return
         }
         if missingPerms == nil {

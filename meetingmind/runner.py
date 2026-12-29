@@ -44,6 +44,7 @@ from .mac_capture import MacCapture
 from .live_session import TranscribingCapture, default_factory
 from .notify import Notifier, outbox_dir
 from . import (audio_enhance, autostart, data_processing, delete_meeting, diarizer_setup,
+               mic_status,
                discord_auth, discord_mute, key_reminder, manual_record, post_meeting, review_server, transcript,
                transcription_settings, user_requests)
 from .store import PLATFORMS, Store
@@ -418,6 +419,14 @@ def cmd_record(a) -> int:
     os.makedirs(a.data_dir, mode=0o700, exist_ok=True)
     mac = _capture(a.data_dir, a.helper)
     mac.keep_mic, follower = _mute_rule(a.platform, a.mic_only)
+    mic = None
+    if mac.keep_mic is not None:            # STORY-L08: show and log what is done with the mic
+        mic = mic_status.MicStatus(
+            a.data_dir,
+            follower.state if follower else lambda: (False, mic_status.UNSUPPORTED),
+            lambda: Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock()),
+            lambda store: Notifier(store, outbox_dir(a.data_dir)))
+        mac.keep_mic = mic.keep_mic
     capture = _with_transcription(mac, a.data_dir)
     print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
           file=sys.stderr)
@@ -431,6 +440,8 @@ def cmd_record(a) -> int:
     try:
         if follower is not None:
             follower.start()
+        if mic is not None:
+            mic.start()
         ended = manual_record.record(store, capture, stop,
                                      sources=manual_record.sources_for(a.mic_only),
                                      platform=a.platform, label=a.label,
@@ -440,6 +451,8 @@ def cmd_record(a) -> int:
         print("[MeetingMind] NOT RECORDING: %s" % e, file=sys.stderr)
         return 1
     finally:
+        if mic is not None:
+            mic.stop()                      # before the reader, so "stopped" is not logged
         if follower is not None:
             follower.stop()
         capture.close()                     # wait for the transcript to be saved

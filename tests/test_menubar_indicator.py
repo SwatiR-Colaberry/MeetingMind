@@ -62,6 +62,30 @@ class MenuBarIndicatorTest(unittest.TestCase):
 
     # The waveform always stays; each activity state adds a small marker to its left.
 
+    def write_mic(self, kept, seconds_ago=0.0, pid=None):
+        tmp = os.path.join(self.data, "mic.json.tmp")
+        with open(tmp, "w") as f:
+            json.dump({"kept": kept, "written_at": stamp(seconds_ago),
+                       "pid": pid or os.getpid()}, f)
+        os.replace(tmp, os.path.join(self.data, "mic.json"))
+
+    def test_recording_says_whether_the_microphone_is_kept(self):
+        # STORY-L08
+        self.started()
+        self.write("recording")
+        self.write_mic(True)
+        self.shows("status: ● Recording · mic kept")
+        self.write_mic(False)
+        self.shows("status: ● Recording · mic not kept")
+
+    def test_an_old_microphone_report_never_says_kept(self):
+        # STORY-L08, failure path: the recorder stopped reporting.
+        self.started()
+        self.write_mic(True, seconds_ago=60)
+        self.write("recording")
+        self.shows("status: ● Recording · mic unknown")
+        self.assertNotIn("mic kept", self.log_text())
+
     def test_recording_shows_a_red_dot_beside_the_waveform(self):
         self.started()
         self.write("recording")
