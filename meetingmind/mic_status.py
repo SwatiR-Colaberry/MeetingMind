@@ -8,6 +8,9 @@ second thread does the rest:
 - `<data dir>/mic.json`, rewritten about once a second, which the menu-bar app shows:
   {"kept": true | false | null, "written_at", "pid"}; null means no mic audio is arriving;
 - one private warning per meeting when the mute state cannot be read (muted is not a warning).
+
+The watcher and a `record` command can run at once and share mic.json. The one that says more
+wins (kept, then not kept, then nothing arriving), so a mic being kept is never hidden.
 """
 import json
 import os
@@ -25,6 +28,7 @@ EVENT = "mic.changed"
 UNSUPPORTED = "MeetingMind cannot read this app's mute button"
 CHECK_FAILED = "the mute check failed"
 WARNING = ("Your microphone is not being recorded: %s. Call audio is still recorded.")
+RANK = {None: 0, False: 1, True: 2}          # which of two writers of mic.json is shown
 
 
 def status_path(data_dir: str) -> str:
@@ -105,12 +109,7 @@ class MicStatus:
         finally:
             if store is not None:
                 store.close()
-            try:
-                os.remove(self.path)
-            except FileNotFoundError:
-                pass
-            except OSError as e:
-                self._report("could not remove %s: %s" % (self.path, e))
+            self._remove()
 
     def publish(self, store) -> None:
         """One round: audit the changes, warn if due, write the status file."""
@@ -130,6 +129,9 @@ class MicStatus:
             return
         meeting_id, kept, reason, heard = latest
         if now - heard > self.quiet_after_s:
+            if (store.meeting(meeting_id) or {}).get("ended_at"):
+                self._forget(meeting_id)        # the watcher goes on; its call is over
+                return
             kept = None
         elif since is not None and now - since >= self.warn_after_s \
                 and meeting_id not in self._warned:
@@ -141,8 +143,53 @@ class MicStatus:
                          "pid": os.getpid()})
             self._written = (kept, now)
 
+    def _forget(self, meeting_id: str) -> None:
+        with self._lock:
+            if self._latest is None or self._latest[0] != meeting_id:
+                return                  # another call's audio has arrived meanwhile
+            self._latest = self._unreadable_since = None
+            self._last.pop(meeting_id, None)
+        self._written = None
+        self._remove()
+
+    def _on_file(self):
+        """What mic.json says now, or {} when there is none or it cannot be read."""
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError) as e:
+            self._report("could not read %s: %s" % (self.path, e))
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _remove(self) -> None:
+        """Take the status file away, unless another process wrote it."""
+        if self._on_file().get("pid", os.getpid()) != os.getpid():
+            return
+        try:
+            os.remove(self.path)
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            self._report("could not remove %s: %s" % (self.path, e))
+
+    def _outranked(self, kept) -> bool:
+        """Is another live process saying more than we would?"""
+        other = self._on_file()
+        if other.get("pid", os.getpid()) == os.getpid():
+            return False
+        try:
+            age = time.time() - os.path.getmtime(self.path)
+        except OSError:
+            return False                # gone since it was read
+        return age <= self.quiet_after_s and RANK.get(other.get("kept"), 0) > RANK[kept]
+
     def _write(self, data) -> None:
-        tmp = self.path + ".tmp"
+        if self._outranked(data["kept"]):
+            return
+        tmp = "%s.%d.tmp" % (self.path, os.getpid())
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f)
         os.replace(tmp, self.path)

@@ -95,6 +95,38 @@ class MicStatusTest(unittest.TestCase):
         self.mic.publish(self.store)
         self.assertEqual([c[0] for c in self.changes()], [True, False, True])
 
+    def other_writer(self, kept):
+        with open(mic_status.status_path(self.data), "w") as f:
+            json.dump({"kept": kept, "written_at": "x", "pid": os.getpid() + 1}, f)
+
+    def test_an_ended_call_stops_writing_the_file(self):
+        self.chunk((False, mic_status.UNSUPPORTED))
+        self.store.end_meeting(self.meeting, "call ended")
+        self.now += 4
+        self.mic.publish(self.store)
+        self.assertFalse(os.path.exists(mic_status.status_path(self.data)))
+        self.now += 4
+        self.mic.publish(self.store)
+        self.assertFalse(os.path.exists(mic_status.status_path(self.data)))
+
+    def test_a_kept_mic_elsewhere_is_not_hidden(self):
+        self.other_writer(True)
+        self.chunk((False, mic_status.UNSUPPORTED))
+        self.assertIs(self.shown(), True)
+        self.mic._remove()                      # not ours to take away
+        self.assertIs(self.shown(), True)
+
+    def test_a_kept_mic_here_replaces_the_other_answer(self):
+        self.other_writer(False)
+        self.chunk()
+        self.assertIs(self.shown(), True)
+
+    def test_an_answer_left_long_ago_is_replaced(self):
+        self.other_writer(True)
+        os.utime(mic_status.status_path(self.data), (1, 1))
+        self.chunk((False, MUTED))
+        self.assertIs(self.shown(), False)
+
     def test_being_muted_never_warns(self):
         for _ in range(5):
             self.chunk((False, MUTED))
@@ -188,6 +220,39 @@ class RecordCommandTest(unittest.TestCase):
             detail = store.entries(event=mic_status.EVENT)[0]["detail"]
             self.assertEqual((detail["kept"], detail["reason"]), (False, mic_status.UNSUPPORTED))
             self.assertFalse(os.path.exists(mic_status.status_path(data)))
+
+
+class WatcherTest(unittest.TestCase):
+    def test_a_detected_call_is_not_kept_logged_and_warned(self):
+        with tempfile.TemporaryDirectory() as data:
+            mac, answers = mock.Mock(), []
+
+            def run_loop(engine, capture, store, *args, **kw):
+                meeting = store.detect_meeting("zoom", "c1")[0]["id"]
+                answers.append(mac.keep_mic(meeting))
+                time.sleep(3.6)                 # past the wait before a warning
+                answers.append(mac.keep_mic(meeting))
+                time.sleep(0.5)
+
+            a = mock.Mock(data_dir=data, helper=None, startup="manual", parent_pid=None,
+                          interval=1)
+            out = io.StringIO()
+            with mock.patch.object(runner, "_capture", return_value=mac), \
+                    mock.patch.object(runner, "_with_transcription") as wrap, \
+                    mock.patch.object(runner, "key_reminder"), \
+                    mock.patch.object(runner, "choose_detector"), \
+                    mock.patch.object(runner, "post_meeting_worker"), \
+                    mock.patch.object(runner, "run_loop", run_loop), \
+                    mock.patch.object(runner.signal, "signal"), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                wrap.return_value.permissions.return_value = {}
+                self.assertEqual(runner.cmd_run(a), 0)
+            self.assertEqual(answers, [False, False])
+            store = Store(os.path.join(data, "meetingmind.db"), SystemClock())
+            self.addCleanup(store.close)
+            lines = store.entries(event=mic_status.EVENT)
+            self.assertEqual([e["detail"]["reason"] for e in lines], [mic_status.UNSUPPORTED])
+            self.assertEqual(len(os.listdir(outbox_dir(data))), 1)
 
 
 if __name__ == "__main__":

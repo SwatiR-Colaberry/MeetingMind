@@ -177,13 +177,20 @@ def _mute_rule(platform: str, mic_only: bool):
     return (lambda meeting_id: follower.keep_mic()), follower
 
 
+def _mic_status(data_dir: str, state) -> mic_status.MicStatus:
+    return mic_status.MicStatus(
+        data_dir, state,
+        lambda: Store(os.path.join(data_dir, "meetingmind.db"), SystemClock()),
+        lambda store: Notifier(store, outbox_dir(data_dir)))
+
+
 def _capture(data_dir: str, helper: Optional[str]) -> MacCapture:
     if sys.platform != "darwin":
         raise SystemExit("Only macOS capture exists so far (docs/decisions/STORY-001-mac-capture.md).")
     on_device_change = functools.partial(       # STORY-011: the watcher and "record" alike
         record_switch, lambda: Store(os.path.join(data_dir, "meetingmind.db"), SystemClock()),
         outbox=outbox_dir(data_dir))
-    # Not kept unless cmd_record says otherwise: detected calls are apps we cannot read.
+    # Not kept unless the command says otherwise.
     return MacCapture(os.path.join(data_dir, "audio"), KeyringKeyStore(), helper=helper,
                       on_device_change=on_device_change, keep_mic=_mic_not_kept)
 
@@ -324,10 +331,15 @@ def cmd_run(a) -> int:
     store = Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock())
     capture = None
     worker = None
+    mic = None
     try:
         # First, so a start that fails later (Keychain, permissions) is still on record.
         log_startup(store, a.startup)
         mac = _capture(a.data_dir, a.helper)
+        # STORY-L08: a detected call is an app we cannot read (Discord is never detected, see
+        # Settings.excluded_apps): the mic is not kept, and that is logged, shown and warned.
+        mic = _mic_status(a.data_dir, lambda: (False, mic_status.UNSUPPORTED))
+        mac.keep_mic = mic.keep_mic
         capture = _with_transcription(mac, a.data_dir)
         print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
               file=sys.stderr)
@@ -353,6 +365,7 @@ def cmd_run(a) -> int:
               file=sys.stderr)
         indicator = Indicator(store, indicator_path(a.data_dir))
         worker = post_meeting_worker(a.data_dir, capture)
+        mic.start()
         devices = DeviceLog(store, mac.list_devices)                    # STORY-011
 
         def before_tick() -> None:
@@ -371,6 +384,8 @@ def cmd_run(a) -> int:
             worker.stop()
         if capture is not None:
             capture.close()                 # wait for the last transcripts to be saved
+        if mic is not None:
+            mic.stop()                      # after capture, so every change is audited
         store.close()
     return 0
 
@@ -421,11 +436,9 @@ def cmd_record(a) -> int:
     mac.keep_mic, follower = _mute_rule(a.platform, a.mic_only)
     mic = None
     if mac.keep_mic is not None:            # STORY-L08: show and log what is done with the mic
-        mic = mic_status.MicStatus(
+        mic = _mic_status(
             a.data_dir,
-            follower.state if follower else lambda: (False, mic_status.UNSUPPORTED),
-            lambda: Store(os.path.join(a.data_dir, "meetingmind.db"), SystemClock()),
-            lambda store: Notifier(store, outbox_dir(a.data_dir)))
+            follower.state if follower else lambda: (False, mic_status.UNSUPPORTED))
         mac.keep_mic = mic.keep_mic
     capture = _with_transcription(mac, a.data_dir)
     print("[MeetingMind] reading the audio key (macOS may ask to allow Keychain access)",
