@@ -4,7 +4,7 @@
       <p>The kind of thing an interviewer actually asks, grouped by the story that raised it, in build order. Closed by default: answer it yourself first, then open it and check. Each states the choice, the tradeoff, and where it would break.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sL06">L06</button><button type="button" class="jump" data-target="architecture-s010">010</button><button type="button" class="jump" data-target="architecture-s011">011</button><button type="button" class="jump new" data-target="architecture-s012">012</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="architecture-s000">000</button><button type="button" class="jump" data-target="architecture-s900">900</button><button type="button" class="jump" data-target="architecture-s059">059</button><button type="button" class="jump" data-target="architecture-s001">001</button><button type="button" class="jump" data-target="architecture-s002">002</button><button type="button" class="jump" data-target="architecture-s003">003</button><button type="button" class="jump" data-target="architecture-s004">004</button><button type="button" class="jump" data-target="architecture-s005">005</button><button type="button" class="jump" data-target="architecture-s006">006</button><button type="button" class="jump" data-target="architecture-s007">007</button><button type="button" class="jump" data-target="architecture-s046">046</button><button type="button" class="jump" data-target="architecture-s008">008</button><button type="button" class="jump" data-target="architecture-sL01">L01</button><button type="button" class="jump" data-target="architecture-s009">009</button><button type="button" class="jump" data-target="architecture-sL03">L03</button><button type="button" class="jump" data-target="architecture-sL04">L04</button><button type="button" class="jump" data-target="architecture-sL02">L02</button><button type="button" class="jump" data-target="architecture-sL05">L05</button><button type="button" class="jump" data-target="architecture-sL06">L06</button><button type="button" class="jump" data-target="architecture-s010">010</button><button type="button" class="jump" data-target="architecture-s011">011</button><button type="button" class="jump" data-target="architecture-s012">012</button><button type="button" class="jump new" data-target="architecture-sL08">L08</button><button type="button" class="jump" data-target="architecture-sup">Supporting</button></div>
 
     <div class="group-head" id="architecture-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1801,7 +1801,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="architecture-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="architecture-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state">Closed 2026-12-24 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span></div>
@@ -1905,6 +1905,98 @@
           </div>
         </details>
       </div>
+    </div>
+
+    <div class="group-head" id="architecture-sL08"><span class="gh-id">STORY-L08</span><span class="gh-title">When I am muted, I am not recorded</span><span class="gh-state new">Newest &middot; closed 2026-12-29 &middot; 9/9 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>When I am muted, I am not recorded</h3><span class="story-id">STORY-L08</span></div>
+    <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker">128</span>
+            <span class="item-title">Should MeetingMind have its own mute button, or follow the app&#39;s?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Follow the app&#39;s.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A second button is one more thing to forget; following needs each app to be readable.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">The user&#39;s, 2026-12-28. <code class="path">docs/decisions/STORY-L08-mute.md</code></div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Only Discord is readable so far.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">129</span>
+            <span class="item-title">What if the mute state cannot be read?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">The mic is not kept.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">You may lose your own side of a call; the other choice records you while muted.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">The user&#39;s, 2026-12-28. <code class="path">docs/decisions/STORY-L08-mute.md</code></div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The warning is the only sign, so it must not be missed.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">130</span>
+            <span class="item-title">How is Discord&#39;s mute state read?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Through Discord&#39;s local interface.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">The macOS Accessibility route failed (error -25211).</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded after a test on this Mac. <code class="path">docs/decisions/STORY-L08-mute.md</code></div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Discord limits this to the app owner&#39;s testers, up to 50.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">131</span>
+            <span class="item-title">Remove muted audio, or save silence?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Save silence of the same length.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Removing it would put the two sides out of step.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in the decisions file. <code class="path">docs/decisions/STORY-L08-mute.md</code></div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">The files are no smaller.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">132</span>
+            <span class="item-title">Does the background watcher need to read Discord?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">No.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">Discord is never detected automatically, so a detected call is always an app that cannot be read.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Found while building, 2026-12-29. <code class="path">docs/decisions/STORY-L08-mute.md</code></div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">If Discord detection is turned on, this must be revisited.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker">133</span>
+            <span class="item-title">One log line per change of what, the answer or the reason?</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label">Answer</div><div class="field-value">Per start or stop of keeping the mic.</div>
+              <div class="field-label">The tradeoff</div><div class="field-value muted">A line per reason is noisier; the first line waits up to 3 s for a real reason.</div>
+              <div class="field-label">Decision</div><div class="field-value muted">Recorded in the decisions file, 2026-12-29. <code class="path">docs/decisions/STORY-L08-mute.md</code></div>
+              <div class="field-label">What I&#39;d flag if pushed</div><div class="field-value muted">Muted, then Discord quit, shows no second line.</div>
+            </div>
+          </div>
+        </details>
+    </div>
     </div>
 
     <div class="group-head" id="architecture-sup"><span class="gh-id">Supporting</span><span class="gh-title">Work that is not a story</span><span class="gh-state">Ongoing</span></div>

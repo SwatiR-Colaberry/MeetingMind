@@ -19,12 +19,12 @@
 
   <div class="hero-stats">
     <div class="stat-tile">
-      <div class="stat-value">82<span class="stat-of">/85</span></div>
+      <div class="stat-value">91<span class="stat-of">/94</span></div>
       <div class="stat-label">Acceptance checks claimed &middot; started stories</div>
     </div>
     <div class="stat-tile">
-      <div class="stat-value">903<span class="stat-of">/903</span></div>
-      <div class="stat-label">Tests passing &middot; node --test (68) + pytest (835)</div>
+      <div class="stat-value">955<span class="stat-of">/955</span></div>
+      <div class="stat-label">Tests passing &middot; node --test (68) + pytest (887)</div>
     </div>
     <div class="stat-tile">
       <div class="stat-value stat-word">r2 begun</div>
@@ -114,6 +114,10 @@
       <div class="stat-value">3<span class="stat-of">/3</span></div>
       <div class="stat-label">STORY-012 &middot; noise reduction &middot; closed 2026-12-24 &middot; repo claim, portal not checked yet</div>
     </div>
+    <div class="stat-tile">
+      <div class="stat-value">9<span class="stat-of">/9</span></div>
+      <div class="stat-label">STORY-L08 &middot; muted means not recorded &middot; closed 2026-12-29 &middot; local story, repo claim only</div>
+    </div>
   </div>
 
   <nav class="tabs" role="tablist" aria-label="View">
@@ -126,7 +130,9 @@
     <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false" aria-controls="panel-guide">Project guide</button>
   </nav>
 
-  <div class="live-note"><span><strong>Newest, 2026-12-24: STORY-012, replayed audio with less noise.</strong> Noise reduction is on by default and volume levelling can be turned on; the stored recording is never changed. <strong>Honest limits:</strong> playback only, not transcripts; small gain on a quiet real recording; muting inside a call app still does not stop your microphone being recorded.</span></div>
+  <div class="live-note"><span><strong>Newest, 2026-12-29: STORY-L08, when you are muted you are not recorded.</strong> In a Discord call your microphone is kept only while you are neither muted nor deafened; the menu and the log say which. <strong>Honest limits:</strong> only Discord is read, so in Zoom, Meet and other apps your side is left out.</span></div>
+
+  <div class="live-note"><span><strong>Earlier, 2026-12-24: STORY-012, replayed audio with less noise.</strong> Noise reduction is on by default and volume levelling can be turned on; the stored recording is never changed. <strong>Honest limits:</strong> playback only, not transcripts; small gain on a quiet real recording; muting inside a call app still does not stop your microphone being recorded.</span></div>
 
   <div class="live-note"><span><strong>Earlier, 2026-12-23: STORY-011, a device switch no longer passes silently.</strong> The app lists the audio devices, stays in the same meeting when you switch, marks the seconds lost and tells you once. <strong>Honest limits:</strong> tried on a wired USB headset only; Bluetooth is not tested.</span></div>
 
@@ -169,7 +175,7 @@
 
   <footer>
     <span>MeetingMind AI &middot; Build notes</span>
-    <a href="https://github.com/SwatiR-Colaberry/MeetingMind/commits/main" target="_blank" rel="noopener">View source &middot; commit 3d039ea (STORY-012: noise reduction, 2026-12-24), f15d577 and e745331 (STORY-011: audio devices, 2026-12-23), fffc45a, d764964 and b03444f (STORY-010: crash recovery, 2026-12-23), 689717b and 5f58018 (STORY-L06: ready first, voices after), d1ce11e, 5d796a8, 9a628c0 (2026-12-21 fixes), e0b5211 and 31ff84c (STORY-L05: backing up the key from the menu bar), 4aba1cd, 5faf6e2 and the fourteen before them (STORY-L02: telling the people on a call apart), f752753, 5967aa6 and d40bbe2 (STORY-L04: transcripts that end sentences), 691c6f3, 60c17e5, e94373c and 7fb52d0 (STORY-L03: backing up the key), 4883b2a and c547afd (STORY-009: encrypting transcripts), ce105b0, a3bdc50, e36e787, 7b6c805 and 61d2111 (STORY-L01: 20 s close, merge by code), 0fb5338 (STORY-L01: Google Meet label), 84ec570 (STORY-L01: telling calls apart), d8d9279, 28e44d2, 5cec2ed (STORY-008: the transcript after the call), 20d40ac, 7db6a7f, b167004 and 1ada207 (STORY-046: manual control of recording), af73db8, 2d7276b, 1777a0f and a9813fe (STORY-006: criterion 1, fixes from the first real meeting), 4fccf3f (STORY-007: transcript correction and replay), fbfe1f9 (STORY-006: real-time transcription), e13c2a6 (STORY-005: data processing transparency), 7e450b4 (STORY-004: activity indicator), 85a6a37 (STORY-003: notifications), 306d6c5 (STORY-002: menu bar and start at login), 3f813cf (STORY-001: detection by microphone use), 92bf776 (STORY-001: real macOS capture), d123d6b (STORY-001: detection close-out), 4ba16aa (STORY-059: the audit trail), 9e84bca and 2d0397c (STORY-900: calmer demo, gaps), f51519b (scenarios), 9625d7b (STORY-900: the connected demo), 7099b80 (STORY-000 close-out: fetch timeouts, no silent enrichment drop), eed51f9 (the /close-story skill and this page), 55379e0 (STORY-000: the Command Center), before it d1d2a36 (folder connected to Colaberry)</a>
+    <a href="https://github.com/SwatiR-Colaberry/MeetingMind/commits/main" target="_blank" rel="noopener">View source &middot; commit 5e80cf1 (STORY-L08: muted means not recorded, 2026-12-29), 3d039ea (STORY-012: noise reduction, 2026-12-24), f15d577 and e745331 (STORY-011: audio devices, 2026-12-23), fffc45a, d764964 and b03444f (STORY-010: crash recovery, 2026-12-23), 689717b and 5f58018 (STORY-L06: ready first, voices after), d1ce11e, 5d796a8, 9a628c0 (2026-12-21 fixes), e0b5211 and 31ff84c (STORY-L05: backing up the key from the menu bar), 4aba1cd, 5faf6e2 and the fourteen before them (STORY-L02: telling the people on a call apart), f752753, 5967aa6 and d40bbe2 (STORY-L04: transcripts that end sentences), 691c6f3, 60c17e5, e94373c and 7fb52d0 (STORY-L03: backing up the key), 4883b2a and c547afd (STORY-009: encrypting transcripts), ce105b0, a3bdc50, e36e787, 7b6c805 and 61d2111 (STORY-L01: 20 s close, merge by code), 0fb5338 (STORY-L01: Google Meet label), 84ec570 (STORY-L01: telling calls apart), d8d9279, 28e44d2, 5cec2ed (STORY-008: the transcript after the call), 20d40ac, 7db6a7f, b167004 and 1ada207 (STORY-046: manual control of recording), af73db8, 2d7276b, 1777a0f and a9813fe (STORY-006: criterion 1, fixes from the first real meeting), 4fccf3f (STORY-007: transcript correction and replay), fbfe1f9 (STORY-006: real-time transcription), e13c2a6 (STORY-005: data processing transparency), 7e450b4 (STORY-004: activity indicator), 85a6a37 (STORY-003: notifications), 306d6c5 (STORY-002: menu bar and start at login), 3f813cf (STORY-001: detection by microphone use), 92bf776 (STORY-001: real macOS capture), d123d6b (STORY-001: detection close-out), 4ba16aa (STORY-059: the audit trail), 9e84bca and 2d0397c (STORY-900: calmer demo, gaps), f51519b (scenarios), 9625d7b (STORY-900: the connected demo), 7099b80 (STORY-000 close-out: fetch timeouts, no silent enrichment drop), eed51f9 (the /close-story skill and this page), 55379e0 (STORY-000: the Command Center), before it d1d2a36 (folder connected to Colaberry)</a>
   </footer>
 
 </div>

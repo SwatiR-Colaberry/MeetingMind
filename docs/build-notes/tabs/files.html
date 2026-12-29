@@ -4,7 +4,7 @@
       <p>A short description next to each file, grouped by story, so you know what you're looking at when you open the repo.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sL04">L04</button><button type="button" class="jump" data-target="files-sL02">L02</button><button type="button" class="jump" data-target="files-sL05">L05</button><button type="button" class="jump" data-target="files-sL06">L06</button><button type="button" class="jump" data-target="files-s010">010</button><button type="button" class="jump" data-target="files-s011">011</button><button type="button" class="jump new" data-target="files-s012">012</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="files-s000">000</button><button type="button" class="jump" data-target="files-s900">900</button><button type="button" class="jump" data-target="files-s059">059</button><button type="button" class="jump" data-target="files-s001">001</button><button type="button" class="jump" data-target="files-s002">002</button><button type="button" class="jump" data-target="files-s003">003</button><button type="button" class="jump" data-target="files-s004">004</button><button type="button" class="jump" data-target="files-s005">005</button><button type="button" class="jump" data-target="files-s006">006</button><button type="button" class="jump" data-target="files-s007">007</button><button type="button" class="jump" data-target="files-s046">046</button><button type="button" class="jump" data-target="files-s008">008</button><button type="button" class="jump" data-target="files-sL01">L01</button><button type="button" class="jump" data-target="files-s009">009</button><button type="button" class="jump" data-target="files-sL03">L03</button><button type="button" class="jump" data-target="files-sL04">L04</button><button type="button" class="jump" data-target="files-sL02">L02</button><button type="button" class="jump" data-target="files-sL05">L05</button><button type="button" class="jump" data-target="files-sL06">L06</button><button type="button" class="jump" data-target="files-s010">010</button><button type="button" class="jump" data-target="files-s011">011</button><button type="button" class="jump" data-target="files-s012">012</button><button type="button" class="jump new" data-target="files-sL08">L08</button><button type="button" class="jump" data-target="files-sup">Supporting</button></div>
 
     <div class="group-head" id="files-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -485,7 +485,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="files-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="files-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state">Closed 2026-12-24 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span></div>
@@ -500,6 +500,25 @@
         <div class="filerow"><div class="fpath">scripts/demo_story012.py</div><div class="fdesc">New. The demo, on generated audio.</div></div>
         <div class="filerow"><div class="fpath">tests/test_audio_enhance.py, tests/test_review_server.py, tests/test_live_session.py, tests/review-page.test.mjs</div><div class="fdesc">One new test file and new tests in three.</div></div>
         <div class="filerow"><div class="fpath">docs/decisions/STORY-012-noise-reduction.md, docs/stories/STORY-012.md, .colaberry/enrichment/STORY-012.json</div><div class="fdesc">Decisions and measurements, ticked criteria, and the enrichment facts.</div></div>
+      </div>
+    </div>
+
+    <div class="group-head" id="files-sL08"><span class="gh-id">STORY-L08</span><span class="gh-title">When I am muted, I am not recorded</span><span class="gh-state new">Newest &middot; closed 2026-12-29 &middot; 9/9 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>When I am muted, I am not recorded</h3><span class="story-id">STORY-L08</span></div>
+      <div class="filetable">
+        <div class="filerow"><div class="fpath">meetingmind/discord_mute.py</div><div class="fdesc">New. Asks Discord whether you are muted or deafened.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/discord_auth.py</div><div class="fdesc">New. Signs in once and keeps the sign-in in the Keychain.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/mic_status.py</div><div class="fdesc">New. Logs, shows and warns what was done with the mic.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/mac_capture.py</div><div class="fdesc">Changed. Saves silence in place of the mic when told to.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/runner.py</div><div class="fdesc">Changed. Wires it into record and the watcher; discord-setup command.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/notify.py</div><div class="fdesc">Changed. The mic warning shows once per meeting.</div></div>
+        <div class="filerow"><div class="fpath">native/macos/menubar.swift</div><div class="fdesc">Changed. Asks Discord call, Other app or Only my voice; shows mic kept or not.</div></div>
+        <div class="filerow"><div class="fpath">meetingmind/data_processing.py, docs/DATA_PROCESSING.md</div><div class="fdesc">Changed. Lists the Discord sign-in as data that leaves this computer.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_discord_mute.py, tests/test_discord_auth.py, tests/test_mic_gate.py, tests/test_mic_status.py, tests/test_mute_rule.py</div><div class="fdesc">New test files.</div></div>
+        <div class="filerow"><div class="fpath">tests/test_data_processing.py, tests/test_menubar_indicator.py, tests/test_menubar_recording.py</div><div class="fdesc">Changed. New tests.</div></div>
+        <div class="filerow"><div class="fpath">docs/stories/STORY-L08.md, docs/STORIES.md, docs/decisions/STORY-L08-mute.md, .colaberry/enrichment/STORY-L08.json</div><div class="fdesc">The story, decisions and enrichment facts.</div></div>
       </div>
     </div>
 

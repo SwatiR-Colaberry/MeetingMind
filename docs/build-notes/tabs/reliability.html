@@ -4,7 +4,7 @@
       <p>For each piece: what breaks it, whether it retries and how, what happens once retries run out, and what is deliberately left unhandled.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sL01">L01</button><button type="button" class="jump" data-target="reliability-s009">009</button><button type="button" class="jump" data-target="reliability-sL03">L03</button><button type="button" class="jump" data-target="reliability-sL04">L04</button><button type="button" class="jump" data-target="reliability-sL02">L02</button><button type="button" class="jump" data-target="reliability-sL05">L05</button><button type="button" class="jump" data-target="reliability-sL06">L06</button><button type="button" class="jump" data-target="reliability-s010">010</button><button type="button" class="jump" data-target="reliability-s011">011</button><button type="button" class="jump new" data-target="reliability-s012">012</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="reliability-s000">000</button><button type="button" class="jump" data-target="reliability-s900">900</button><button type="button" class="jump" data-target="reliability-s059">059</button><button type="button" class="jump" data-target="reliability-s001">001</button><button type="button" class="jump" data-target="reliability-s002">002</button><button type="button" class="jump" data-target="reliability-s003">003</button><button type="button" class="jump" data-target="reliability-s004">004</button><button type="button" class="jump" data-target="reliability-s005">005</button><button type="button" class="jump" data-target="reliability-s006">006</button><button type="button" class="jump" data-target="reliability-s007">007</button><button type="button" class="jump" data-target="reliability-s046">046</button><button type="button" class="jump" data-target="reliability-s008">008</button><button type="button" class="jump" data-target="reliability-sL01">L01</button><button type="button" class="jump" data-target="reliability-s009">009</button><button type="button" class="jump" data-target="reliability-sL03">L03</button><button type="button" class="jump" data-target="reliability-sL04">L04</button><button type="button" class="jump" data-target="reliability-sL02">L02</button><button type="button" class="jump" data-target="reliability-sL05">L05</button><button type="button" class="jump" data-target="reliability-sL06">L06</button><button type="button" class="jump" data-target="reliability-s010">010</button><button type="button" class="jump" data-target="reliability-s011">011</button><button type="button" class="jump" data-target="reliability-s012">012</button><button type="button" class="jump new" data-target="reliability-sL08">L08</button><button type="button" class="jump" data-target="reliability-sup">Supporting</button></div>
 
     <div class="group-head" id="reliability-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -325,7 +325,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="reliability-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="reliability-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state">Closed 2026-12-24 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span></div>
@@ -334,7 +334,21 @@
           <div class="bc-label">Fails when</div><div class="bc-value">ffmpeg is missing, errors or hangs; its output is a different length or clipped; the settings file is damaged; part of the recording cannot be read.</div>
           <div class="bc-label">Retries</div><div class="bc-value">None: the same audio through the same filters gives the same answer. Timeout of at least 30 s.</div>
           <div class="bc-label">Recovery</div><div class="bc-value">The line plays as recorded, the page says so and the log gives the reason. A damaged settings file is not overwritten. A logging problem never stops a recording or a play.</div>
-          <div class="bc-label">Not handled</div><div class="bc-value">Noise that changes during a call; a recording with no pauses could have quiet speech dulled; exported WAV files are not cleaned; muting inside a call app does not stop the microphone being recorded.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Noise that changes during a call; a recording with no pauses could have quiet speech dulled; exported WAV files are not cleaned; muting inside a call app (followed for Discord since STORY-L08).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-head" id="reliability-sL08"><span class="gh-id">STORY-L08</span><span class="gh-title">When I am muted, I am not recorded</span><span class="gh-state new">Newest &middot; closed 2026-12-29 &middot; 9/9 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>When I am muted, I am not recorded</h3><span class="story-id">STORY-L08</span></div>
+      <div class="business-case infra">
+        <div class="bc-fields">
+          <div class="bc-label">Fails when</div><div class="bc-value">Discord is closed or stops answering; the sign-in is missing, refused or expired; the Keychain cannot be read; the app is not Discord.</div>
+          <div class="bc-label">Retries</div><div class="bc-value">Reconnects with growing waits, at most 30 s apart; each read has a 3 s timeout. Sign-in renewal: 10 s timeout, three tries.</div>
+          <div class="bc-label">Recovery</div><div class="bc-value">The mic is not kept, call audio goes on, one warning per meeting. It follows the mute button again in the same recording once it can be read.</div>
+          <div class="bc-label">Not handled</div><div class="bc-value">Other apps&#39; mute buttons; a headset or system mute Discord does not see; the menu cannot start a recording while no call app is using the microphone; a reason change while the mic stays not kept adds no log line.</div>
         </div>
       </div>
     </div>

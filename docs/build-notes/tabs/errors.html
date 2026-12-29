@@ -4,7 +4,7 @@
       <p>Every bug the close-out review finds, logged plainly with what happened, why it mattered and how it was fixed. A gap still open says so.</p>
     </div>
 
-    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump" data-target="errors-sL06">L06</button><button type="button" class="jump" data-target="errors-s010">010</button><button type="button" class="jump" data-target="errors-s011">011</button><button type="button" class="jump new" data-target="errors-s012">012</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
+    <div class="jumpbar"><span class="jb-label">Stories, in build order:</span><button type="button" class="jump" data-target="errors-s000">000</button><button type="button" class="jump" data-target="errors-s900">900</button><button type="button" class="jump" data-target="errors-s059">059</button><button type="button" class="jump" data-target="errors-s001">001</button><button type="button" class="jump" data-target="errors-s002">002</button><button type="button" class="jump" data-target="errors-s003">003</button><button type="button" class="jump" data-target="errors-s004">004</button><button type="button" class="jump" data-target="errors-s005">005</button><button type="button" class="jump" data-target="errors-s006">006</button><button type="button" class="jump" data-target="errors-s007">007</button><button type="button" class="jump" data-target="errors-s046">046</button><button type="button" class="jump" data-target="errors-s008">008</button><button type="button" class="jump" data-target="errors-sL01">L01</button><button type="button" class="jump" data-target="errors-s009">009</button><button type="button" class="jump" data-target="errors-sL03">L03</button><button type="button" class="jump" data-target="errors-sL04">L04</button><button type="button" class="jump" data-target="errors-sL02">L02</button><button type="button" class="jump" data-target="errors-sL05">L05</button><button type="button" class="jump" data-target="errors-sL06">L06</button><button type="button" class="jump" data-target="errors-s010">010</button><button type="button" class="jump" data-target="errors-s011">011</button><button type="button" class="jump" data-target="errors-s012">012</button><button type="button" class="jump new" data-target="errors-sL08">L08</button><button type="button" class="jump" data-target="errors-sup">Supporting</button></div>
 
     <div class="group-head" id="errors-s000"><span class="gh-id">STORY-000</span><span class="gh-title">Command Center</span><span class="gh-state">Closed 2026-11-30 &middot; 5/5 claimed</span></div>
 
@@ -1616,7 +1616,7 @@
       </div>
     </div>
 
-    <div class="group-head" id="errors-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state new">Newest &middot; closed 2026-12-24 &middot; 3/3 claimed</span></div>
+    <div class="group-head" id="errors-s012"><span class="gh-id">STORY-012</span><span class="gh-title">Noise reduction and audio enhancement on replayed audio</span><span class="gh-state">Closed 2026-12-24 &middot; 3/3 claimed</span></div>
 
     <div class="storyblock" data-release="r2">
       <div class="story-subhead"><h3>Noise reduction and audio enhancement on replayed audio</h3><span class="story-id">STORY-012</span></div>
@@ -1696,6 +1696,53 @@
               <div class="field-label err-label">What happened</div><div class="field-value">2026-12-24, close-out review. Only the log said so.</div>
               <div class="field-label err-label">Why it mattered</div><div class="field-value muted">You would think you were hearing cleaned audio.</div>
               <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The page says it is playing as recorded. Covered by a test.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="group-head" id="errors-sL08"><span class="gh-id">STORY-L08</span><span class="gh-title">When I am muted, I am not recorded</span><span class="gh-state new">Newest &middot; closed 2026-12-29 &middot; 9/9 claimed</span></div>
+
+    <div class="storyblock" data-release="r1">
+      <div class="story-subhead"><h3>When I am muted, I am not recorded</h3><span class="story-id">STORY-L08</span></div>
+      <div class="rows">
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">A second call at the same time could miss its warning</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-29. Found in the close-out review. The status tracker remembered only the latest call&#39;s audio.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">Your mic would be left out of a call without you being told.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">It now tracks each call. Covered by a test.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The log kept saying &ldquo;not read yet&rdquo;</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-29. Seen on a real call: a recording started while muted never logged the real reason.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The log could not explain why your mic was left out.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">The first line waits up to 3 s for the reason. Covered by tests.</div>
+            </div>
+          </div>
+        </details>
+        <details class="item">
+          <summary>
+            <span class="item-marker err">!</span>
+            <span class="item-title">The watcher could overwrite a recording&#39;s menu status</span>
+          </summary>
+          <div class="item-body">
+            <div class="fields">
+              <div class="field-label err-label">What happened</div><div class="field-value">2026-12-29. Found while adding detected calls: both write the same small status file.</div>
+              <div class="field-label err-label">Why it mattered</div><div class="field-value muted">The menu could say &ldquo;not kept&rdquo; while your mic was being recorded.</div>
+              <div class="field-label err-label">How it was fixed</div><div class="field-value muted">&ldquo;Kept&rdquo; wins, and each process removes only its own file. Covered by tests.</div>
             </div>
           </div>
         </details>
