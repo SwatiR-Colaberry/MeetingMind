@@ -221,6 +221,24 @@ class MicStatusTest(unittest.TestCase):
 
 
 class RecordCommandTest(unittest.TestCase):
+    def test_a_meeting_the_app_is_already_finishing_is_not_a_failure(self):
+        for status, code in (("busy", 0), ("failed", 1)):
+            with tempfile.TemporaryDirectory() as data:
+                a = mock.Mock(data_dir=data, platform="zoom", mic_only=True, parent_pid=None)
+                job = mock.Mock()
+                job.process.return_value = {"status": status}
+                out = io.StringIO()
+                with mock.patch.object(runner, "_capture"), \
+                        mock.patch.object(runner, "_mute_rule", return_value=(None, None)), \
+                        mock.patch.object(runner, "_with_transcription"), \
+                        mock.patch.object(runner, "_post_meeting", return_value=job), \
+                        mock.patch.object(runner.manual_record, "record",
+                                          return_value={"id": "m1"}), \
+                        mock.patch.object(runner, "pause_resume_signals"), \
+                        mock.patch.object(runner.signal, "signal"), \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                    self.assertEqual(runner.cmd_record(a), code, status)
+
     def test_an_app_that_cannot_be_read_is_logged_and_warned(self):
         with tempfile.TemporaryDirectory() as data:
             mac, answers = mock.Mock(), []

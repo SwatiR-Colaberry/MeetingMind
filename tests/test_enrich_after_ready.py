@@ -1,5 +1,6 @@
 """STORY-L06: a meeting is ready as soon as its transcript is saved; voices and echo marks follow,
 and a crash before they finish is picked up again, once."""
+import fcntl
 import os
 import sys
 import unittest
@@ -9,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from test_post_meeting import Base, tone  # noqa: E402
-from meetingmind import diarizer, post_meeting  # noqa: E402
+from meetingmind import diarizer, post_meeting, transcript  # noqa: E402
 
 
 class Killed(BaseException):
@@ -120,6 +121,50 @@ class Enrich(Base):
         self.assertEqual(len(done), 1)
         self.assertTrue(done[0]["detail"]["gave_up"])
         self.assertEqual(len(self.notes()), 1)
+
+
+class TwoProcesses(Base):
+    """The record command and the app's worker both finish a meeting whose transcript was made
+    live: only one may do it."""
+
+    def prepare(self):
+        self.record("microphone", 1, tone(4))
+        self.record("system_audio", 1, tone(4))
+        self.end()
+        transcript.save(transcript.transcript_path(self.data_dir, self.mid), self.mid,
+                        [transcript.make_segment("microphone", 0, 2000, "hello"),
+                         transcript.make_segment("system_audio", 2000, 4000, "hi")], self.store)
+
+    def test_a_second_process_leaves_the_voices_and_echo_step_to_the_first(self):
+        self.prepare()
+        compared, second = [], []
+
+        def compare(mic, call, spans):
+            compared.append(1)
+            if len(compared) == 1:          # the other process sweeps while this one is busy
+                second.append(other.finish_enrichment())
+            return [1.0] * len(spans)
+
+        def job():
+            return self.job(diarize=lambda pcm: [(0, 4000, "A")], compare=compare)
+
+        other = job()
+        self.assertEqual(job().process(self.mid)["status"], "ready")
+        self.assertEqual(second, [[]])
+        self.assertEqual(len(compared), 1)
+        self.assertEqual(self.events("transcript.echo_failed"), [])
+        self.assertEqual(self.events("transcript.voices_failed"), [])
+        self.assertEqual(len(self.events(post_meeting.ENRICH_DONE)), 1)
+
+    def test_a_live_transcript_another_process_is_finishing_is_busy(self):
+        self.prepare()
+        job = self.job()
+        os.makedirs(job.lock_dir(), exist_ok=True)
+        with open(job.lock_path(self.mid), "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(job.process(self.mid), {"status": "busy"})
+        self.assertEqual(self.store.meeting(self.mid)["status"], "processing")
+        self.assertEqual(self.events("meeting.transcript_ready"), [])
 
 
 if __name__ == "__main__":

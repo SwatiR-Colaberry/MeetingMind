@@ -477,7 +477,8 @@ def cmd_record(a) -> int:
     finally:
         job.store.close()
     print("transcript: %s" % result["status"])
-    return 0 if result["status"] in ("ready", "generated", "skipped") else 1
+    # "busy": the running app holds this meeting's lock and is finishing it.
+    return 0 if result["status"] in ("ready", "generated", "skipped", "busy") else 1
 
 
 def cmd_transcribe(a) -> int:

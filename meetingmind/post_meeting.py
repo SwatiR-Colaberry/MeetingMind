@@ -275,10 +275,9 @@ class PostMeeting:
         if self.is_busy(meeting_id):
             return {"status": "busy"}
         path = transcript.transcript_path(self.data_dir, meeting_id)
-        if os.path.exists(path):
-            return self._ready_from_live(m, path)
-        # One process at a time per meeting, whichever one it is (the app, `transcribe`): an
-        # advisory lock the system drops when the process dies, so a crash never blocks a retry.
+        # One process at a time per meeting, whichever one it is (the app, `record`,
+        # `transcribe`), with or without a live transcript: an advisory lock the system drops
+        # when the process dies, so a crash never blocks a retry.
         os.makedirs(self.lock_dir(), mode=0o700, exist_ok=True)
         with open(self.lock_path(meeting_id), "a") as lock:
             try:
